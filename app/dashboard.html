@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mission Control — Circular</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=12" />
+</head>
+<body class="sf-dash">
+  <div id="toast-root" class="sf-toast-root" aria-live="polite"></div>
+
+  <header class="sf-topbar">
+    <a href="/" class="sf-topbar-logo">
+      <span class="sf-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="4" fill="currentColor"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </span>
+      <span class="sf-logo-text">circular</span>
+    </a>
+    <nav class="sf-topbar-nav" aria-label="Main">
+      <button type="button" class="sf-nav-btn active" data-view="factory">Loop</button>
+      <button type="button" class="sf-nav-btn" data-view="portfolio">Portfolio</button>
+      <button type="button" class="sf-nav-btn" data-view="keys">Keys</button>
+    </nav>
+    <div class="sf-topbar-right">
+      <div id="pillar-dots" class="sf-pillar-dots" title="Integration readiness"></div>
+      <span id="health-badge" class="sf-badge">…</span>
+    </div>
+  </header>
+
+  <div id="view-factory" class="sf-view">
+    <div class="sf-layout">
+      <aside class="sf-sidebar">
+        <div class="sf-sidebar-head">
+          <h2>Projects</h2>
+          <button type="button" id="new-project-btn" class="sf-btn sf-btn-sm sf-btn-ghost">+ New</button>
+        </div>
+        <ul id="project-list" class="sf-project-list"></ul>
+      </aside>
+
+      <div class="sf-main">
+        <div id="empty-state" class="sf-empty">
+          <div class="sf-empty-glow" aria-hidden="true"></div>
+          <p class="sf-empty-eyebrow">Autonomous factory</p>
+          <h2>From idea to shipped repo</h2>
+          <p class="sf-empty-lead">Research once. Nebius routes every turn. Your agent builds while Linear, GitHub, and Gmail stay in sync.</p>
+          <div class="sf-empty-steps">
+            <span>Tavily</span><i>→</i><span>Agent</span><i>→</i><span>QA</span><i>→</i><span>PR</span>
+          </div>
+          <button type="button" id="empty-new-btn" class="sf-btn sf-btn-primary sf-btn-lg">Create first project</button>
+        </div>
+
+        <div id="project-panel" class="hidden">
+          <header class="sf-project-hero">
+            <div class="sf-project-hero-main">
+              <input type="text" id="project-name" class="sf-title-input" placeholder="Project name" />
+              <p class="sf-project-hero-sub">Seed an idea or autosuggest — then run the loop until Nebius says done.</p>
+            </div>
+            <div class="sf-project-bar-actions">
+              <button type="button" id="delete-project-btn" class="sf-btn sf-btn-sm sf-btn-danger" title="Delete project">Delete</button>
+              <button type="button" id="queue-btn" class="sf-btn sf-btn-sm sf-btn-ghost" title="Queue for overnight build">Queue overnight</button>
+              <button type="button" id="run-factory-btn" class="sf-btn sf-btn-primary sf-btn-run">
+                <span class="sf-btn-label">Run loop</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="sf-config-row">
+            <label class="sf-config-chip">
+              <span class="sf-config-label">Agent</span>
+              <select id="project-agent" class="sf-select sf-select-inline">
+                <option value="codex">Codex</option>
+                <option value="claude">Claude Code</option>
+                <option value="opencode">OpenCode</option>
+                <option value="cursor">Cursor Agent</option>
+              </select>
+            </label>
+            <label class="sf-config-chip">
+              <span class="sf-config-label">Template</span>
+              <select id="project-template" class="sf-select sf-select-inline">
+                <option value="greenfield">Greenfield</option>
+                <option value="cli">Python CLI</option>
+                <option value="python-api">Python API</option>
+                <option value="nextjs">Next.js</option>
+              </select>
+            </label>
+          </div>
+
+          <section class="sf-idea-section">
+            <label class="sf-label">Seed idea <span class="sf-label-hint">optional</span></label>
+            <div class="sf-idea-row">
+              <textarea id="project-idea" class="sf-textarea" rows="2" placeholder="e.g. CLI that syncs Linear tickets to local markdown"></textarea>
+              <button type="button" id="suggest-btn" class="sf-btn sf-btn-sm sf-btn-accent">✦ Suggest</button>
+            </div>
+          </section>
+
+          <div id="suggest-panel" class="sf-suggest-panel hidden">
+            <div class="sf-suggest-head">
+              <span>Autosuggest</span>
+              <span class="sf-label-hint">Pick a direction — ARA-style preview</span>
+            </div>
+            <div id="suggest-list" class="sf-suggest-list"></div>
+          </div>
+
+          <div id="run-progress" class="sf-run-progress hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div id="run-progress-fill" class="sf-run-progress-fill"></div>
+          </div>
+
+          <div id="mission-strip" class="sf-mission-strip hidden">
+            <span id="mission-research" class="sf-mission-chip">Research once</span>
+            <span id="mission-skills" class="sf-mission-chip">Skills</span>
+            <span id="mission-route" class="sf-mission-chip sf-mission-route">Routing…</span>
+          </div>
+
+          <section class="sf-live" id="live-section">
+            <div class="sf-live-head">
+              <div>
+                <h3>Mission control</h3>
+                <span id="turn-badge" class="sf-turn-badge hidden"></span>
+              </div>
+              <span id="live-status" class="sf-live-status">Idle</span>
+            </div>
+
+            <div class="sf-live-grid">
+              <div class="sf-live-primary">
+                <div id="mission-panes" class="sf-mission-panes hidden">
+                  <div class="sf-mission-tabs" role="tablist">
+                    <button type="button" class="sf-mtab active" data-pane="agent" role="tab">Agent</button>
+                    <button type="button" class="sf-mtab" data-pane="terminal" role="tab">Tests</button>
+                    <button type="button" class="sf-mtab" data-pane="diff" role="tab">Diff</button>
+                    <button type="button" class="sf-mtab" data-pane="browser" role="tab">Browser</button>
+                  </div>
+                  <div id="pane-agent" class="sf-mpane" role="tabpanel">
+                    <div id="agent-panel" class="sf-agent-panel">
+                      <div class="sf-agent-head">
+                        <span class="sf-agent-title"><span id="agent-live-dot" class="sf-agent-dot hidden"></span> Live stream</span>
+                        <span id="agent-tool" class="sf-agent-tool"></span>
+                      </div>
+                      <pre id="agent-log" class="sf-agent-log"></pre>
+                    </div>
+                  </div>
+                  <div id="pane-terminal" class="sf-mpane hidden" role="tabpanel">
+                    <pre id="terminal-log" class="sf-agent-log sf-pane-placeholder">Test output appears after QA runs.</pre>
+                  </div>
+                  <div id="pane-diff" class="sf-mpane hidden" role="tabpanel">
+                    <pre id="diff-log" class="sf-agent-log sf-pane-placeholder">Git diff streams here after agent turns.</pre>
+                  </div>
+                  <div id="pane-browser" class="sf-mpane hidden" role="tabpanel">
+                    <div id="browser-shots" class="sf-browser-shots"><p class="sf-dim">Playwright screenshots land here.</p></div>
+                  </div>
+                </div>
+
+                <div id="tracking-panel" class="sf-tracking-panel hidden">
+                  <div class="sf-panel-title">Ship targets</div>
+                  <div class="sf-tracking-links">
+                    <a id="link-linear" href="#" target="_blank" rel="noopener" class="sf-track-btn sf-track-linear hidden">Linear →</a>
+                    <a id="link-github" href="#" target="_blank" rel="noopener" class="sf-track-btn sf-track-github hidden">GitHub →</a>
+                  </div>
+                  <p id="tracking-detail" class="sf-tracking-detail"></p>
+                </div>
+              </div>
+
+              <div class="sf-live-secondary">
+                <div id="playbook-panel" class="sf-playbook-panel hidden">
+                  <div class="sf-panel-title">Play-by-play</div>
+                  <ul id="play-by-play" class="sf-playbook"></ul>
+                </div>
+                <div id="setup-section" class="sf-phase-section">
+                  <div class="sf-phase-label">Setup <span class="sf-phase-hint">once</span></div>
+                  <div id="setup-timeline" class="sf-timeline"></div>
+                </div>
+                <div id="loop-section" class="sf-phase-section hidden">
+                  <div class="sf-phase-label">Build loop <span id="loop-turn-label" class="sf-phase-hint"></span></div>
+                  <div id="loop-timeline" class="sf-timeline"></div>
+                </div>
+                <div id="nebius-panel" class="sf-nebius-panel hidden">
+                  <div class="sf-panel-title">Next turn</div>
+                  <ul id="follow-up-list" class="sf-follow-list"></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="sf-stats-row hidden" id="stats-row">
+            <div class="sf-stat"><span id="stat-in" class="sf-stat-n">—</span><span class="sf-stat-l">tokens in</span></div>
+            <div class="sf-stat"><span id="stat-kept" class="sf-stat-n">—</span><span class="sf-stat-l">kept</span></div>
+            <div class="sf-stat sf-stat-accent"><span id="stat-saved" class="sf-stat-n">—</span><span class="sf-stat-l">KV saved</span></div>
+          </div>
+
+          <section class="sf-files hidden" id="files-section">
+            <div class="sf-panel-title">Workdir</div>
+            <ul id="file-list" class="sf-file-list"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-portfolio" class="sf-view hidden">
+    <div class="sf-page-wrap">
+      <header class="sf-page-header">
+        <div>
+          <p class="sf-page-eyebrow">Portfolio</p>
+          <h1>All builds</h1>
+          <p class="sf-page-lead">Health across projects — queue overnight runs from the Loop tab.</p>
+        </div>
+        <div id="queue-status" class="sf-queue-card"></div>
+      </header>
+      <div id="portfolio-grid" class="sf-portfolio-grid"></div>
+    </div>
+  </div>
+
+  <div id="view-keys" class="sf-view hidden">
+    <div class="sf-page-wrap sf-page-narrow">
+      <header class="sf-page-header">
+        <p class="sf-page-eyebrow">Configuration</p>
+        <h1>Keys &amp; ship</h1>
+        <p class="sf-page-lead">Four pillars + automation. Stored locally in <code>~/.circular/config.json</code>.</p>
+        <div id="keys-pillar-bar" class="sf-keys-pillar-bar"></div>
+      </header>
+      <form id="secrets-form" class="sf-keys-form">
+        <section class="sf-keys-card">
+          <h2>Composio</h2>
+          <p class="sf-keys-desc">Firecrawl, GitHub, Linear, Gmail, Slack — <a href="https://app.composio.dev" target="_blank" rel="noopener">app.composio.dev</a></p>
+          <div class="sf-keys-grid">
+            <label class="sf-key-field"><span>API key</span><input name="composio_api_key" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>User ID</span><input name="composio_user_id" type="text" placeholder="circular-user-001" /></label>
+            <label class="sf-key-field"><span>Firecrawl user ID</span><input name="composio_firecrawl_user_id" type="text" /></label>
+            <label class="sf-key-field"><span>Slack channel ID</span><input name="slack_channel_id" type="text" placeholder="C01234567" /></label>
+          </div>
+        </section>
+        <section class="sf-keys-card">
+          <h2>Tavily · Nebius</h2>
+          <div class="sf-keys-grid">
+            <label class="sf-key-field"><span>Tavily API key</span><input name="tavily_api_key" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" /></label>
+          </div>
+        </section>
+        <section class="sf-keys-card">
+          <h2>Coding agent</h2>
+          <div class="sf-keys-grid">
+            <label class="sf-key-field"><span>OpenAI (Codex)</span><input name="openai_api_key" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>Anthropic (Claude)</span><input name="anthropic_api_key" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>Default agent</span>
+              <select name="default_agent">
+                <option value="codex">Codex</option>
+                <option value="claude">Claude Code</option>
+                <option value="opencode">OpenCode</option>
+                <option value="cursor">Cursor Agent</option>
+              </select>
+            </label>
+            <label class="sf-key-field"><span>Memory budget</span><input name="memory_budget" type="number" min="0.1" max="1" step="0.05" value="0.35" /></label>
+            <label class="sf-key-field"><span>Max turns</span><input name="max_turn_budget" type="number" min="1" max="200" value="200" /></label>
+          </div>
+        </section>
+        <section class="sf-keys-card">
+          <h2>Ship &amp; automation</h2>
+          <div class="sf-keys-grid">
+            <label class="sf-key-field"><span>Ship mode</span>
+              <select name="ship_mode">
+                <option value="pr">Open PR (ARA handoff)</option>
+                <option value="push">Push to main</option>
+              </select>
+            </label>
+            <label class="sf-key-field"><span>Webhook URL</span><input name="webhook_url" type="url" placeholder="https://…" /></label>
+            <label class="sf-key-field"><span>Webhook secret</span><input name="webhook_secret" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>Scheduler</span>
+              <select name="schedule_enabled">
+                <option value="false">Off</option>
+                <option value="true">On</option>
+              </select>
+            </label>
+            <label class="sf-key-field"><span>Interval (hours)</span><input name="schedule_interval_hours" type="number" min="1" value="24" /></label>
+          </div>
+        </section>
+        <div class="sf-keys-actions">
+          <button type="submit" class="sf-btn sf-btn-primary">Save configuration</button>
+          <span id="secrets-status" class="sf-keys-status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/js/dashboard.js?v=14"></script>
+</body>
+</html>

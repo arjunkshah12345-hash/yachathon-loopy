@@ -1,0 +1,588 @@
+"""Circular orchestrator — smart routed multi-turn build loop."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from circular.agents.runner import CodingAgentRunner
+from circular.config import UserSecrets, get_settings
+from circular.events import publish
+from circular.integrations.composio_ops import ComposioOps
+from circular.integrations.project_tracker import ProjectTracker, TrackState
+from circular.memory import compress_for_turn
+from circular.nebius_client import (
+    ProductBrand,
+    TurnPlan,
+    generate_brand,
+    generate_plan,
+    generate_product_md,
+    generate_turn_plan,
+)
+from circular.templates import apply_template
+from circular.webhooks import fire_webhook
+from circular.integrations.git_sync import workdir_diff
+from circular.research.firecrawl import FirecrawlResearch
+from circular.research.tavily import TavilyBundle, TavilyResearch
+from circular.review.qa import QABundle, run_qa_suite
+from circular.skills import load_skill_blocks, record_turn_lesson, skills_status
+from circular.store import Run, append_agent_log, get_project, update_project, update_run
+from circular.validate import RunValidationError, validate_live_run
+from circular.workdir import workdir_summary
+
+logger = logging.getLogger(__name__)
+
+SAFETY_MAX_TURNS = 200
+
+PIPELINE = [
+    ("tavily", "Tavily", "Web research (once)"),
+    ("firecrawl", "Firecrawl", "Deep scrape (once)"),
+    ("composio", "Composio", "Connect sponsors"),
+    ("plan", "Nebius", "Build plan"),
+    ("brand", "Nebius", "Product name & repo"),
+    ("ops", "Composio", "Ship notification"),
+]
+
+SETUP_PHASES = {"tavily", "firecrawl", "composio", "plan", "brand", "composio-setup"}
+
+
+def _ts() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _pick_best_idea(tavily: TavilyBundle, seed: str) -> str:
+    if seed.strip():
+        return seed.strip()
+    if tavily.answer:
+        return tavily.answer.split(".")[0][:200]
+    if tavily.hits:
+        return tavily.hits[0].title
+    return "Local-first developer automation tool"
+
+
+def _integration_block(tracking: TrackState) -> str:
+    lines = ["## GitHub & Composio (sponsor stack)"]
+    if tracking.github_url:
+        lines.append(
+            f"- **GitHub repo:** {tracking.github_url}\n"
+            "  - Commit and push all code each turn (`git add -A && commit && push`)."
+        )
+    if tracking.linear_project_url:
+        lines.append(f"- **Linear project:** {tracking.linear_project_url}")
+    return "\n".join(lines)
+
+
+def _brand_block(brand: ProductBrand) -> str:
+    if not brand.product_name and not brand.repo_slug:
+        return ""
+    return f"""## Brand (Nebius)
+- **Product:** {brand.product_name}
+- **Tagline:** {brand.tagline}
+- Use in README, CLI, and user-facing copy.
+"""
+
+
+def _initial_agent_prompt(
+    idea: str, plan: str, compressed: str, tracking: TrackState, brand: ProductBrand
+) -> str:
+    return f"""# Circular — build turn 1
+
+## Product idea
+{idea}
+
+{_brand_block(brand)}
+
+## Build plan
+{plan}
+
+## Context (compressed)
+{compressed}
+
+{_integration_block(tracking)}
+
+## Instructions
+- Scaffold MVP. Include README + tests.
+- Push all source code to GitHub — not just markdown.
+- Nebius routes later turns — research will not repeat unless explicitly refreshed.
+
+Build now.
+"""
+
+
+def _followup_agent_prompt(
+    turn: int, follow_up: str, compressed: str, tracking: TrackState, brand: ProductBrand
+) -> str:
+    return f"""# Circular — build turn {turn}
+
+## Task
+{follow_up}
+
+{_brand_block(brand)}
+
+## Context (this turn only — research from kickoff omitted)
+{compressed}
+
+{_integration_block(tracking)}
+
+Commit and push all code files when done. Do not restart from scratch.
+"""
+
+
+def _compress_blocks(
+    *,
+    turn: int,
+    query: str,
+    research_blocks: List[str],
+    turn_blocks: List[str],
+    plan: str,
+    brand: ProductBrand,
+    tracking: TrackState,
+    follow_up: str,
+    include_research: bool,
+    budget: float,
+) -> Tuple[str, Any]:
+    core = [
+        f"## Plan\n{plan}",
+        brand.to_context_block(),
+        tracking.to_context_block(),
+    ]
+    if turn > 1 and follow_up:
+        core.append(f"## Current task\n{follow_up}")
+    blocks = (research_blocks if include_research else []) + core + turn_blocks[-8:]
+    return compress_for_turn(blocks, query, budget_ratio=budget)
+
+
+class RunContext:
+    def __init__(self, run: Run, phases: List[Dict[str, Any]]):
+        self.run = run
+        self.phases = phases
+        self.agent_log = ""
+
+    def emit(self, event: Dict[str, Any]) -> None:
+        event.setdefault("ts", _ts())
+        publish(self.run.id, event)
+
+    def start_phase(self, phase_id: str, tool: str, detail: str, *, stage: str = "loop") -> None:
+        entry = {
+            "phase": phase_id,
+            "tool": tool,
+            "detail": detail,
+            "status": "running",
+            "ts": _ts(),
+            "stage": stage,
+        }
+        self.phases.append(entry)
+        update_run(self.run.id, status="running", current_phase=phase_id, phases=self.phases)
+        self.emit(
+            {
+                "type": "phase",
+                "phase": phase_id,
+                "tool": tool,
+                "status": "running",
+                "detail": detail,
+                "stage": stage,
+            }
+        )
+
+    def finish_phase(self, phase_id: str, detail: str, **extra: Any) -> None:
+        for p in reversed(self.phases):
+            if p["phase"] == phase_id and p["status"] == "running":
+                p["status"] = "done"
+                p["detail"] = detail
+                p.update(extra)
+                break
+        update_run(self.run.id, phases=self.phases)
+        stage = extra.get("stage", "loop")
+        self.emit(
+            {
+                "type": "phase",
+                "phase": phase_id,
+                "status": "done",
+                "detail": detail,
+                "stage": stage,
+                **{k: v for k, v in extra.items() if k != "stage"},
+            }
+        )
+
+    def agent_line(self, line: str) -> None:
+        self.agent_log += line + "\n"
+        append_agent_log(self.run.id, line)
+        self.emit({"type": "agent_line", "line": line})
+
+    def emit_tracking(self, tracker: ProjectTracker, detail: str = "") -> None:
+        s = tracker.state
+        self.emit(
+            {
+                "type": "tracking",
+                "linear_url": s.linear_project_url,
+                "github_url": s.github_url,
+                "linear_project": s.linear_project_name,
+                "detail": detail,
+            }
+        )
+
+
+def _maybe_refresh_research(
+    ctx: RunContext,
+    secrets: UserSecrets,
+    composio: ComposioOps,
+    idea: str,
+    query: str,
+    demo: bool,
+    research_blocks: List[str],
+    workdir: Path,
+) -> List[str]:
+    ctx.start_phase("research-refresh", "Tavily", f"Targeted refresh: {query[:80]}…", stage="loop")
+    bundle = TavilyResearch(secrets, demo=demo).search_ideas(query or idea)
+    urls = [h.url for h in bundle.hits[:3] if h.url.startswith("http")]
+    crawl = FirecrawlResearch(secrets, composio=composio, demo=demo).scrape_urls(urls)
+    block = f"## Research refresh\n{bundle.to_context_block()}\n\n{crawl.to_context_block()}"
+    research_blocks.append(block)
+    (workdir / "RESEARCH.md").write_text("\n\n---\n\n".join(research_blocks))
+    ctx.finish_phase("research-refresh", f"+{len(crawl.pages)} pages", stage="loop")
+    ctx.emit({"type": "play_by_play", "message": "Research refresh (targeted)", "kind": "tavily"})
+    return research_blocks
+
+
+def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any]:
+    settings = get_settings()
+    demo = settings.circular_demo
+    ctx = RunContext(run, list(run.phases))
+    project = get_project(run.project_id)
+    if not project:
+        raise ValueError("project not found")
+
+    agent_kind = project.agent  # type: ignore
+    if not demo:
+        validate_live_run(secrets, agent_kind)  # type: ignore
+
+    workdir = Path(project.workdir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    template_id = getattr(project, "template_id", "greenfield") or "greenfield"
+    template_hint = apply_template(workdir, template_id, project.idea or seed)
+    if template_hint:
+        (workdir / "TEMPLATE.md").write_text(template_hint, encoding="utf-8")
+    update_run(run.id, status="running", agent_log="")
+    ctx.emit(
+        {
+            "type": "started",
+            "project_id": project.id,
+            "agent": agent_kind,
+            "completion_mode": "linear",
+            "orchestration": "smart_router",
+        }
+    )
+
+    composio = ComposioOps(secrets, demo=demo or not secrets.composio_api_key.strip())
+
+    def _on_play(payload: Dict[str, Any]) -> None:
+        ctx.emit({"type": "play_by_play", **payload})
+        if payload.get("linear_url") or payload.get("github_url"):
+            ctx.emit(
+                {
+                    "type": "tracking",
+                    "linear_url": payload.get("linear_url", ""),
+                    "github_url": payload.get("github_url", ""),
+                    "linear_project": payload.get("linear_project", ""),
+                    "detail": payload.get("message", ""),
+                }
+            )
+
+    tracker = ProjectTracker(composio, secrets, on_play=_on_play)
+    build_complete = False
+
+    try:
+        # ── One-time setup (never repeated per turn) ──
+        ctx.start_phase("tavily", "Tavily", "Web research (one-time)…", stage="setup")
+        bundle = TavilyResearch(secrets, demo=demo).search_ideas(seed or project.idea)
+        idea = _pick_best_idea(bundle, seed or project.idea)
+        ctx.finish_phase("tavily", f"Idea: {idea[:120]}", sources=len(bundle.hits), stage="setup")
+
+        ctx.start_phase("composio", "Composio", "Checking integrations…", stage="setup")
+        app_blocks = composio.gather_context()
+        ctx.finish_phase("composio", f"{len(app_blocks)} toolkits ready", stage="setup")
+
+        ctx.start_phase("firecrawl", "Firecrawl", "Deep scrape (one-time)…", stage="setup")
+        urls = [h.url for h in bundle.hits[:5] if h.url.startswith("http")]
+        crawl = FirecrawlResearch(secrets, composio=composio, demo=demo).scrape_urls(urls)
+        ctx.finish_phase("firecrawl", f"{len(crawl.pages)} pages scraped", stage="setup")
+
+        research_blocks = [bundle.to_context_block(), crawl.to_context_block(), *app_blocks]
+        turn_blocks: List[str] = load_skill_blocks(workdir)
+        ctx.emit({"type": "skills_loaded", **skills_status(workdir)})
+        (workdir / "RESEARCH.md").write_text("\n\n---\n\n".join(research_blocks))
+        update_project(project.id, idea=idea, name=idea[:80] or project.name, status="researching")
+
+        ctx.start_phase("plan", "Nebius", "Build plan…", stage="setup")
+        plan = (
+            f"1. Scaffold MVP for: {idea}\n2. README + tests\n3. Core feature\n4. Polish"
+            if demo
+            else generate_plan(secrets, idea, research_blocks)
+        )
+        (workdir / "BUILD_PLAN.md").write_text(plan)
+        ctx.finish_phase("plan", "Plan ready", stage="setup")
+
+        ctx.start_phase("brand", "Nebius", "Naming & brand…", stage="setup")
+        brand = ProductBrand.from_idea(idea) if demo else generate_brand(secrets, idea, plan, research_blocks)
+        ctx.finish_phase("brand", f"{brand.product_name} · {brand.repo_slug}", stage="setup")
+        turn_blocks.append(brand.to_context_block())
+        if not demo:
+            product_md = generate_product_md(secrets, idea, plan, brand)
+            (workdir / "PRODUCT.md").write_text(product_md, encoding="utf-8")
+
+        ctx.start_phase("composio-setup", "Composio", "Linear · GitHub · kickoff email…", stage="setup")
+        tracker.bootstrap(idea, plan, project.id, project.name or idea[:80], brand=brand)
+        turn_blocks.append(tracker.state.to_context_block())
+        ctx.finish_phase(
+            "composio-setup",
+            "Tracking live",
+            linear_url=tracker.state.linear_project_url,
+            github_url=tracker.state.github_url,
+            stage="setup",
+        )
+        ctx.emit({"type": "setup_complete", "linear_url": tracker.state.linear_project_url})
+        ctx.emit_tracking(tracker, "Setup complete — entering build loop")
+
+        runner = CodingAgentRunner(agent_kind, secrets)  # type: ignore
+        last_memory: Dict[str, Any] = {}
+        agent_ok = True
+        turns_completed = 0
+        next_follow_up = ""
+        last_qa = QABundle()
+        pending_plan: Optional[TurnPlan] = None
+
+        max_turns = min(SAFETY_MAX_TURNS, max(secrets.max_turn_budget, 1))
+        turn = 0
+        while turn < max_turns:
+            turn += 1
+            turns_completed = turn
+            ctx.emit({"type": "turn_started", "turn": turn})
+
+            if pending_plan and pending_plan.done:
+                build_complete = True
+                break
+
+            turn_plan = pending_plan or TurnPlan(
+                run_agent=True,
+                run_qa=True,
+                follow_up=next_follow_up,
+                reason="Kickoff build turn" if turn == 1 else TurnPlan.default_continue(turn).reason,
+            )
+            pending_plan = None
+            if turn_plan.follow_up:
+                next_follow_up = turn_plan.follow_up
+
+            if turn_plan.refresh_research and not demo:
+                research_blocks = _maybe_refresh_research(
+                    ctx, secrets, composio, idea, next_follow_up, demo, research_blocks, workdir
+                )
+
+            agent_result = None
+            qa_bundle = QABundle()
+
+            if turn == 1 or turn_plan.run_agent:
+                query = idea if turn == 1 else f"Turn {turn}: {next_follow_up}"
+                include_research = turn == 1
+                ctx.start_phase(f"compress-{turn}", "SuperCompress", "Compressing turn context…", stage="loop")
+                compressed, mem = _compress_blocks(
+                    turn=turn,
+                    query=query,
+                    research_blocks=research_blocks,
+                    turn_blocks=turn_blocks,
+                    plan=plan,
+                    brand=brand,
+                    tracking=tracker.state,
+                    follow_up=next_follow_up,
+                    include_research=include_research,
+                    budget=secrets.memory_budget,
+                )
+                last_memory = {
+                    "original_tokens": mem.original_tokens,
+                    "kept_tokens": mem.kept_tokens,
+                    "kv_savings_pct": mem.kv_savings_pct,
+                    "policy": mem.policy_name,
+                    "turn": turn,
+                }
+                ctx.finish_phase(
+                    f"compress-{turn}",
+                    f"{mem.original_tokens}→{mem.kept_tokens} tok",
+                    memory=last_memory,
+                    stage="loop",
+                )
+
+                prompt = (
+                    _initial_agent_prompt(idea, plan, compressed, tracker.state, brand)
+                    if turn == 1
+                    else _followup_agent_prompt(turn, next_follow_up, compressed, tracker.state, brand)
+                )
+
+                ctx.start_phase(f"agent-{turn}", agent_kind.title(), f"Building · turn {turn}", stage="loop")
+                ctx.emit({"type": "agent_turn", "turn": turn, "agent": agent_kind})
+                ctx.agent_line(f"─── Turn {turn} · {agent_kind} ───")
+
+                if demo:
+                    raise RunValidationError("Demo mode skips the coding agent.")
+
+                agent_result = runner.run(prompt, workdir, on_line=ctx.agent_line)
+                agent_ok = agent_ok and agent_result.success
+                ctx.finish_phase(
+                    f"agent-{turn}",
+                    "Complete" if agent_result.success else "Finished with errors",
+                    success=agent_result.success,
+                    stage="loop",
+                )
+                turn_blocks.append(f"## Agent output (turn {turn})\n{agent_result.output[-3000:]}")
+                turn_blocks.append(f"## Workdir (turn {turn})\n{workdir_summary(workdir, 15)}")
+                diff = workdir_diff(workdir)
+                if diff:
+                    ctx.emit({"type": "git_diff", "turn": turn, "diff": diff[:12000]})
+
+            if (turn == 1 or turn_plan.run_qa) and not demo:
+                ctx.start_phase(f"qa-{turn}", "QA", "Tests + browser…", stage="loop")
+                qa_bundle = run_qa_suite(workdir, turn=turn)
+                last_qa = qa_bundle
+                turn_blocks.append(f"## QA (turn {turn})\n{qa_bundle.to_context_block()}")
+                ctx.emit(
+                    {
+                        "type": "qa_output",
+                        "turn": turn,
+                        "output": qa_bundle.tests.output[-8000:],
+                        "failed": qa_bundle.tests.failed,
+                        "screenshots": qa_bundle.browser.screenshots,
+                    }
+                )
+                ctx.finish_phase(
+                    f"qa-{turn}",
+                    f"{qa_bundle.tests.failed} test fail · {len(qa_bundle.browser.findings)} browser",
+                    stage="loop",
+                )
+
+            if agent_result is not None or qa_bundle.tests.ran or qa_bundle.browser.checked_urls:
+                ctx.start_phase(f"ops-{turn}", "Composio", "Linear · GitHub · email", stage="loop")
+                tracker.after_turn(
+                    turn,
+                    idea,
+                    agent_result.success if agent_result else True,
+                    workdir,
+                    (agent_result.output[-2000:] if agent_result else turn_plan.reason),
+                    qa=qa_bundle if qa_bundle.tests.ran else last_qa,
+                    on_line=ctx.agent_line,
+                )
+                turn_blocks.append(tracker.refresh_linear_status())
+                ctx.finish_phase(f"ops-{turn}", "Synced", stage="loop")
+                ctx.emit_tracking(tracker, f"Turn {turn}")
+
+            # Nebius routes the next turn (one call — no research unless refresh_research)
+            ctx.start_phase(f"route-{turn}", "Nebius", "Routing next turn…", stage="loop")
+            tracking_ctx = tracker.refresh_linear_status()
+            if demo:
+                pending_plan = TurnPlan(
+                    done=turn >= 3,
+                    follow_up=f"Polish for turn {turn + 1}",
+                    reason="Demo loop",
+                )
+            else:
+                pending_plan = generate_turn_plan(
+                    secrets,
+                    idea=idea,
+                    plan=plan,
+                    turn=turn,
+                    linear_context=tracking_ctx,
+                    workdir_summary=workdir_summary(workdir, 25),
+                    qa_context=last_qa.to_context_block(),
+                    last_follow_up=next_follow_up,
+                )
+            ctx.finish_phase(f"route-{turn}", pending_plan.reason, stage="loop")
+            ctx.emit(
+                {
+                    "type": "turn_plan",
+                    "turn": turn,
+                    "done": pending_plan.done,
+                    "run_agent": pending_plan.run_agent,
+                    "run_qa": pending_plan.run_qa,
+                    "refresh_research": pending_plan.refresh_research,
+                    "reason": pending_plan.reason,
+                    "follow_up": pending_plan.follow_up,
+                }
+            )
+            ctx.emit(
+                {
+                    "type": "follow_up",
+                    "turn": turn,
+                    "prompt": pending_plan.follow_up or ("DONE" if pending_plan.done else ""),
+                    "done": pending_plan.done,
+                    "kind": "route",
+                }
+            )
+            qa_note = ""
+            if last_qa.tests.ran:
+                qa_note = f"{last_qa.tests.failed} test failures"
+            elif last_qa.browser.findings:
+                qa_note = f"{len(last_qa.browser.findings)} browser findings"
+            record_turn_lesson(
+                workdir,
+                turn,
+                pending_plan.reason,
+                qa_summary=qa_note,
+                follow_up=pending_plan.follow_up,
+            )
+            if pending_plan.done:
+                build_complete = True
+                break
+            next_follow_up = pending_plan.follow_up or next_follow_up
+
+        if turn >= SAFETY_MAX_TURNS and not build_complete:
+            logger.warning("Safety cap %s reached", SAFETY_MAX_TURNS)
+
+        completion: Dict[str, Any] = {}
+        if build_complete:
+            ctx.emit({"type": "play_by_play", "message": "Sending completion email…", "kind": "composio"})
+            completion = tracker.complete(
+                idea, turns_completed, plan, workdir=workdir, qa=last_qa
+            )
+        else:
+            completion = {"tracking": tracker.state.to_dict(), "stopped_reason": "incomplete"}
+
+        update_project(project.id, status="built" if agent_ok and build_complete else "error")
+        result = {
+            "idea": idea,
+            "plan": plan,
+            "brand": {
+                "product_name": brand.product_name,
+                "repo_slug": brand.repo_slug,
+                "tagline": brand.tagline,
+            },
+            "turns": turns_completed,
+            "build_complete": build_complete,
+            "memory": last_memory,
+            "agent": {"kind": agent_kind, "success": agent_ok},
+            "tracking": tracker.state.to_dict(),
+            "completion": completion,
+            "workdir": str(workdir),
+        }
+        status = "completed" if agent_ok else "failed"
+        update_run(run.id, status=status, phases=ctx.phases, result=result, current_phase="", finished_at=_ts())
+        ctx.emit({"type": "complete", "status": status, "result": result})
+        fire_webhook(
+            secrets.webhook_url,
+            "build.complete" if build_complete else "build.stopped",
+            {
+                "project_id": project.id,
+                "run_id": run.id,
+                "status": status,
+                "build_complete": build_complete,
+                "turns": turns_completed,
+                "tracking": tracker.state.to_dict(),
+                "pr_url": completion.get("pr_url", ""),
+            },
+            secret=secrets.webhook_secret,
+        )
+        return result
+
+    except Exception as e:
+        logger.exception("circular run failed")
+        update_run(run.id, status="failed", error=str(e), current_phase="", finished_at=_ts())
+        ctx.emit({"type": "error", "message": str(e)})
+        raise
