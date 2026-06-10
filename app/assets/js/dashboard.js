@@ -58,11 +58,13 @@ function esc(s) {
 
 function showView(name) {
   $$(".sf-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
-  $("#view-factory").classList.toggle("hidden", name !== "factory");
-  $("#view-portfolio").classList.toggle("hidden", name !== "portfolio");
-  $("#view-keys").classList.toggle("hidden", name !== "keys");
-  if (name === "keys") loadSecrets();
-  if (name === "portfolio") loadPortfolio();
+  $("#view-loop").classList.toggle("hidden", name !== "loop");
+  $("#view-settings").classList.toggle("hidden", name !== "settings");
+  if (name === "settings") loadSecrets();
+}
+
+function loopBtn() {
+  return $("#loop-btn");
 }
 
 function switchMissionPane(name) {
@@ -116,46 +118,6 @@ function renderKeysPillars(pillars) {
         `<span class="sf-pillar-pill ${pillars[k] ? "ready" : ""}"><span class="dot"></span>${label}</span>`
     )
     .join("");
-}
-
-async function loadPortfolio() {
-  try {
-    const rows = await api("/portfolio");
-    const el = $("#portfolio-grid");
-    el.innerHTML = rows.length
-      ? rows
-          .map(
-            (r) => `
-        <article class="sf-portfolio-card" data-open="${esc(r.id)}">
-          <h3>${esc(r.name)}</h3>
-          <div class="sf-portfolio-meta">
-            <span class="sf-project-status ${statusClass(r.status)}">${esc(r.status)}</span>
-            <span>${r.turns != null ? `${r.turns} turns` : "no runs"}</span>
-            <span>${esc(r.agent || "")}</span>
-          </div>
-          <div class="sf-portfolio-links">
-            ${r.github_url ? `<a href="${esc(r.github_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">GitHub</a>` : ""}
-            ${r.linear_url ? `<a href="${esc(r.linear_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Linear</a>` : ""}
-          </div>
-        </article>`
-          )
-          .join("")
-      : "<p class='sf-dim'>No projects yet — create one on the Loop tab.</p>";
-    el.querySelectorAll(".sf-portfolio-card[data-open]").forEach((card) => {
-      card.addEventListener("click", () => {
-        showView("factory");
-        selectProject(card.dataset.open);
-      });
-    });
-    const q = await api("/queue");
-    const qs = $("#queue-status");
-    if (qs) {
-      qs.innerHTML = `<strong>Scheduler</strong>${q.enabled ? `On · every ${q.interval_hours}h` : "Off"}<br>${q.queue?.length || 0} project(s) queued`;
-    }
-  } catch (e) {
-    const el = $("#portfolio-grid");
-    if (el) el.innerHTML = `<p class="sf-dim">${esc(e.message)}</p>`;
-  }
 }
 
 function phaseIcon(phaseId) {
@@ -265,58 +227,12 @@ function resetMissionStrip() {
   setMissionChip("#mission-route", "Routing…", false);
 }
 
-async function loadSuggestions() {
-  const btn = $("#suggest-btn");
-  const seed = $("#project-idea").value.trim();
-  btn.disabled = true;
-  btn.textContent = "Searching…";
-  try {
-    const data = await api("/suggest", { method: "POST", body: JSON.stringify({ seed, count: 3 }) });
-    const suggestions = data.suggestions || [];
-    const list = $("#suggest-list");
-    list.innerHTML = suggestions
-      .map((s) => {
-        const pct = Math.round((s.score || 0) * 100);
-        return `
-      <button type="button" class="sf-suggest-card">
-        <div class="sf-suggest-score-ring" style="--pct: ${pct}"><span>${pct}</span></div>
-        <div class="sf-suggest-title">${esc(s.title)}</div>
-        <div class="sf-suggest-idea">${esc(s.idea)}</div>
-        ${s.pitch ? `<div class="sf-suggest-pitch">${esc(s.pitch)}</div>` : ""}
-      </button>`;
-      })
-      .join("");
-    list.querySelectorAll(".sf-suggest-card").forEach((card, i) => {
-      const s = suggestions[i];
-      card.addEventListener("click", () => {
-        $("#project-idea").value = s.idea || "";
-        const name = $("#project-name");
-        if (!name.value.trim() || name.value === "New project") {
-          name.value = s.title || name.value;
-        }
-        $("#suggest-panel").classList.add("hidden");
-        showToast(`Selected: ${s.title}`);
-      });
-    });
-    $("#suggest-panel").classList.remove("hidden");
-    if (data.synthesis) {
-      appendPlay({ message: `Autosuggest: ${data.synthesis.slice(0, 120)}…`, kind: "info" });
-    }
-  } catch (e) {
-    appendPlay({ message: e?.message || "Suggest failed", kind: "error" });
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Suggest ideas";
-  }
-}
-
 function resetTimeline() {
   buildTimeline();
   currentTurn = 0;
   setupCollapsed = false;
   setRunProgress(0);
   resetMissionStrip();
-  $("#suggest-panel")?.classList.add("hidden");
   $("#mission-panes")?.classList.add("hidden");
   $("#nebius-panel").classList.add("hidden");
   $("#playbook-panel").classList.add("hidden");
@@ -440,8 +356,8 @@ function handleEvent(data) {
     const mode = data.completion_mode === "linear" ? " · until done" : "";
     setLiveStatus(`Running${mode}${orch}…`, true);
     showAgentPanel("Setup runs once — then Nebius routes each build turn");
-    $("#run-factory-btn").disabled = true;
-    $("#run-factory-btn").classList.add("running");
+    loopBtn().disabled = true;
+    loopBtn().classList.add("running");
     return;
   }
   if (data.type === "skills_loaded") {
@@ -557,8 +473,8 @@ function handleEvent(data) {
     setRunProgress(data.status === "completed" ? 100 : runProgressPct);
     setLiveStatus(data.status === "completed" ? "Complete ✓" : "Finished with errors", false);
     showToast(data.status === "completed" ? "Build complete" : "Run finished with errors");
-    $("#run-factory-btn").disabled = false;
-    $("#run-factory-btn").classList.remove("running");
+    loopBtn().disabled = false;
+    loopBtn().classList.remove("running");
     if (data.result?.memory) showMemory(data.result.memory);
     loadProjects();
     if (activeProjectId) loadFiles(activeProjectId);
@@ -568,8 +484,8 @@ function handleEvent(data) {
     stopAgentPoll();
     setAgentLive(false);
     setLiveStatus(`Error: ${data.message}`, false);
-    $("#run-factory-btn").disabled = false;
-    $("#run-factory-btn").classList.remove("running");
+    loopBtn().disabled = false;
+    loopBtn().classList.remove("running");
   }
 }
 
@@ -602,8 +518,8 @@ function applyRun(run) {
   }
   if (run.status === "running") {
     setLiveStatus("Running…", true);
-    $("#run-factory-btn").disabled = true;
-    $("#run-factory-btn").classList.add("running");
+    loopBtn().disabled = true;
+    loopBtn().classList.add("running");
   }
 }
 
@@ -714,14 +630,11 @@ async function loadProjects() {
 
 async function selectProject(id) {
   activeProjectId = id;
-  $("#empty-state").classList.add("hidden");
-  $("#project-panel").classList.remove("hidden");
   await loadProjects();
   const p = await api(`/projects/${id}`);
-  $("#project-name").value = p.name || "";
-  $("#project-idea").value = p.idea || "";
+  $("#loop-prompt").value = p.idea || "";
+  $("#loop-folder").value = p.workdir || "";
   $("#project-agent").value = p.agent || "codex";
-  if ($("#project-template")) $("#project-template").value = p.template_id || "greenfield";
   resetTimeline();
   if (p.runs?.[0]) {
     applyRun(p.runs[0]);
@@ -745,23 +658,11 @@ async function loadFiles(id) {
   }
 }
 
-async function createProject() {
-  const tpl = $("#project-template")?.value || "greenfield";
-  const p = await api("/projects", {
-    method: "POST",
-    body: JSON.stringify({ name: "New project", agent: "codex", template_id: tpl }),
-  });
-  await loadProjects();
-  selectProject(p.id);
-}
-
 async function deleteProject(id, e) {
   e?.stopPropagation();
   e?.preventDefault();
   if (
-    !confirm(
-      "Delete this project and all its runs?\n\nBuilt files in ~/.loopy/projects will also be removed."
-    )
+    !confirm("Remove this loop from history?\n\nManaged folders under ~/.loopy/projects/ are deleted. Custom folders are kept.")
   ) {
     return;
   }
@@ -775,39 +676,48 @@ async function deleteProject(id, e) {
     activeProjectId = null;
     eventSource?.close();
     eventSource = null;
-    $("#project-panel").classList.add("hidden");
-    $("#empty-state").classList.remove("hidden");
+    $("#loop-prompt").value = "";
+    $("#loop-folder").value = "";
+    resetTimeline();
   }
   await loadProjects();
 }
 
-async function runFactory() {
-  if (!activeProjectId) return;
-  await api(`/projects/${activeProjectId}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      name: $("#project-name").value,
-      idea: $("#project-idea").value,
-      agent: $("#project-agent").value,
-      template_id: $("#project-template")?.value || "greenfield",
-    }),
-  });
+async function startLoop() {
+  const prompt = $("#loop-prompt").value.trim();
+  const folder = $("#loop-folder").value.trim();
+  const agent = $("#project-agent").value;
+  const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
+  const payload = { name, idea: prompt, agent, workdir: folder };
+
+  let pid = activeProjectId;
+  if (!pid) {
+    const p = await api("/projects", { method: "POST", body: JSON.stringify(payload) });
+    pid = p.id;
+    activeProjectId = pid;
+  } else {
+    await api(`/projects/${pid}`, { method: "PATCH", body: JSON.stringify(payload) });
+  }
+  await loadProjects();
+
   resetTimeline();
   setLiveStatus("Starting…", true);
-  $("#run-factory-btn").disabled = true;
-  $("#run-factory-btn").classList.add("running");
+  const btn = loopBtn();
+  btn.disabled = true;
+  btn.classList.add("running");
   try {
-    const { run_id } = await api(`/projects/${activeProjectId}/run`, {
+    const { run_id } = await api(`/projects/${pid}/run`, {
       method: "POST",
-      body: JSON.stringify({ seed: $("#project-idea").value }),
+      body: JSON.stringify({ seed: prompt }),
     });
+    showMissionPanes();
     connectStream(run_id);
   } catch (e) {
     const msg = e?.message || "Failed to start";
     setLiveStatus(msg, false);
     appendPlay({ message: msg, kind: "error" });
-    $("#run-factory-btn").disabled = false;
-    $("#run-factory-btn").classList.remove("running");
+    btn.disabled = false;
+    btn.classList.remove("running");
   }
 }
 
@@ -848,32 +758,17 @@ $$(".sf-nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => showView(btn.dataset.view));
 });
 
-$("#new-project-btn")?.addEventListener("click", createProject);
-$("#empty-new-btn")?.addEventListener("click", createProject);
-$("#delete-project-btn")?.addEventListener("click", () => activeProjectId && deleteProject(activeProjectId));
-$("#run-factory-btn")?.addEventListener("click", runFactory);
-$("#suggest-btn")?.addEventListener("click", loadSuggestions);
-$("#queue-btn")?.addEventListener("click", async () => {
-  if (!activeProjectId) return;
-  await api(`/projects/${activeProjectId}`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      name: $("#project-name").value,
-      idea: $("#project-idea").value,
-      agent: $("#project-agent").value,
-      template_id: $("#project-template")?.value || "greenfield",
-    }),
-  });
-  await api(`/projects/${activeProjectId}/queue`, {
-    method: "POST",
-    body: JSON.stringify({ seed: $("#project-idea").value }),
-  });
-  showToast("Queued for overnight build");
-  appendPlay({ message: "Added to overnight queue", kind: "info" });
+$("#loop-btn")?.addEventListener("click", startLoop);
+$("#loop-folder-clear")?.addEventListener("click", () => {
+  $("#loop-folder").value = "";
 });
 $$(".sf-mtab").forEach((btn) => {
   btn.addEventListener("click", () => switchMissionPane(btn.dataset.pane));
 });
 $("#secrets-form")?.addEventListener("submit", saveSecrets);
 
-loadHealth().then(loadProjects);
+if (localStorage.getItem("loopy-onboarded") !== "1") {
+  window.location.replace("/onboarding");
+} else {
+  loadHealth().then(loadProjects);
+}

@@ -62,10 +62,11 @@ class SecretsUpdate(BaseModel):
 
 
 class ProjectCreate(BaseModel):
-    name: str = "New project"
+    name: str = "Loop"
     idea: str = ""
     agent: str = "codex"
     template_id: str = "greenfield"
+    workdir: str = ""
 
 
 class QueueCreate(BaseModel):
@@ -177,7 +178,8 @@ def api_list_projects() -> List[Dict[str, Any]]:
 def api_create_project(body: ProjectCreate) -> Dict[str, Any]:
     sec = load_secrets()
     agent = body.agent or sec.default_agent
-    p = create_project(body.name, body.idea, agent, template_id=body.template_id or "greenfield")
+    wd = body.workdir.strip() or None
+    p = create_project(body.name, body.idea, agent, template_id=body.template_id or "greenfield", workdir=wd)
     return p.__dict__
 
 
@@ -191,12 +193,14 @@ def api_get_project(pid: str) -> Dict[str, Any]:
 
 @app.patch("/api/projects/{pid}")
 def api_patch_project(pid: str, body: ProjectCreate) -> Dict[str, Any]:
+    wd = body.workdir.strip() or None
     p = update_project(
         pid,
         name=body.name,
         idea=body.idea,
         agent=body.agent,
         template_id=body.template_id or "greenfield",
+        workdir=wd,
     )
     if not p:
         raise HTTPException(404, "project not found")
@@ -418,6 +422,11 @@ def landing() -> FileResponse:
 @app.get("/dashboard")
 def dashboard() -> FileResponse:
     return FileResponse(APP_DIR / "dashboard.html")
+
+
+@app.get("/onboarding")
+def onboarding() -> FileResponse:
+    return FileResponse(APP_DIR / "onboarding.html")
 
 
 @app.get("/site")

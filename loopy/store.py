@@ -16,22 +16,8 @@ from loopy.config import CONFIG_DIR, ensure_dirs
 DB_PATH = CONFIG_DIR / "loopy.db"
 
 
-def _migrate_legacy_db() -> None:
-    if DB_PATH.exists():
-        return
-    for legacy in CONFIG_DIR.glob("*.db"):
-        if legacy.name == "loopy.db":
-            continue
-        try:
-            shutil.copy2(legacy, DB_PATH)
-        except OSError:
-            pass
-        return
-
-
 def _conn() -> sqlite3.Connection:
     ensure_dirs()
-    _migrate_legacy_db()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -121,13 +107,35 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _resolve_workdir(path: str) -> str:
+    wd = Path(path.strip()).expanduser().resolve()
+    wd.mkdir(parents=True, exist_ok=True)
+    return str(wd)
+
+
+def _is_managed_workdir(workdir: str) -> bool:
+    try:
+        root = Path(workdir).resolve()
+        managed = (CONFIG_DIR / "projects").resolve()
+        return str(root).startswith(str(managed))
+    except OSError:
+        return False
+
+
 def create_project(
-    name: str, idea: str = "", agent: str = "codex", template_id: str = "greenfield"
+    name: str,
+    idea: str = "",
+    agent: str = "codex",
+    template_id: str = "greenfield",
+    workdir: str | None = None,
 ) -> Project:
     init_db()
     pid = uuid.uuid4().hex[:12]
-    workdir = str(CONFIG_DIR / "projects" / pid)
-    Path(workdir).mkdir(parents=True, exist_ok=True)
+    if workdir and workdir.strip():
+        workdir = _resolve_workdir(workdir)
+    else:
+        workdir = str(CONFIG_DIR / "projects" / pid)
+        Path(workdir).mkdir(parents=True, exist_ok=True)
     ts = _now()
     with _conn() as c:
         c.execute(
@@ -174,7 +182,7 @@ def delete_project(pid: str, *, remove_files: bool = True) -> bool:
             raise ValueError("Cannot delete project while a run is in progress")
         c.execute("DELETE FROM runs WHERE project_id=?", (pid,))
         c.execute("DELETE FROM projects WHERE id=?", (pid,))
-    if remove_files and p.workdir:
+    if remove_files and p.workdir and _is_managed_workdir(p.workdir):
         root = Path(p.workdir)
         if root.exists():
             shutil.rmtree(root, ignore_errors=True)
@@ -187,13 +195,15 @@ def update_project(pid: str, **kwargs: Any) -> Optional[Project]:
     if not p:
         return None
     for k, v in kwargs.items():
-        if hasattr(p, k):
+        if k == "workdir" and isinstance(v, str) and v.strip():
+            v = _resolve_workdir(v)
+        if hasattr(p, k) and v is not None:
             setattr(p, k, v)
     p.updated_at = _now()
     with _conn() as c:
         c.execute(
-            "UPDATE projects SET name=?, idea=?, status=?, agent=?, template_id=?, updated_at=? WHERE id=?",
-            (p.name, p.idea, p.status, p.agent, p.template_id, p.updated_at, pid),
+            "UPDATE projects SET name=?, idea=?, status=?, agent=?, template_id=?, workdir=?, updated_at=? WHERE id=?",
+            (p.name, p.idea, p.status, p.agent, p.template_id, p.workdir, p.updated_at, pid),
         )
     return p
 

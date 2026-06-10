@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Loopy</title>
+  <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
-  <link rel="stylesheet" href="/assets/css/landing.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
+  <link rel="stylesheet" href="/assets/css/landing.css?v=3" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body class="cr-landing">
   <div class="cr-landing-bg" aria-hidden="true"></div>
@@ -26,11 +29,16 @@
       <span>Tavily</span><span>→</span><span>Firecrawl</span><span>→</span>
       <span>SuperCompress</span><span>→</span><span>Agent</span><span>→</span><span>Composio</span>
     </div>
-    <a href="/dashboard" class="cr-landing-cta">Open Loopy</a>
+    <a href="/onboarding" class="btn btn-pear cr-landing-cta" id="open-loopy">Open Loopy</a>
     <p class="cr-landing-foot">
       Local · open source · your API keys ·
       <a href="https://github.com/arjunkshah/loopy">GitHub</a>
     </p>
   </main>
+  <script>
+    if (localStorage.getItem("loopy-onboarded") === "1") {
+      document.getElementById("open-loopy").href = "/dashboard";
+    }
+  </script>
 </body>
 </html>
