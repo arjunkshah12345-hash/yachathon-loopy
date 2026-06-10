@@ -2,11 +2,11 @@
 
 from pathlib import Path
 
-from circular.config import UserSecrets
-from circular.integrations.git_sync import workdir_diff
-from circular.store import create_project, enqueue_project, init_db, list_queue, portfolio_summary
-from circular.templates import apply_template, list_templates
-from circular.webhooks import sign_payload
+from loopy.config import UserSecrets
+from loopy.integrations.git_sync import workdir_diff
+from loopy.store import create_project, enqueue_project, init_db, list_queue, portfolio_summary
+from loopy.templates import apply_template, list_templates
+from loopy.webhooks import sign_payload
 
 
 def test_list_templates():
@@ -31,8 +31,8 @@ def test_webhook_sign():
 
 
 def test_queue_and_portfolio(tmp_path, monkeypatch):
-    monkeypatch.setattr("circular.store.DB_PATH", tmp_path / "t.db")
-    monkeypatch.setattr("circular.store.CONFIG_DIR", tmp_path)
+    monkeypatch.setattr("loopy.store.DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr("loopy.store.CONFIG_DIR", tmp_path)
     init_db()
     p = create_project("Q", template_id="cli")
     qid = enqueue_project(p.id, "seed idea")
@@ -45,7 +45,7 @@ def test_queue_and_portfolio(tmp_path, monkeypatch):
 def test_templates_api():
     from fastapi.testclient import TestClient
 
-    from circular.server import app
+    from loopy.server import app
 
     client = TestClient(app)
     r = client.get("/api/templates")
@@ -56,7 +56,7 @@ def test_templates_api():
 def test_portfolio_api():
     from fastapi.testclient import TestClient
 
-    from circular.server import app
+    from loopy.server import app
 
     client = TestClient(app)
     assert client.get("/api/portfolio").status_code == 200

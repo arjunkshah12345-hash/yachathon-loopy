@@ -1,0 +1,492 @@
+"""Nebius — orchestration LLM for plans and autonomous follow-ups."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Tuple
+
+from loopy.config import UserSecrets
+
+logger = logging.getLogger(__name__)
+
+PLAN_SYSTEM = """You are a senior product engineer orchestrating an autonomous software factory.
+Output a numbered build plan (5-8 steps) for the coding agent. Be specific and shippable in one session.
+Branding/naming is handled separately — focus on engineering steps only."""
+
+
+BRAND_SYSTEM = """You name and brand new software products for an autonomous factory.
+Output JSON only (no markdown fences) with exactly these keys:
+- product_name: short memorable product name (2-4 words, not a literal feature list)
+- repo_slug: GitHub repo name, lowercase kebab-case, max 18 chars, catchy not descriptive
+- tagline: one-line value prop under 80 chars
+- linear_project_name: clean project title for Linear (max 48 chars)
+
+Good repo_slug examples: "jl", "mdcraft", "neural-kit", "shipcli"
+Bad repo_slug examples: "cli-that-connects-to-the-loopy-frontend", "tool-for-converting-files"
+
+Pick names that feel like real startup products — not sentence fragments from the idea."""
+
+
+EMAIL_SYSTEM = """You write concise progress emails for an autonomous software factory owner.
+Use plain text with short sections and bullet points. Include:
+- What happened this turn (concrete accomplishments, not generic filler)
+- Current build health (on track / blocked)
+- Linear tracker snapshot (open vs done plan steps if provided)
+- What the coding agent should focus on next (one sentence)
+- Full URLs for Linear and GitHub at the end
+
+Keep under 400 words. Friendly, specific, no hype."""
+
+LINEAR_BOARD_SYSTEM = """You manage a Linear kanban board for an autonomous software factory.
+Output JSON only (no markdown fences):
+{
+  "active_step_index": 1,
+  "step_states": [{"index": 1, "state": "todo"|"in_progress"|"done"}],
+  "new_issues": [{"title": "short issue title", "description": "details", "category": "test|qa|bug|task", "state": "todo"|"in_progress"}],
+  "board_summary": "2-4 sentences: what is in progress, what passed/failed in tests, browser QA highlights"
+}
+
+Rules:
+- NEVER create generic issues like "Turn 27: errors". Use concrete titles from test failures and browser findings.
+- Plan-step issues map to step_states by index (1-based).
+- Mark exactly one plan step in_progress when work remains; mark done only when evidence supports it.
+- new_issues: one per failing test (title starts with "Test:") and one per browser QA problem (title starts with "QA:").
+- board_summary is shown on the Linear project updates feed."""
+
+
+FOLLOWUP_SYSTEM = """You orchestrate a multi-turn autonomous software build. There is no turn limit — you decide when the build is finished.
+
+Signals (in order): Linear kanban plan-step states, test run results, browser QA review, workdir files, coding agent output.
+You have browser QA context — treat UI/console errors as blocking until fixed.
+
+When ALL plan-step issues are Done AND tests pass AND browser QA has no error-severity findings AND the MVP is shippable, respond with exactly:
+DONE
+
+Otherwise respond with exactly one line starting with:
+FOLLOW_UP: <specific instruction — cite failing tests, QA URLs, or open plan steps>
+
+No other prose. Be concrete — file names, test names, URLs, fixes."""
+
+
+def _client(secrets: UserSecrets):
+    from openai import OpenAI
+
+    return OpenAI(api_key=secrets.nebius_api_key, base_url=secrets.nebius_base_url)
+
+
+@dataclass
+class ProductBrand:
+    product_name: str = ""
+    repo_slug: str = ""
+    tagline: str = ""
+    linear_project_name: str = ""
+
+    @classmethod
+    def from_idea(cls, idea: str) -> "ProductBrand":
+        slug = _fallback_slug(idea)
+        name = idea[:48].strip() or "Loopy build"
+        return cls(product_name=name, repo_slug=slug, tagline=idea[:80], linear_project_name=name[:48])
+
+    def to_context_block(self) -> str:
+        lines = ["## Product brand (Nebius)"]
+        if self.product_name:
+            lines.append(f"- **Product name:** {self.product_name}")
+        if self.tagline:
+            lines.append(f"- **Tagline:** {self.tagline}")
+        if self.repo_slug:
+            lines.append(f"- **GitHub repo slug:** {self.repo_slug}")
+        lines.append("- Use this brand in README, CLI name, package metadata, and user-facing copy.")
+        return "\n".join(lines)
+
+
+def _fallback_slug(text: str, max_len: int = 18) -> str:
+    s = re.sub(r"[^a-z0-9-]", "-", text.lower())
+    s = re.sub(r"-+", "-", s).strip("-")
+    return (s[:max_len].rstrip("-") or "loopy-app")
+
+
+def _parse_json_blob(text: str) -> Dict[str, Any]:
+    text = text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        obj = json.loads(text)
+        return obj if isinstance(obj, dict) else {}
+    except json.JSONDecodeError:
+        m = re.search(r"\{[\s\S]*\}", text)
+        if m:
+            try:
+                obj = json.loads(m.group())
+                return obj if isinstance(obj, dict) else {}
+            except json.JSONDecodeError:
+                pass
+    return {}
+
+
+def generate_brand(secrets: UserSecrets, idea: str, plan: str, context_blocks: list[str]) -> ProductBrand:
+    client = _client(secrets)
+    merged = "\n\n".join(context_blocks)[:8000]
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": BRAND_SYSTEM},
+            {"role": "user", "content": f"Idea: {idea}\n\nPlan:\n{plan[:2000]}\n\nResearch:\n{merged}"},
+        ],
+        max_tokens=300,
+    )
+    raw = _parse_json_blob((resp.choices[0].message.content or "").strip())
+    fallback = ProductBrand.from_idea(idea)
+    slug = str(raw.get("repo_slug") or fallback.repo_slug)
+    slug = _fallback_slug(slug, 18)
+    return ProductBrand(
+        product_name=str(raw.get("product_name") or fallback.product_name)[:64],
+        repo_slug=slug,
+        tagline=str(raw.get("tagline") or fallback.tagline)[:120],
+        linear_project_name=str(raw.get("linear_project_name") or raw.get("product_name") or fallback.linear_project_name)[
+            :48
+        ],
+    )
+
+
+def generate_progress_email(
+    secrets: UserSecrets,
+    *,
+    kind: str,
+    idea: str,
+    brand: ProductBrand,
+    turn: int = 0,
+    agent_ok: bool = True,
+    agent_excerpt: str = "",
+    linear_summary: str = "",
+    github_url: str = "",
+    linear_url: str = "",
+    plan_excerpt: str = "",
+) -> str:
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": EMAIL_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Email type: {kind}\n"
+                    f"Product: {brand.product_name}\nTagline: {brand.tagline}\n"
+                    f"Idea: {idea}\nTurn: {turn}\nAgent OK: {agent_ok}\n\n"
+                    f"Plan excerpt:\n{plan_excerpt[:1200]}\n\n"
+                    f"Linear tracker:\n{linear_summary[:2000]}\n\n"
+                    f"Agent output excerpt:\n{agent_excerpt[-2500:]}\n\n"
+                    f"Linear URL: {linear_url}\nGitHub URL: {github_url}"
+                ),
+            },
+        ],
+        max_tokens=650,
+    )
+    body = (resp.choices[0].message.content or "").strip()
+    if body:
+        return body
+    return _fallback_email(kind, brand, idea, turn, agent_ok, linear_url, github_url)
+
+
+def _fallback_email(
+    kind: str,
+    brand: ProductBrand,
+    idea: str,
+    turn: int,
+    agent_ok: bool,
+    linear_url: str,
+    github_url: str,
+) -> str:
+    title = brand.product_name or idea[:60]
+    lines = [f"Loopy — {kind}", f"Product: {title}", ""]
+    if brand.tagline:
+        lines.append(f"Tagline: {brand.tagline}")
+    if turn:
+        lines.append(f"Turn {turn}: {'success' if agent_ok else 'errors'}")
+    lines.append("")
+    if linear_url:
+        lines.append(f"Linear: {linear_url}")
+    if github_url:
+        lines.append(f"GitHub: {github_url}")
+    return "\n".join(lines)
+
+
+TURN_PLAN_SYSTEM = """You route each autonomous build turn. Tavily + Firecrawl research already ran once at kickoff.
+
+Output JSON only:
+{
+  "done": false,
+  "refresh_research": false,
+  "run_agent": true,
+  "run_qa": true,
+  "follow_up": "one concrete coding instruction when run_agent is true",
+  "reason": "short UI status (8-15 words)"
+}
+
+Rules:
+- refresh_research: true ONLY when blocked on external APIs, new libraries, or a major product pivot. Default false.
+- run_qa: true when code changed or tests might fail; false only for rare metadata-only turns with no code edits expected.
+- run_agent: false only if done is true.
+- done: true when Linear plan steps are done, tests pass, browser QA clean, MVP shippable.
+- follow_up must cite specific files, tests, or features — never 'continue building'."""
+
+
+@dataclass
+class TurnPlan:
+    done: bool = False
+    refresh_research: bool = False
+    run_agent: bool = True
+    run_qa: bool = True
+    follow_up: str = ""
+    reason: str = ""
+
+    @classmethod
+    def default_continue(cls, turn: int) -> "TurnPlan":
+        return cls(
+            follow_up=f"Continue build — address open Linear issues and failing tests (turn {turn}).",
+            reason="Default build turn",
+        )
+
+
+def generate_turn_plan(
+    secrets: UserSecrets,
+    *,
+    idea: str,
+    plan: str,
+    turn: int,
+    linear_context: str,
+    workdir_summary: str,
+    qa_context: str = "",
+    last_follow_up: str = "",
+) -> TurnPlan:
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": TURN_PLAN_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Turn {turn}\nIdea: {idea}\n\nPlan:\n{plan[:2500]}\n\n"
+                    f"Last follow-up: {last_follow_up[:800]}\n\n"
+                    f"Linear:\n{linear_context[:3500]}\n\n"
+                    f"Workdir:\n{workdir_summary[:2500]}\n\n"
+                    f"Last QA:\n{qa_context[:1500]}"
+                ),
+            },
+        ],
+        max_tokens=450,
+    )
+    raw = _parse_json_blob((resp.choices[0].message.content or "").strip())
+    return TurnPlan(
+        done=bool(raw.get("done")),
+        refresh_research=bool(raw.get("refresh_research")),
+        run_agent=bool(raw.get("run_agent", True)),
+        run_qa=bool(raw.get("run_qa", True)),
+        follow_up=str(raw.get("follow_up") or "").strip(),
+        reason=str(raw.get("reason") or "Routing turn")[:120],
+    )
+
+
+def generate_plan(secrets: UserSecrets, idea: str, context_blocks: list[str]) -> str:
+    merged = "\n\n".join(context_blocks)[:14000]
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": PLAN_SYSTEM},
+            {"role": "user", "content": f"Idea: {idea}\n\nResearch:\n{merged}"},
+        ],
+        max_tokens=900,
+    )
+    return (resp.choices[0].message.content or "").strip()
+
+
+@dataclass
+class LinearBoardSync:
+    active_step_index: int = 1
+    step_states: List[Dict[str, Any]] = field(default_factory=list)
+    new_issues: List[Dict[str, Any]] = field(default_factory=list)
+    board_summary: str = ""
+
+
+def generate_linear_board_sync(
+    secrets: UserSecrets,
+    *,
+    idea: str,
+    plan: str,
+    turn: int,
+    plan_steps: List[str],
+    qa_context: str,
+    agent_excerpt: str,
+    linear_context: str,
+) -> LinearBoardSync:
+    client = _client(secrets)
+    steps_txt = "\n".join(f"{i}. {s}" for i, s in enumerate(plan_steps[:8], 1))
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": LINEAR_BOARD_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Turn {turn}\nIdea: {idea}\n\nPlan steps:\n{steps_txt}\n\n"
+                    f"QA (tests + browser):\n{qa_context[:5000]}\n\n"
+                    f"Agent excerpt:\n{agent_excerpt[-2500:]}\n\n"
+                    f"Current Linear board:\n{linear_context[:4000]}"
+                ),
+            },
+        ],
+        max_tokens=700,
+    )
+    raw = _parse_json_blob((resp.choices[0].message.content or "").strip())
+    return LinearBoardSync(
+        active_step_index=int(raw.get("active_step_index") or 1),
+        step_states=list(raw.get("step_states") or []),
+        new_issues=list(raw.get("new_issues") or []),
+        board_summary=str(raw.get("board_summary") or "")[:2000],
+    )
+
+
+def generate_follow_up(
+    secrets: UserSecrets,
+    *,
+    idea: str,
+    plan: str,
+    turn: int,
+    compressed_context: str,
+    workdir_summary: str,
+    agent_output: str,
+    project_tracking: str = "",
+    qa_context: str = "",
+) -> Tuple[str, bool]:
+    """Return (follow_up_prompt, is_done)."""
+    client = _client(secrets)
+    tracking_block = f"\n\nLinear / GitHub tracking:\n{project_tracking[:6000]}\n" if project_tracking else ""
+    qa_block = f"\n\nTests + browser QA:\n{qa_context[:4000]}\n" if qa_context else ""
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": FOLLOWUP_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Turn {turn}\nIdea: {idea}\n\nPlan:\n{plan}\n\n"
+                    f"Compressed context:\n{compressed_context[:8000]}\n\n"
+                    f"Workdir:\n{workdir_summary[:6000]}\n\n"
+                    f"Last agent output:\n{agent_output[-5000:]}"
+                    f"{qa_block}"
+                    f"{tracking_block}"
+                ),
+            },
+        ],
+        max_tokens=500,
+    )
+    text = (resp.choices[0].message.content or "").strip()
+    upper = text.upper()
+    if upper.startswith("DONE") or upper == "DONE":
+        return "", True
+    if "FOLLOW_UP:" in text.upper():
+        idx = text.upper().index("FOLLOW_UP:")
+        return text[idx + len("FOLLOW_UP:") :].strip(), False
+    return text.strip(), False
+
+
+PR_BODY_SYSTEM = """Write a GitHub pull request description for an autonomous factory build.
+Include: summary, what changed this build, test results, Linear link, browser QA notes, next steps for reviewers.
+Markdown format, under 500 words."""
+
+
+def generate_pr_body(
+    secrets: UserSecrets,
+    *,
+    idea: str,
+    brand: ProductBrand,
+    turns: int,
+    plan: str,
+    qa_context: str,
+    linear_url: str,
+    github_url: str,
+    diff_stat: str = "",
+) -> str:
+    if not secrets.nebius_api_key.strip():
+        return _fallback_pr_body(idea, brand, turns, plan, qa_context, linear_url, github_url, diff_stat)
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": PR_BODY_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Product: {brand.product_name}\nIdea: {idea}\nTurns: {turns}\n\n"
+                    f"Plan:\n{plan[:2000]}\n\nQA:\n{qa_context[:2000]}\n\n"
+                    f"Linear: {linear_url}\nGitHub: {github_url}\n\nDiff:\n{diff_stat[:3000]}"
+                ),
+            },
+        ],
+        max_tokens=700,
+    )
+    return (resp.choices[0].message.content or "").strip() or _fallback_pr_body(
+        idea, brand, turns, plan, qa_context, linear_url, github_url, diff_stat
+    )
+
+
+def _fallback_pr_body(
+    idea: str,
+    brand: ProductBrand,
+    turns: int,
+    plan: str,
+    qa_context: str,
+    linear_url: str,
+    github_url: str,
+    diff_stat: str,
+) -> str:
+    lines = [
+        f"## {brand.product_name or 'Loopy build'}",
+        "",
+        idea,
+        "",
+        f"Built in **{turns}** autonomous turns.",
+        "",
+        "### Plan",
+        plan[:1500],
+        "",
+        "### QA",
+        qa_context[:1000] or "See CI / local tests.",
+        "",
+    ]
+    if diff_stat:
+        lines.extend(["### Diff stat", "```", diff_stat[:800], "```", ""])
+    if linear_url:
+        lines.append(f"**Linear:** {linear_url}")
+    if github_url:
+        lines.append(f"**Repo:** {github_url}")
+    lines.append("\n---\n*Opened by Loopy — ready for ARA handoff.*")
+    return "\n".join(lines)
+
+
+PRODUCT_MD_SYSTEM = """Write a PRODUCT.md one-pager for a newly built software product.
+Sections: Overview, Target user, Core features, Quick start, Roadmap (3 bullets). Under 400 words. Markdown."""
+
+
+def generate_product_md(secrets: UserSecrets, idea: str, plan: str, brand: ProductBrand) -> str:
+    if not secrets.nebius_api_key.strip():
+        return f"# {brand.product_name or 'Product'}\n\n{brand.tagline or idea}\n\n## Plan\n{plan[:2000]}"
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": PRODUCT_MD_SYSTEM},
+            {
+                "role": "user",
+                "content": f"Name: {brand.product_name}\nTagline: {brand.tagline}\nIdea: {idea}\n\nPlan:\n{plan[:2500]}",
+            },
+        ],
+        max_tokens=600,
+    )
+    return (resp.choices[0].message.content or "").strip() or f"# {brand.product_name}\n\n{idea}"

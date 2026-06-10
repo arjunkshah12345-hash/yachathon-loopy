@@ -1,4 +1,4 @@
-# Circular
+# Loopy
 
 **The full loop from idea to shipped code.** Local, open source, your keys.
 
@@ -7,11 +7,11 @@ Tavily finds the idea → Firecrawl deep-researches → SuperCompress compresses
 ## Quickstart
 
 ```bash
-git clone https://github.com/arjunkshah/software-factory.git
-cd software-factory
+git clone https://github.com/arjunkshah/loopy.git
+cd loopy
 ./bootstrap.sh
 source .venv/bin/activate
-circular serve
+loopy serve
 ```
 
 Open **http://127.0.0.1:8787** — landing page → dashboard with live progress.
@@ -21,10 +21,10 @@ See **[ROADMAP.md](ROADMAP.md)** for the full feature plan (ARA-aligned referenc
 ### CLI
 
 ```bash
-circular doctor
-circular run --demo
-circular run --idea "CLI for X" --agent claude
-circular projects
+loopy doctor
+loopy run --demo
+loopy run --idea "CLI for X" --agent claude
+loopy projects
 ```
 
 ## Pipeline
@@ -44,15 +44,15 @@ circular projects
 ### CLI extras
 
 ```bash
-circular portfolio          # all projects health
-circular queue-add <id>     # overnight queue
-circular queue-run          # run next queued
-circular schedule --enable  # cron-style portfolio runner
+loopy portfolio          # all projects health
+loopy queue-add <id>     # overnight queue
+loopy queue-run          # run next queued
+loopy schedule --enable  # cron-style portfolio runner
 ```
 
 ## Your keys (local only)
 
-Stored in `~/.circular/config.json` (migrates from `~/.software-factory` on first run):
+Stored in `~/.loopy/config.json`:
 
 | Key | Used for |
 |-----|----------|
@@ -65,7 +65,7 @@ Stored in `~/.circular/config.json` (migrates from `~/.software-factory` on firs
 
 ## Marketing site
 
-https://software-factory-sand.vercel.app — overview & GitHub link. Product runs locally via `circular serve`.
+Deploy the `web/` folder to Vercel (or any static host) for the marketing site. Product runs locally via `loopy serve`.
 
 ## License
 

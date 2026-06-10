@@ -1,4 +1,4 @@
-/** Circular dashboard — live SSE progress */
+/** Loopy dashboard — live SSE progress */
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -647,7 +647,7 @@ async function loadHealth() {
   try {
     const h = await api("/health");
     if ((h.api_version || 0) < 8) {
-      $("#health-badge").textContent = "Restart circular serve";
+      $("#health-badge").textContent = "Restart loopy serve";
       $("#health-badge").title = "Server outdated — restart for mission control, PR ship, portfolio";
     }
     pipeline = h.pipeline || [];
@@ -760,7 +760,7 @@ async function deleteProject(id, e) {
   e?.preventDefault();
   if (
     !confirm(
-      "Delete this project and all its runs?\n\nBuilt files in ~/.circular/projects will also be removed."
+      "Delete this project and all its runs?\n\nBuilt files in ~/.loopy/projects will also be removed."
     )
   ) {
     return;

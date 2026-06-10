@@ -2,19 +2,19 @@
 
 from pathlib import Path
 
-from circular.skills import (
+from loopy.skills import (
     ensure_factory_skills,
     ensure_project_skills,
     load_skill_blocks,
     record_turn_lesson,
     skills_status,
 )
-from circular.suggest import _demo_suggestions, _parse_suggestions, suggest_products
-from circular.config import UserSecrets
+from loopy.suggest import _demo_suggestions, _parse_suggestions, suggest_products
+from loopy.config import UserSecrets
 
 
 def test_factory_skills_created(tmp_path, monkeypatch):
-    monkeypatch.setattr("circular.skills.CONFIG_DIR", tmp_path)
+    monkeypatch.setattr("loopy.skills.CONFIG_DIR", tmp_path)
     path = ensure_factory_skills()
     assert path.exists()
     assert "factory" in path.read_text().lower()
@@ -51,7 +51,7 @@ def test_suggest_products_demo():
 def test_suggest_api():
     from fastapi.testclient import TestClient
 
-    from circular.server import app
+    from loopy.server import app
 
     client = TestClient(app)
     r = client.post("/api/suggest", json={"seed": "CLI tools", "count": 3})

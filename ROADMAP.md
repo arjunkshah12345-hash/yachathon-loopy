@@ -1,8 +1,8 @@
-# Circular Roadmap
+# Loopy Roadmap
 
 Reference product for autonomous software factories — aligned with [ARA](https://ara.so/) concepts while owning the **idea → shipped repo** lane.
 
-**Status:** Phase A + most of Phase B shipped locally. Restart `circular serve` (api v8) after pull.
+**Status:** Phase A + most of Phase B shipped locally. Restart `loopy serve` (api v8) after pull.
 
 ---
 
@@ -37,9 +37,9 @@ Reference product for autonomous software factories — aligned with [ARA](https
 ### Platform
 - **Templates:** greenfield, Python CLI, Python API, Next.js
 - **Portfolio** dashboard tab + `GET /api/portfolio`
-- **Queue:** `POST /api/projects/{id}/queue`, `circular queue-add`, `circular queue-run`
-- **Scheduler:** `circular schedule --enable`, interval hours, background tick
-- CLI: `circular portfolio`, `circular schedule`
+- **Queue:** `POST /api/projects/{id}/queue`, `loopy queue-add`, `loopy queue-run`
+- **Scheduler:** `loopy schedule --enable`, interval hours, background tick
+- CLI: `loopy portfolio`, `loopy schedule`
 - Max turn budget in keys UI
 
 ---
@@ -65,7 +65,7 @@ Reference product for autonomous software factories — aligned with [ARA](https
 
 ## ARA handoff demo
 
-1. Circular: seed idea → autosuggest → run loop → PR opened (`ship_mode: pr`)
+1. Loopy: seed idea → autosuggest → run loop → PR opened (`ship_mode: pr`)
 2. ARA: clone repo → proactive maintenance PRs on existing codebase
 
 ---
