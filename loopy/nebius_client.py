@@ -466,7 +466,7 @@ def _fallback_pr_body(
         lines.append(f"**Linear:** {linear_url}")
     if github_url:
         lines.append(f"**Repo:** {github_url}")
-    lines.append("\n---\n*Opened by Loopy — ready for ARA handoff.*")
+    lines.append("\n---\n*Opened by Loopy.*")
     return "\n".join(lines)
 
 

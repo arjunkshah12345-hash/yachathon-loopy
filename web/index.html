@@ -246,19 +246,18 @@
       <section class="section wrap" id="quickstart">
         <h2 class="section-title">Quickstart</h2>
         <div class="quickstart-block">
-          <p>Clone, install, add keys in the local UI, run.</p>
+          <p>Clone, install, onboard, loop.</p>
           <pre><span class="cm"># Install</span>
 git clone https://github.com/arjunkshah/loopy.git
 cd loopy
 ./bootstrap.sh
 source .venv/bin/activate
-
-<span class="cm"># Local dashboard (keys + projects)</span>
 loopy serve
-<span class="cm"># → http://127.0.0.1:8787</span>
+<span class="cm"># → http://127.0.0.1:8787 → Open Loopy → onboard → Loop</span>
 
-<span class="cm"># Or one-shot from terminal</span>
+<span class="cm"># Headless</span>
 loopy run --idea <span class="str">"CLI that syncs Linear to markdown"</span> --agent claude
+loopy run --demo
 loopy doctor</pre>
         </div>
         <div class="sponsor-row" id="stack">
@@ -313,6 +312,7 @@ loopy doctor</pre>
               <p class="df-footer-heading">Links</p>
               <ul>
                 <li><a href="https://github.com/arjunkshah/loopy">GitHub</a></li>
+                <li><a href="https://github.com/arjunkshah/loopy/blob/main/docs/HACKATHON.md">Hackathon brief</a></li>
                 <li><a href="#quickstart">Quickstart</a></li>
                 <li><a href="https://github.com/arjunkshah/supercompress">SuperCompress</a></li>
               </ul>

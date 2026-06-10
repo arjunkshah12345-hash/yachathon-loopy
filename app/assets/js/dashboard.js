@@ -564,7 +564,7 @@ async function loadHealth() {
     const h = await api("/health");
     if ((h.api_version || 0) < 8) {
       $("#health-badge").textContent = "Restart loopy serve";
-      $("#health-badge").title = "Server outdated — restart for mission control, PR ship, portfolio";
+      $("#health-badge").title = "Server outdated — restart loopy serve";
     }
     pipeline = h.pipeline || [];
     buildTimeline();
@@ -746,8 +746,6 @@ async function saveSecrets(e) {
   }
   if (body.memory_budget) body.memory_budget = parseFloat(body.memory_budget);
   if (body.max_turn_budget) body.max_turn_budget = parseInt(body.max_turn_budget, 10);
-  if (body.schedule_interval_hours) body.schedule_interval_hours = parseInt(body.schedule_interval_hours, 10);
-  if (body.schedule_enabled !== undefined) body.schedule_enabled = body.schedule_enabled === "true";
   await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
   $("#secrets-status").textContent = "Saved ✓";
   loadHealth();

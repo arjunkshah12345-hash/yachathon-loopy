@@ -229,7 +229,7 @@ def api_delete_project_post(pid: str) -> Dict[str, str]:
 
 @app.post("/api/suggest")
 def api_suggest(body: SuggestRequest) -> Dict[str, Any]:
-    """Autosuggest ranked product ideas (Tavily + Nebius). ARA-style preview before run."""
+    """Autosuggest ranked product ideas (Tavily + Nebius)."""
     from loopy.suggest import suggest_products
 
     secrets = load_secrets()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "loopy"
-version = "0.3.0"
+version = "0.4.0"
 description = "Loopy — full loop from idea to shipped code (Tavily, Firecrawl, SuperCompress, Codex/Claude/OpenCode/Cursor, Composio)"
 readme = "README.md"
 license = { text = "MIT" }

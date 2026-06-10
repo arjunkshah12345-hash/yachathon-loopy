@@ -34,7 +34,6 @@ class UserSecrets(BaseModel):
     webhook_url: str = ""
     webhook_secret: str = ""
 
-    # Ship: push to main or open PR (ARA handoff default)
     ship_mode: Literal["push", "pr"] = "pr"
 
     # Scheduler / portfolio queue

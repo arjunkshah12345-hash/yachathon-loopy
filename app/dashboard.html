@@ -168,7 +168,7 @@
       <header class="sf-page-header">
         <p class="sf-page-eyebrow">Settings</p>
         <h1>Connections</h1>
-        <p class="sf-page-lead">API keys and ship preferences. Stored locally in <code>~/.loopy/config.json</code>.</p>
+        <p class="sf-page-lead">API keys and agent settings. Stored locally in <code>~/.loopy/config.json</code>.</p>
         <div id="keys-pillar-bar" class="sf-keys-pillar-bar"></div>
       </header>
       <form id="secrets-form" class="sf-keys-form">
@@ -204,19 +204,6 @@
             </label>
             <label class="sf-key-field"><span>Memory budget</span><input name="memory_budget" type="number" min="0.1" max="1" step="0.05" value="0.35" /></label>
             <label class="sf-key-field"><span>Max turns</span><input name="max_turn_budget" type="number" min="1" max="200" value="200" /></label>
-          </div>
-        </section>
-        <section class="sf-keys-card">
-          <h2>Ship</h2>
-          <div class="sf-keys-grid">
-            <label class="sf-key-field"><span>Ship mode</span>
-              <select name="ship_mode">
-                <option value="pr">Open PR</option>
-                <option value="push">Push to main</option>
-              </select>
-            </label>
-            <label class="sf-key-field"><span>Webhook URL</span><input name="webhook_url" type="url" placeholder="https://…" /></label>
-            <label class="sf-key-field"><span>Webhook secret</span><input name="webhook_secret" type="password" autocomplete="off" /></label>
           </div>
         </section>
         <div class="sf-keys-actions">
