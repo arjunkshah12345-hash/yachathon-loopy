@@ -19,11 +19,14 @@ def validate_live_run(secrets: UserSecrets, agent: AgentKind) -> None:
         missing.append("Tavily")
     if not secrets.nebius_api_key.strip():
         missing.append("Nebius")
-
-    if agent == "codex" and not secrets.openai_api_key.strip():
-        missing.append("OpenAI key for Codex")
-    if agent == "claude" and not secrets.anthropic_api_key.strip():
-        missing.append("Anthropic key for Claude Code")
+    if not secrets.github_owner.strip():
+        missing.append("GitHub owner")
+    if not secrets.linear_team_id.strip():
+        missing.append("Linear team ID")
+    if not secrets.composio_firecrawl_user_id.strip():
+        missing.append("Firecrawl Composio user ID")
+    if not secrets.gmail_notify_to.strip():
+        missing.append("Gmail notify to")
 
     agents = {a["id"]: a for a in available_agents()}
     info = agents.get(agent)

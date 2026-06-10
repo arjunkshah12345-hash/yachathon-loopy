@@ -8,7 +8,7 @@ Local open-source loop from idea to shipped code.
 
 ## Shipped
 
-- Full pipeline: Tavily → Firecrawl → plan → brand → Composio → agent → QA → GitHub/Linear/Slack/Gmail
+- Full pipeline: Tavily → Firecrawl → plan → brand → Composio → agent → QA → GitHub/Linear/Firecrawl/Gmail
 - SuperCompress memory layer per turn
 - Multi-agent: Codex, Claude, OpenCode, Cursor
 - Onboarding + simplified Loop UX (optional prompt, folder picker)

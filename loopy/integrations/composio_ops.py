@@ -1,4 +1,4 @@
-"""Composio — GitHub, Linear, Slack, Gmail (SDK v1 tools.execute)."""
+"""Composio — GitHub, Linear, Firecrawl, Gmail (SDK v1 tools.execute)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from loopy.config import UserSecrets
 
 logger = logging.getLogger(__name__)
 
-TOOLKITS = ["github", "linear", "slack", "gmail", "firecrawl"]
+TOOLKITS = ["github", "linear", "firecrawl", "gmail"]
 
 
 @dataclass
@@ -94,7 +94,7 @@ class ComposioOps:
                 logger.debug("composio probe %s: %s", slug, e)
                 blocks.append(f"## {slug.title()}\nConnect in Composio dashboard.")
         return blocks or [
-            "## Composio\nConnect GitHub, Linear, Slack, Gmail, and Firecrawl at https://app.composio.dev"
+            "## Composio\nConnect GitHub, Linear, Firecrawl, and Gmail at https://app.composio.dev"
         ]
 
     def resolve_linear_team_id(self) -> str:
@@ -135,15 +135,6 @@ class ComposioOps:
         return self.run_action(
             "FIRECRAWL_SCRAPE",
             {"url": url, "formats": ["markdown"], "onlyMainContent": True, "timeout": 60000},
-        )
-
-    def notify_slack(self, message: str, channel_id: str = "") -> OpsResult:
-        channel = channel_id or self.secrets.slack_channel_id
-        if self.demo:
-            return OpsResult(True, f"[demo] Slack → {channel or '#general'}")
-        return self.run_action(
-            "SLACK_SENDS_A_MESSAGE_TO_A_CHANNEL",
-            {"channel": channel, "text": message[:4000]},
         )
 
     def send_gmail(self, subject: str, body: str, to: str = "me") -> OpsResult:

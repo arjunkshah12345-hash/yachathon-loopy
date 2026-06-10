@@ -916,3 +916,12 @@
   gap: 16px;
   margin-top: 8px;
 }
+.sf-req-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pear-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-left: 8px;
+}
+.sf-key-field-wide { grid-column: 1 / -1; }

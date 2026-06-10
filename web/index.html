@@ -58,7 +58,7 @@
           <div class="hero-df-copy">
             <h1 class="hero-df-title">The full loop from idea to shipped code.</h1>
             <p class="hero-df-lead">
-              Local, open source, your keys. Tavily finds the idea. Firecrawl deep-researches. SuperCompress keeps your coding agent under budget. Codex, Claude Code, OpenCode, or Cursor Agent builds it. Composio runs GitHub, Linear, Slack, and Gmail.
+              Local, open source, your keys. Tavily finds the idea. Firecrawl deep-researches. SuperCompress keeps your coding agent under budget. Codex, Claude Code, OpenCode, or Cursor Agent builds it. Composio runs GitHub, Linear, Firecrawl, and Gmail.
             </p>
             <div class="hero-df-actions">
               <a href="#quickstart" class="btn btn-pear">Get started</a>
@@ -102,7 +102,7 @@
                     <span class="mock-avatar agent">LP</span>
                     <div class="mock-response">
                       <p class="mock-meta">4,415 → 1,545 tokens · 65% KV saved</p>
-                      <p>MVP scaffolded in ~/.loopy/projects/a3f2 — Linear ticket created, Slack notified, Gmail summary sent.</p>
+                      <p>MVP scaffolded in ~/.loopy/projects/a3f2 — Linear ticket created, Firecrawl research cached, Gmail summary sent.</p>
                       <div class="mock-phases">
                         <span class="mock-phase done">tavily</span>
                         <span class="mock-phase done">firecrawl</span>
@@ -155,7 +155,7 @@
             </div>
             <div class="df-feature-copy">
               <h3>Pick your coding agent.</h3>
-              <p>Same loop — whichever local CLI you already use. Your API keys only.</p>
+              <p>Same loop — whichever local CLI you already use. Codex and Claude Code authenticate locally.</p>
             </div>
           </article>
 
@@ -165,14 +165,14 @@
                 <ul class="feat-int-list">
                   <li><strong>GitHub</strong><span class="feat-int-ok">Composio</span></li>
                   <li><strong>Linear</strong><span class="feat-int-ok">Composio</span></li>
-                  <li><strong>Slack</strong><span class="feat-int-ok">Composio</span></li>
+                  <li><strong>Firecrawl</strong><span class="feat-int-ok">Composio</span></li>
                   <li><strong>Gmail</strong><span class="feat-int-ok">Composio</span></li>
                 </ul>
               </div>
             </div>
             <div class="df-feature-copy">
               <h3>Ops when the build finishes.</h3>
-              <p>Repo updates, tickets, team alerts, and email summaries — automated after every run.</p>
+              <p>Repo updates, tickets, deep research, and email summaries — automated after every run.</p>
             </div>
           </article>
         </div>
@@ -205,12 +205,12 @@
           <article class="trust-card">
             <p class="trust-label">4 · Build</p>
             <h3>Your agent writes code</h3>
-            <p>Local CLI with your OpenAI or Anthropic keys — full auto mode.</p>
+            <p>Local CLI — Codex and Claude Code use their own login; OpenCode and Cursor when installed.</p>
           </article>
           <article class="trust-card">
             <p class="trust-label">5 · Operate</p>
             <h3>Composio ships it</h3>
-            <p>GitHub, Linear, Slack, Gmail — notified and updated after every run.</p>
+            <p>GitHub, Linear, Firecrawl, Gmail — updated after every run.</p>
           </article>
           <article class="trust-card">
             <p class="trust-label">Local UI</p>
@@ -226,11 +226,11 @@
         <div class="agent-grid">
           <article class="agent-card">
             <h3>Codex</h3>
-            <p>OpenAI Codex CLI — <code>codex exec --full-auto</code>. Uses your <code>OPENAI_API_KEY</code>.</p>
+            <p>OpenAI Codex CLI — <code>codex exec --full-auto</code>. Authenticates via the local Codex login.</p>
           </article>
           <article class="agent-card">
             <h3>Claude Code</h3>
-            <p>Anthropic's agent CLI. Uses your <code>ANTHROPIC_API_KEY</code>.</p>
+            <p>Anthropic's agent CLI. Authenticates via the local Claude Code login.</p>
           </article>
           <article class="agent-card">
             <h3>OpenCode</h3>

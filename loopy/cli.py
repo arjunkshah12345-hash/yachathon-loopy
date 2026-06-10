@@ -55,11 +55,13 @@ def doctor() -> None:
     table.add_column("Check")
     table.add_column("Status")
     for label, ok in [
-        ("1 Composio (Firecrawl, GitHub, Linear, Gmail)", bool(sec.composio_api_key)),
-        ("2 Tavily", bool(sec.tavily_api_key)),
-        ("3 Nebius", bool(sec.nebius_api_key)),
-        ("4 OpenAI (Codex)", bool(sec.openai_api_key)),
-        ("4 Anthropic (Claude)", bool(sec.anthropic_api_key)),
+        ("Composio API key", bool(sec.composio_api_key)),
+        ("Tavily", bool(sec.tavily_api_key)),
+        ("Nebius", bool(sec.nebius_api_key)),
+        ("GitHub owner", bool(sec.github_owner)),
+        ("Linear team ID", bool(sec.linear_team_id)),
+        ("Firecrawl Composio user ID", bool(sec.composio_firecrawl_user_id)),
+        ("Gmail notify to", bool(sec.gmail_notify_to)),
     ]:
         table.add_row(label, "✓" if ok else "—")
     for a in available_agents():

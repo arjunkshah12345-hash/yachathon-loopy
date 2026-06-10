@@ -7,7 +7,7 @@
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
-  <link rel="stylesheet" href="/assets/css/dashboard.css?v=14" />
+  <link rel="stylesheet" href="/assets/css/dashboard.css?v=15" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body class="sf-dash">
@@ -173,31 +173,33 @@
       </header>
       <form id="secrets-form" class="sf-keys-form">
         <section class="sf-keys-card">
-          <h2>Composio</h2>
-          <p class="sf-keys-desc">Firecrawl, GitHub, Linear, Gmail, Slack — <a href="https://app.composio.dev" target="_blank" rel="noopener">app.composio.dev</a></p>
+          <h2>Required <span class="sf-req-tag">Tavily · Nebius · Composio</span></h2>
           <div class="sf-keys-grid">
-            <label class="sf-key-field"><span>API key</span><input name="composio_api_key" type="password" autocomplete="off" /></label>
-            <label class="sf-key-field"><span>User ID</span><input name="composio_user_id" type="text" placeholder="loopy-user-001" /></label>
-            <label class="sf-key-field"><span>Firecrawl user ID</span><input name="composio_firecrawl_user_id" type="text" /></label>
-            <label class="sf-key-field"><span>Slack channel ID</span><input name="slack_channel_id" type="text" placeholder="C01234567" /></label>
+            <label class="sf-key-field"><span>Tavily API key</span><input name="tavily_api_key" type="password" autocomplete="off" required /></label>
+            <label class="sf-key-field"><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" required /></label>
+            <label class="sf-key-field"><span>Composio API key</span><input name="composio_api_key" type="password" autocomplete="off" required /></label>
+            <label class="sf-key-field"><span>Composio user ID</span><input name="composio_user_id" type="text" placeholder="loopy-user-001" /></label>
           </div>
         </section>
         <section class="sf-keys-card">
-          <h2>Tavily · Nebius</h2>
+          <h2>Composio integrations</h2>
+          <p class="sf-keys-desc">Connect GitHub, Linear, Firecrawl, and Gmail at <a href="https://app.composio.dev" target="_blank" rel="noopener">app.composio.dev</a></p>
           <div class="sf-keys-grid">
-            <label class="sf-key-field"><span>Tavily API key</span><input name="tavily_api_key" type="password" autocomplete="off" /></label>
-            <label class="sf-key-field"><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" /></label>
+            <label class="sf-key-field"><span>GitHub owner</span><input name="github_owner" type="text" placeholder="your-username" required /></label>
+            <label class="sf-key-field"><span>GitHub repo</span><input name="github_repo" type="text" placeholder="optional existing repo" /></label>
+            <label class="sf-key-field"><span>Linear team ID</span><input name="linear_team_id" type="text" placeholder="team_…" required /></label>
+            <label class="sf-key-field"><span>Gmail notify to</span><input name="gmail_notify_to" type="text" placeholder="you@example.com" required /></label>
+            <label class="sf-key-field sf-key-field-wide"><span>Firecrawl Composio user ID</span><input name="composio_firecrawl_user_id" type="text" placeholder="Composio entity for Firecrawl" required /></label>
           </div>
         </section>
         <section class="sf-keys-card">
           <h2>Coding agent</h2>
+          <p class="sf-keys-desc">Codex and Claude Code use their local CLI login — no API keys stored in Loopy.</p>
           <div class="sf-keys-grid">
-            <label class="sf-key-field"><span>OpenAI (Codex)</span><input name="openai_api_key" type="password" autocomplete="off" /></label>
-            <label class="sf-key-field"><span>Anthropic (Claude)</span><input name="anthropic_api_key" type="password" autocomplete="off" /></label>
             <label class="sf-key-field"><span>Default agent</span>
               <select name="default_agent">
-                <option value="codex">Codex</option>
-                <option value="claude">Claude Code</option>
+                <option value="codex">Codex (local CLI)</option>
+                <option value="claude">Claude Code (local CLI)</option>
                 <option value="opencode">OpenCode</option>
                 <option value="cursor">Cursor Agent</option>
               </select>
@@ -214,6 +216,6 @@
     </div>
   </div>
 
-  <script src="/assets/js/dashboard.js?v=15"></script>
+  <script src="/assets/js/dashboard.js?v=16"></script>
 </body>
 </html>

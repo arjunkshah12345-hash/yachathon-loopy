@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 
-Loopy is a local, open-source agentic builder that runs the entire software loop: research an idea, compress context, route coding-agent turns, QA the result, and sync GitHub · Linear · Slack · Gmail — without a hosted sandbox or vendor lock-in.
+Loopy is a local, open-source agentic builder that runs the entire software loop: research an idea, compress context, route coding-agent turns, QA the result, and sync GitHub · Linear · Firecrawl · Gmail — without a hosted sandbox or vendor lock-in.
 
 **Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
@@ -23,7 +23,7 @@ Most AI builders stop at a chat window. Real teams **research → plan → build
 | Compress | **SuperCompress** — learned KV eviction (~65% token savings) |
 | Build | **Codex / Claude Code / OpenCode / Cursor Agent** — your CLI |
 | Route | **Nebius** — smart per-turn planner |
-| Ship | **Composio** — GitHub, Linear, Slack, Gmail |
+| Ship | **Composio** — GitHub, Linear, Firecrawl, Gmail |
 
 Everything runs on your Mac. Keys live in `~/.loopy/config.json` only.
 
@@ -61,7 +61,7 @@ flowchart LR
     R[Nebius router] --> S[SuperCompress]
     S --> A[Coding agent]
     A --> Q[QA suite]
-    Q --> O[GitHub / Linear / Slack]
+    Q --> O[GitHub / Linear / Gmail]
   end
   setup --> loop
   loop --> R
@@ -118,11 +118,11 @@ Deep dive: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
 | Key | Purpose |
 |-----|---------|
-| `COMPOSIO_API_KEY` | Firecrawl, GitHub, Linear, Slack, Gmail |
-| `TAVILY_API_KEY` | Web ideation |
-| `NEBIUS_API_KEY` | Build plan + turn routing (optional) |
-| `OPENAI_API_KEY` | Codex |
-| `ANTHROPIC_API_KEY` | Claude Code |
+| `COMPOSIO_API_KEY` | Firecrawl, GitHub, Linear, Gmail |
+| `TAVILY_API_KEY` | Web ideation (required) |
+| `NEBIUS_API_KEY` | Build plan + turn routing (required) |
+| Composio integration fields | GitHub owner, Linear team ID, Firecrawl user ID, Gmail notify |
+| Codex / Claude Code | Local CLI login — no keys stored in Loopy |
 
 Configure in the onboarding flow or **Settings** tab. See `.env.example` for reference.
 
@@ -131,7 +131,7 @@ Configure in the onboarding flow or **Settings** tab. See `.env.example` for ref
 ## What makes it hackathon-ready
 
 - **End-to-end autonomy** — one button from optional prompt to PR-ready repo
-- **Real integrations** — not mocked; Composio operates live GitHub/Linear/Slack/Gmail
+- **Real integrations** — not mocked; Composio operates live GitHub/Linear/Firecrawl/Gmail
 - **Token economics** — SuperCompress keeps long research dumps affordable
 - **Agent choice** — swap Codex, Claude, OpenCode, or Cursor per run
 - **Local-first privacy** — no hosted keys, no sandbox lock-in

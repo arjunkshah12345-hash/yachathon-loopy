@@ -2,7 +2,7 @@
 
 ## Elevator pitch (3 sentences)
 
-Loopy is a local, open-source agent that runs the full software loop on your machine—from market research to merged PR—without handing your keys to a hosted sandbox. It chains Tavily, Firecrawl, and SuperCompress to find an idea, research it, and keep context small, then routes each build turn to Codex, Claude Code, OpenCode, or Cursor Agent and ships through Composio on GitHub, Linear, Slack, and Gmail. One command (`loopy serve`) gives you onboarding, an optional prompt, a folder picker, and a live dashboard to steer autonomous builds while everything stays on your laptop.
+Loopy is a local, open-source agent that runs the full software loop on your machine—from market research to merged PR—without handing your keys to a hosted sandbox. It chains Tavily, Firecrawl, and SuperCompress to find an idea, research it, and keep context small, then routes each build turn to Codex, Claude Code, OpenCode, or Cursor Agent and ships through Composio on GitHub, Linear, Firecrawl, and Gmail. One command (`loopy serve`) gives you onboarding, an optional prompt, a folder picker, and a live dashboard to steer autonomous builds while everything stays on your laptop.
 
 ---
 
@@ -29,7 +29,7 @@ Loopy is a **local orchestrator** that wires best-in-class APIs into one autonom
 | **SuperCompress** | Learned memory layer — ~65% KV savings on research context |
 | **Mission control** | Live SSE dashboard: agent stream, tests, git diff, Playwright shots |
 | **Onboarding** | Connect Composio, Tavily, Nebius, agent keys in under 2 minutes |
-| **Integrations** | GitHub repos, Linear boards, Slack alerts, Gmail summaries via Composio |
+| **Integrations** | GitHub repos, Linear boards, Firecrawl research, Gmail summaries via Composio |
 | **Marketing site** | [tryloopy.vercel.app](https://tryloopy.vercel.app) |
 
 ---
@@ -44,7 +44,7 @@ Loopy is a **local orchestrator** that wires best-in-class APIs into one autonom
 | Memory | SuperCompress (PyTorch policy) |
 | Agents | Codex, Claude Code, OpenCode, Cursor Agent CLIs |
 | Planning | Nebius Token Factory (Llama 3.3 70B) |
-| Ops | Composio — GitHub, Linear, Slack, Gmail |
+| Ops | Composio — GitHub, Linear, Firecrawl, Gmail |
 | Storage | SQLite + local filesystem (`~/.loopy/`) |
 | Deploy | Vercel (static site) + local `loopy serve` |
 
@@ -54,7 +54,7 @@ Loopy is a **local orchestrator** that wires best-in-class APIs into one autonom
 
 - **Tavily** — ideation and market signal search
 - **Firecrawl** — deep URL scraping for build context
-- **Composio** — unified ops layer for GitHub, Linear, Slack, Gmail, Firecrawl
+- **Composio** — unified ops layer for GitHub, Linear, Firecrawl, Gmail
 - **Nebius** — plan generation and per-turn routing
 - **SuperCompress** — custom learned context compression (vendored)
 - **OpenAI / Anthropic** — coding agents via local CLIs

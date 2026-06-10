@@ -133,9 +133,24 @@ _SYNC_SUFFIXES = {
     ".md",
     ".txt",
     ".ini",
-    ".cfg",
+    ".sql",
+    ".xml",
+    ".env.example",
 }
-_MAX_COMPOSIO_SYNC_FILES = 60
+_MAX_COMPOSIO_SYNC_FILES = 120
+_EXTRA_SYNC_NAMES = {
+    "README.md",
+    "LICENSE",
+    "Dockerfile",
+    "Makefile",
+    "LOOPY_STATUS.md",
+    "BUILD_PLAN.md",
+    "RESEARCH.md",
+    "pyproject.toml",
+    "package.json",
+    "Cargo.toml",
+    "go.mod",
+}
 
 
 def _slugify(text: str, max_len: int = 18) -> str:
@@ -277,29 +292,20 @@ class ProjectTracker:
             ),
             health="onTrack" if agent_ok and qa_bundle.tests.failed == 0 else "atRisk",
         )
+        commit_msg = self._commit_message(turn, agent_summary)
         ship_mode = getattr(self.secrets, "ship_mode", "push") or "push"
         branch = f"loopy/turn-{turn}"
         if ship_mode == "pr" and self.state.github_url:
             pushed = push_feature_branch(
-                workdir, self.state.github_url, branch, f"loopy turn {turn}", on_line
+                workdir, self.state.github_url, branch, commit_msg, on_line
             )
         else:
-            pushed = push_workdir(workdir, self.state.github_url, f"loopy turn {turn}", on_line)
+            pushed = push_workdir(workdir, self.state.github_url, commit_msg, on_line)
         self.sync_workdir_to_github(workdir, turn, idea, composio_fallback=not pushed)
         if pushed:
             self._play(f"Turn {turn}: git push ({ship_mode}) to GitHub", kind="github", url=self.state.github_url)
         else:
             self._play(f"Turn {turn}: source synced to GitHub via Composio", kind="github", url=self.state.github_url)
-
-        slack_msg = (
-            f"*Loopy turn {turn}* — {self.brand.product_name or idea[:40]}\n"
-            f"Tests failed: {qa_bundle.tests.failed} · Browser issues: {len(qa_bundle.browser.findings)}\n"
-            f"Linear: {self.state.linear_project_url or '—'}\n"
-            f"GitHub: {self.state.github_url or '—'}"
-        )
-        sr = self.ops.notify_slack(slack_msg)
-        if sr.success:
-            self._play(f"Turn {turn}: Slack notified", kind="slack")
 
         linear_summary = self.refresh_linear_status()
         turn_body = self._compose_email(
@@ -309,6 +315,10 @@ class ProjectTracker:
             agent_ok=agent_ok,
             agent_excerpt=agent_summary,
             linear_summary=linear_summary,
+            qa=qa_bundle,
+            board_summary=board_summary,
+            workdir=workdir,
+            git_pushed=pushed,
         )
         gmail = self._notify(
             subject=f"[Loopy] Turn {turn} — {self.brand.product_name or idea[:40]}",
@@ -409,10 +419,6 @@ class ProjectTracker:
         if self.secrets.ship_mode == "pr" and self.state.github_owner and self.state.github_repo:
             pr_url = self._open_ship_pr(idea, turns, plan, workdir=workdir, qa_bundle=qa)
 
-        self.ops.notify_slack(
-            f"✅ *Loopy build complete* — {self.brand.product_name or idea[:40]}\n"
-            f"Turns: {turns}\nGitHub: {self.state.github_url}\nPR: {pr_url or '—'}"
-        )
         return {
             "tracking": self.state.to_dict(),
             "final_gmail": gmail.to_dict() if hasattr(gmail, "to_dict") else asdict(gmail),
@@ -454,14 +460,9 @@ class ProjectTracker:
         return url
 
     def sync_workdir_to_github(self, workdir: Path, turn: int, idea: str, *, composio_fallback: bool = False) -> None:
+        """Write status locally; push full tree via git when possible, else Composio upserts all source files."""
         if not self.state.github_owner or not self.state.github_repo:
             return
-        owner, repo = self.state.github_owner, self.state.github_repo
-        key_files = ["README.md", "BUILD_PLAN.md", "RESEARCH.md", "LOOPY_STATUS.md"]
-        for name in key_files:
-            fp = workdir / name
-            if fp.exists() and fp.is_file():
-                self.ops.github_upsert_file(owner, repo, name, fp.read_text()[:50000], f"loopy turn {turn}: {name}")
 
         status = (
             f"# Loopy build status\n\n"
@@ -472,16 +473,23 @@ class ProjectTracker:
             f"**GitHub:** {self.state.github_url}\n\n"
             f"## Files\n\n" + "\n".join(f"- {f}" for f in self._file_list(workdir).split("\n") if f)
         )
-        self.ops.github_upsert_file(owner, repo, "LOOPY_STATUS.md", status, f"loopy turn {turn}: status")
+        try:
+            workdir.mkdir(parents=True, exist_ok=True)
+            (workdir / "LOOPY_STATUS.md").write_text(status, encoding="utf-8")
+        except OSError as e:
+            logger.warning("could not write LOOPY_STATUS.md: %s", e)
 
-        if composio_fallback:
-            for rel in self._collect_sync_files(workdir):
-                fp = workdir / rel
-                try:
-                    text = fp.read_text(encoding="utf-8", errors="replace")[:50000]
-                except OSError:
-                    continue
-                self.ops.github_upsert_file(owner, repo, rel, text, f"loopy turn {turn}: {rel}")
+        if not composio_fallback:
+            return
+
+        owner, repo = self.state.github_owner, self.state.github_repo
+        for rel in self._collect_sync_files(workdir):
+            fp = workdir / rel
+            try:
+                text = fp.read_text(encoding="utf-8", errors="replace")[:50000]
+            except OSError:
+                continue
+            self.ops.github_upsert_file(owner, repo, rel, text, f"loopy turn {turn}: {rel}")
 
     # ── internals ──
 
@@ -797,14 +805,27 @@ class ProjectTracker:
         agent_ok: bool,
         agent_excerpt: str,
         linear_summary: str,
+        qa: Optional[QABundle] = None,
+        board_summary: str = "",
+        workdir: Optional[Path] = None,
+        git_pushed: bool = False,
     ) -> str:
+        qa_bundle = qa or QABundle()
+        diff_stat = workdir_diff(workdir) if workdir else ""
+        iteration_note = self._iteration_note(
+            turn=turn,
+            agent_ok=agent_ok,
+            agent_excerpt=agent_excerpt,
+            qa=qa_bundle,
+            board_summary=board_summary,
+            diff_stat=diff_stat,
+            git_pushed=git_pushed,
+        )
         if self.ops.demo:
-            return (
-                f"Loopy {kind} — {self.brand.product_name or idea}\n\n"
-                f"{self._links_block()}"
-            )
+            return iteration_note + "\n\n" + self._links_block()
+
         try:
-            return generate_progress_email(
+            body = generate_progress_email(
                 self.secrets,
                 kind=kind,
                 idea=idea,
@@ -816,15 +837,100 @@ class ProjectTracker:
                 github_url=self.state.github_url,
                 linear_url=self.state.linear_project_url,
                 plan_excerpt=self._plan,
+                qa_context=qa_bundle.to_context_block(),
+                diff_stat=diff_stat[:3000],
+                iteration_note=iteration_note,
             )
+            if body and not self._email_looks_generic(body, iteration_note):
+                return body
         except Exception as e:
             logger.warning("progress email generation failed: %s", e)
-            return (
-                f"Loopy {kind} — {self.brand.product_name or idea}\n"
-                f"Turn {turn or '—'} · {'OK' if agent_ok else 'errors'}\n\n"
-                f"{agent_excerpt[:1200]}\n\n"
-                f"{self._links_block()}"
+
+        return iteration_note + "\n\n" + self._links_block()
+
+    def _iteration_note(
+        self,
+        *,
+        turn: int,
+        agent_ok: bool,
+        agent_excerpt: str,
+        qa: QABundle,
+        board_summary: str,
+        diff_stat: str,
+        git_pushed: bool,
+    ) -> str:
+        title = self.brand.product_name or "Loopy build"
+        lines = [f"Loopy — Turn {turn}: {title}", ""]
+
+        if agent_excerpt.strip():
+            lines.append("What happened this iteration:")
+            for line in agent_excerpt.strip().splitlines()[-10:]:
+                line = line.strip()
+                if line:
+                    lines.append(f"• {line[:240]}")
+            lines.append("")
+
+        if qa.tests.ran:
+            lines.append(
+                f"Tests: {qa.tests.passed} passed, {qa.tests.failed} failed"
+                + (f" — {qa.tests.failures[0].test_id}" if qa.tests.failures else "")
             )
+        if qa.browser.findings:
+            lines.append(f"Browser QA: {len(qa.browser.findings)} finding(s)")
+            for f in qa.browser.findings[:3]:
+                lines.append(f"• {f.note[:180]}")
+        lines.append(f"Agent status: {'OK' if agent_ok else 'errors — review needed'}")
+        lines.append("")
+
+        if board_summary.strip():
+            lines.append("Linear board:")
+            lines.append(board_summary.strip()[:800])
+            lines.append("")
+
+        if diff_stat.strip():
+            stat_only = diff_stat.split("\n\n")[0].strip()
+            if stat_only:
+                lines.append("Code changes pushed:")
+                for row in stat_only.splitlines()[:12]:
+                    lines.append(f"  {row}")
+                lines.append("")
+
+        lines.append(
+            "GitHub sync: full workdir commit via git push"
+            if git_pushed
+            else "GitHub sync: all source files uploaded via Composio (git push unavailable)"
+        )
+        return "\n".join(lines).strip()
+
+    @staticmethod
+    def _email_looks_generic(body: str, iteration_note: str) -> bool:
+        lowered = body.lower()
+        generic_phrases = (
+            "progress update",
+            "here is an update",
+            "this is an update",
+            "automated update",
+            "no significant changes",
+        )
+        if any(p in lowered for p in generic_phrases):
+            return True
+        # Require at least one concrete line from the iteration note to appear in the LLM body
+        for line in iteration_note.splitlines():
+            chunk = line.strip().lstrip("• ").strip()
+            if len(chunk) > 24 and chunk in body:
+                return False
+        return len(body.strip()) < 80
+
+    @staticmethod
+    def _commit_message(turn: int, agent_summary: str) -> str:
+        base = f"loopy turn {turn}"
+        if not agent_summary.strip():
+            return base
+        headline = agent_summary.strip().splitlines()[0].strip()
+        headline = re.sub(r"\s+", " ", headline)[:72]
+        if headline:
+            return f"{base}: {headline}"
+        return base
 
     def _links_block(self) -> str:
         parts = []
@@ -837,26 +943,22 @@ class ProjectTracker:
     def _collect_sync_files(self, workdir: Path) -> List[str]:
         if not workdir.exists():
             return []
-        out: List[str] = []
+        code: List[str] = []
+        docs: List[str] = []
         for fp in sorted(workdir.rglob("*")):
             if not fp.is_file():
                 continue
             rel = fp.relative_to(workdir).as_posix()
             if any(part in _SKIP_SYNC_DIRS for part in fp.relative_to(workdir).parts):
                 continue
-            if fp.name in {"FACTORY_PROMPT.md", "LOOPY_STATUS.md"}:
+            suffix = fp.suffix.lower()
+            is_doc = suffix == ".md" or fp.name in {"README.md", "LOOPY_STATUS.md", "BUILD_PLAN.md", "RESEARCH.md"}
+            allowed = suffix in _SYNC_SUFFIXES or fp.name in _EXTRA_SYNC_NAMES
+            if not allowed:
                 continue
-            if fp.suffix.lower() not in _SYNC_SUFFIXES and fp.name not in {
-                "README.md",
-                "LICENSE",
-                "Dockerfile",
-                "Makefile",
-            }:
-                continue
-            out.append(rel)
-            if len(out) >= _MAX_COMPOSIO_SYNC_FILES:
-                break
-        return out
+            (docs if is_doc else code).append(rel)
+        out = code + docs
+        return out[:_MAX_COMPOSIO_SYNC_FILES]
 
     def _file_list(self, workdir: Path) -> str:
         if not workdir.exists():

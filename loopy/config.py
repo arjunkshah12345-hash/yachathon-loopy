@@ -21,7 +21,7 @@ AgentKind = Literal["codex", "claude", "opencode", "cursor"]
 class UserSecrets(BaseModel):
     """Four user-facing choices — everything else is optional advanced config."""
 
-    # 1 — Composio (Firecrawl, GitHub, Linear, Gmail, Slack)
+    # 1 — Composio (Firecrawl, GitHub, Linear, Gmail)
     composio_api_key: str = ""
     composio_user_id: str = "loopy-user-001"
     composio_firecrawl_user_id: str = ""  # optional; when Firecrawl is on another Composio entity
@@ -30,7 +30,6 @@ class UserSecrets(BaseModel):
     github_owner: str = ""
     github_repo: str = ""
     gmail_notify_to: str = "me"
-    slack_channel_id: str = ""
     webhook_url: str = ""
     webhook_secret: str = ""
 

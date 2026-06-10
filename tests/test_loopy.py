@@ -46,12 +46,60 @@ def test_collect_sync_files(tmp_path):
     wd = tmp_path / "proj"
     (wd / "src").mkdir(parents=True)
     (wd / "src" / "main.py").write_text("print('hi')")
+    (wd / "README.md").write_text("# hi")
     (wd / ".venv" / "x").mkdir(parents=True)
     (wd / ".venv" / "x" / "y.py").write_text("skip")
     tracker = ProjectTracker(ComposioOps(UserSecrets(), demo=True), UserSecrets())
     files = tracker._collect_sync_files(wd)
+    assert files[0] == "src/main.py"
     assert "src/main.py" in files
+    assert "README.md" in files
     assert not any(".venv" in f for f in files)
+
+
+def test_sync_skips_composio_when_git_pushed(tmp_path):
+    from loopy.integrations.project_tracker import ProjectTracker, TrackState
+    from loopy.integrations.composio_ops import ComposioOps
+    from loopy.config import UserSecrets
+
+    calls = []
+
+    class FakeOps(ComposioOps):
+        def github_upsert_file(self, owner, repo, path, content, message):
+            calls.append(path)
+            return super().github_upsert_file(owner, repo, path, content, message)
+
+    wd = tmp_path / "proj"
+    wd.mkdir()
+    (wd / "main.py").write_text("x = 1")
+    tracker = ProjectTracker(FakeOps(UserSecrets(), demo=True), UserSecrets())
+    tracker.state = TrackState(github_owner="o", github_repo="r", github_url="https://github.com/o/r")
+    tracker.sync_workdir_to_github(wd, 1, "idea", composio_fallback=False)
+    assert calls == []
+
+
+def test_iteration_note_includes_agent_and_tests(tmp_path):
+    from loopy.integrations.project_tracker import ProjectTracker
+    from loopy.integrations.composio_ops import ComposioOps
+    from loopy.config import UserSecrets
+    from loopy.review.qa import QABundle, TestReport, TestFailure
+
+    tracker = ProjectTracker(ComposioOps(UserSecrets(), demo=True), UserSecrets())
+    qa = QABundle(
+        tests=TestReport(ran=True, passed=2, failed=1, failures=[TestFailure("test_x", "boom")]),
+    )
+    note = tracker._iteration_note(
+        turn=3,
+        agent_ok=True,
+        agent_excerpt="Created src/todo.py with CLI entrypoint",
+        qa=qa,
+        board_summary="Step 2 in progress",
+        diff_stat=" src/todo.py | 42 +++++",
+        git_pushed=True,
+    )
+    assert "src/todo.py" in note
+    assert "2 passed, 1 failed" in note
+    assert "git push" in note.lower()
 
 
 def test_delete_project(tmp_path, monkeypatch):

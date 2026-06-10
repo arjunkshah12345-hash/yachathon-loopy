@@ -52,7 +52,10 @@ class SecretsUpdate(BaseModel):
     anthropic_api_key: Optional[str] = None
     default_agent: Optional[str] = None
     memory_budget: Optional[float] = None
-    slack_channel_id: Optional[str] = None
+    linear_team_id: Optional[str] = None
+    github_owner: Optional[str] = None
+    github_repo: Optional[str] = None
+    gmail_notify_to: Optional[str] = None
     webhook_url: Optional[str] = None
     webhook_secret: Optional[str] = None
     ship_mode: Optional[str] = None
@@ -90,13 +93,7 @@ def _run_dict(r) -> Dict[str, Any]:
 def _agent_ready(sec: UserSecrets) -> bool:
     agents = {a["id"]: a for a in available_agents()}
     info = agents.get(sec.default_agent)
-    if not info or not info.get("available"):
-        return False
-    if sec.default_agent == "codex":
-        return bool(sec.openai_api_key)
-    if sec.default_agent == "claude":
-        return bool(sec.anthropic_api_key)
-    return True
+    return bool(info and info.get("available"))
 
 
 @app.on_event("startup")
@@ -126,7 +123,7 @@ def health() -> Dict[str, Any]:
             "smart_router",
             "mission_control",
             "pr_ship",
-            "slack",
+            "firecrawl",
             "webhooks",
             "templates",
             "portfolio",
@@ -142,8 +139,10 @@ def health() -> Dict[str, Any]:
             "composio": bool(sec.composio_api_key),
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
-            "openai": bool(sec.openai_api_key),
-            "anthropic": bool(sec.anthropic_api_key),
+            "github_owner": bool(sec.github_owner),
+            "linear_team_id": bool(sec.linear_team_id),
+            "firecrawl": bool(sec.composio_firecrawl_user_id),
+            "gmail_notify_to": bool(sec.gmail_notify_to),
         },
     }
 

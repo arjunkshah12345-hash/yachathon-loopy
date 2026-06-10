@@ -4,6 +4,14 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 let step = 0;
 const total = 4;
 
+const REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key"];
+const INTEGRATION_REQUIRED = [
+  "github_owner",
+  "linear_team_id",
+  "composio_firecrawl_user_id",
+  "gmail_notify_to",
+];
+
 function renderSteps() {
   const el = $("#ob-steps");
   if (!el) return;
@@ -28,8 +36,46 @@ async function api(path, opts = {}) {
     headers: { "Content-Type": "application/json", ...opts.headers },
     ...opts,
   });
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) {
+    const text = await r.text();
+    try {
+      const j = JSON.parse(text);
+      throw new Error(j.detail || text);
+    } catch (err) {
+      if (err instanceof Error && err.message !== text) throw err;
+      throw new Error(text || `Request failed (${r.status})`);
+    }
+  }
   return r.json();
+}
+
+async function validateRequired(form) {
+  const missing = [];
+  let checkServer = false;
+  for (const name of REQUIRED) {
+    const el = form.elements.namedItem(name);
+    const val = el?.value?.trim() || "";
+    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
+    if (!val) missing.push(label);
+    else if (val.includes("••••")) checkServer = true;
+  }
+  for (const name of INTEGRATION_REQUIRED) {
+    const el = form.elements.namedItem(name);
+    const val = el?.value?.trim() || "";
+    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
+    if (!val) missing.push(label);
+  }
+  if (missing.length) return missing;
+  if (checkServer) {
+    const h = await api("/health");
+    const ok = {
+      tavily_api_key: h.pillars?.tavily,
+      nebius_api_key: h.pillars?.nebius,
+      composio_api_key: h.pillars?.composio,
+    };
+    return REQUIRED.filter((k) => !ok[k]).map((k) => k.replace(/_api_key$/, "").replace("_", " "));
+  }
+  return [];
 }
 
 async function loadAgents() {
@@ -39,7 +85,11 @@ async function loadAgents() {
     if (!sel || !h.agents?.length) return;
     const current = sel.value;
     sel.innerHTML = h.agents
-      .map((a) => `<option value="${a.id}" ${a.available ? "" : "disabled"}>${a.label}${a.available ? "" : " (not installed)"}</option>`)
+      .map((a) => {
+        const local = a.id === "codex" || a.id === "claude";
+        const tag = a.available ? (local ? " · local CLI" : "") : " (not installed)";
+        return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${a.label}${tag}</option>`;
+      })
       .join("");
     if (current) sel.value = current;
   } catch (_) {}
@@ -51,7 +101,9 @@ async function loadExistingKeys() {
     const form = $("#ob-keys-form");
     for (const [k, v] of Object.entries(s)) {
       const el = form?.elements.namedItem(k);
-      if (el && v && !String(v).includes("••••")) el.value = v;
+      if (el && v !== undefined && v !== null && v !== "" && !String(v).includes("••••")) {
+        el.value = v;
+      }
     }
   } catch (_) {}
 }
@@ -67,13 +119,19 @@ $$(".ob-back").forEach((btn) => {
 $("#ob-keys-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const status = $("#ob-keys-status");
-  const fd = new FormData(e.target);
+  const form = e.target;
+  const missing = await validateRequired(form);
+  if (missing.length) {
+    if (status) status.textContent = `Required: ${missing.join(", ")}`;
+    return;
+  }
+  const fd = new FormData(form);
   const body = {};
   for (const [k, v] of fd.entries()) {
     if (v !== "" && !String(v).includes("••••")) body[k] = v;
   }
   try {
-    if (Object.keys(body).length) await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
+    await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
     if (status) status.textContent = "Saved ✓";
     showStep(step + 1);
   } catch (err) {

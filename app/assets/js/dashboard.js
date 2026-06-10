@@ -737,9 +737,51 @@ async function loadSecrets() {
   } catch (_) {}
 }
 
+const REQUIRED_SECRETS = ["tavily_api_key", "nebius_api_key", "composio_api_key"];
+const REQUIRED_INTEGRATIONS = [
+  "github_owner",
+  "linear_team_id",
+  "composio_firecrawl_user_id",
+  "gmail_notify_to",
+];
+
 async function saveSecrets(e) {
   e.preventDefault();
-  const fd = new FormData(e.target);
+  const form = e.target;
+  const missing = [];
+  let checkServer = false;
+  for (const name of REQUIRED_SECRETS) {
+    const el = form.elements.namedItem(name);
+    const val = el?.value?.trim() || "";
+    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
+    if (!val) missing.push(label);
+    else if (val.includes("••••")) checkServer = true;
+  }
+  for (const name of REQUIRED_INTEGRATIONS) {
+    const el = form.elements.namedItem(name);
+    const val = el?.value?.trim() || "";
+    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
+    if (!val) missing.push(label);
+  }
+  if (!missing.length && checkServer) {
+    const h = await api("/health");
+    const ok = {
+      tavily_api_key: h.pillars?.tavily,
+      nebius_api_key: h.pillars?.nebius,
+      composio_api_key: h.pillars?.composio,
+    };
+    for (const k of REQUIRED_SECRETS) {
+      if (!ok[k]) {
+        const el = form.elements.namedItem(k);
+        missing.push(el?.closest("label")?.querySelector("span")?.textContent || k);
+      }
+    }
+  }
+  if (missing.length) {
+    $("#secrets-status").textContent = `Required: ${missing.join(", ")}`;
+    return;
+  }
+  const fd = new FormData(form);
   const body = {};
   for (const [k, v] of fd.entries()) {
     if (v !== "" && !String(v).includes("••••")) body[k] = v;

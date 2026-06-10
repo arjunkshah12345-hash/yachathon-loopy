@@ -16,3 +16,5 @@ checkpoints/
 .vercel/
 .vercel
 .env*.local
+video/node_modules/
+video/out/

@@ -26,7 +26,7 @@ Tavily  Firecrawl  Nebius   SuperCompress  Agents
                                               │
                                               ▼
                                     Composio ops + git sync
-                                    (GitHub, Linear, Slack, Gmail)
+                                    (GitHub, Linear, Firecrawl, Gmail)
 ```
 
 ---
@@ -63,7 +63,7 @@ Tavily  Firecrawl  Nebius   SuperCompress  Agents
    - SuperCompress context for this turn
    - Invoke coding agent CLI
    - QA suite (tests + browser)
-   - Sync Linear/GitHub/Slack/Gmail
+   - Sync Linear/GitHub/Firecrawl/Gmail
 5. **Complete** — webhook fired (if configured), run marked done
 
 Events stream to the dashboard via `GET /api/runs/{id}/stream`.

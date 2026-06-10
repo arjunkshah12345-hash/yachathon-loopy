@@ -16,7 +16,7 @@ loopy serve
 
 Open **http://127.0.0.1:8787**
 
-**Option A — Full demo:** Composio + Tavily + OpenAI/Anthropic keys in onboarding.
+**Option A — Full demo:** Composio + Tavily + Nebius keys and Composio integration fields in onboarding. Codex/Claude Code authenticate via local CLI.
 
 **Option B — No keys:** `export LOOPY_DEMO=1` before `loopy serve`, or run `loopy run --demo` from CLI.
 

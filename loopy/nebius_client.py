@@ -31,13 +31,16 @@ Pick names that feel like real startup products — not sentence fragments from 
 
 
 EMAIL_SYSTEM = """You write concise progress emails for an autonomous software factory owner.
+The user message includes an iteration_note with concrete facts from this turn — use those specifics; do NOT replace them with generic template language.
+
 Use plain text with short sections and bullet points. Include:
-- What happened this turn (concrete accomplishments, not generic filler)
-- Current build health (on track / blocked)
-- Linear tracker snapshot (open vs done plan steps if provided)
-- What the coding agent should focus on next (one sentence)
+- What happened this turn (concrete files, tests, agent actions — from iteration_note and agent excerpt)
+- Current build health (on track / blocked) with evidence
+- Linear tracker snapshot if provided
+- What to focus on next (one sentence, specific)
 - Full URLs for Linear and GitHub at the end
 
+Never write filler like "here is your progress update" or "no significant changes" unless true.
 Keep under 400 words. Friendly, specific, no hype."""
 
 LINEAR_BOARD_SYSTEM = """You manage a Linear kanban board for an autonomous software factory.
@@ -165,6 +168,9 @@ def generate_progress_email(
     github_url: str = "",
     linear_url: str = "",
     plan_excerpt: str = "",
+    qa_context: str = "",
+    diff_stat: str = "",
+    iteration_note: str = "",
 ) -> str:
     client = _client(secrets)
     resp = client.chat.completions.create(
@@ -177,8 +183,11 @@ def generate_progress_email(
                     f"Email type: {kind}\n"
                     f"Product: {brand.product_name}\nTagline: {brand.tagline}\n"
                     f"Idea: {idea}\nTurn: {turn}\nAgent OK: {agent_ok}\n\n"
+                    f"Iteration note (use these facts):\n{iteration_note[:2500]}\n\n"
                     f"Plan excerpt:\n{plan_excerpt[:1200]}\n\n"
                     f"Linear tracker:\n{linear_summary[:2000]}\n\n"
+                    f"QA:\n{qa_context[:1500]}\n\n"
+                    f"Git diff stat:\n{diff_stat[:1500]}\n\n"
                     f"Agent output excerpt:\n{agent_excerpt[-2500:]}\n\n"
                     f"Linear URL: {linear_url}\nGitHub URL: {github_url}"
                 ),
@@ -189,7 +198,17 @@ def generate_progress_email(
     body = (resp.choices[0].message.content or "").strip()
     if body:
         return body
-    return _fallback_email(kind, brand, idea, turn, agent_ok, linear_url, github_url)
+    return _fallback_email(
+        kind,
+        brand,
+        idea,
+        turn,
+        agent_ok,
+        linear_url,
+        github_url,
+        iteration_note=iteration_note,
+        agent_excerpt=agent_excerpt,
+    )
 
 
 def _fallback_email(
@@ -200,13 +219,21 @@ def _fallback_email(
     agent_ok: bool,
     linear_url: str,
     github_url: str,
+    *,
+    iteration_note: str = "",
+    agent_excerpt: str = "",
 ) -> str:
+    if iteration_note.strip():
+        return iteration_note.strip()
     title = brand.product_name or idea[:60]
     lines = [f"Loopy — {kind}", f"Product: {title}", ""]
     if brand.tagline:
         lines.append(f"Tagline: {brand.tagline}")
     if turn:
         lines.append(f"Turn {turn}: {'success' if agent_ok else 'errors'}")
+    if agent_excerpt.strip():
+        lines.append("")
+        lines.append(agent_excerpt.strip()[:1200])
     lines.append("")
     if linear_url:
         lines.append(f"Linear: {linear_url}")
