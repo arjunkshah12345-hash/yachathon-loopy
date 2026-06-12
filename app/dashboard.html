@@ -8,84 +8,96 @@
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
   <link rel="stylesheet" href="/assets/css/dashboard.css?v=15" />
-  <link rel="stylesheet" href="/assets/css/dashboard-refresh.css?v=1" />
+  <link rel="stylesheet" href="/assets/css/dashboard-refresh.css?v=2" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body class="sf-dash">
   <div id="toast-root" class="sf-toast-root" aria-live="polite"></div>
 
   <header class="sf-topbar">
-    <a href="/" class="sf-topbar-logo">
-      <span class="sf-logo-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M6 12a6 6 0 0 1 12 0"/>
-          <path d="M18 12a6 6 0 0 1-12 0"/>
-        </svg>
-      </span>
+    <button type="button" id="sidebar-toggle" class="sf-icon-btn" aria-label="Open project history" aria-controls="project-sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M9 4v16"/>
+      </svg>
+    </button>
+
+    <button type="button" class="sf-topbar-logo sf-nav-btn active" data-view="loop" aria-label="Go to build workspace">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 12a6 6 0 0 1 12 0"/><path d="M18 12a6 6 0 0 1-12 0"/>
+      </svg>
       <span class="sf-logo-text">loopy</span>
-    </a>
-    <nav class="sf-topbar-nav" aria-label="Main">
-      <button type="button" class="sf-nav-btn active" data-view="loop">Loop</button>
-      <button type="button" class="sf-nav-btn" data-view="settings">Settings</button>
-    </nav>
+    </button>
+
     <div class="sf-topbar-right">
       <div id="pillar-dots" class="sf-pillar-dots" title="Integration readiness"></div>
       <span id="health-badge" class="sf-badge">…</span>
+      <button type="button" class="sf-icon-btn sf-nav-btn" data-view="settings" aria-label="Open settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.37.39.72.6 1 .29.38.64.4 1.1.4h.09v4h-.09a1.7 1.7 0 0 0-1.7.6Z"/>
+        </svg>
+      </button>
     </div>
   </header>
 
+  <aside id="project-sidebar" class="sf-sidebar" aria-hidden="true">
+    <div class="sf-sidebar-head">
+      <div>
+        <p class="sf-sidebar-kicker">History</p>
+        <h2>Your projects</h2>
+      </div>
+      <button type="button" id="sidebar-close" class="sf-icon-btn" aria-label="Close project history">×</button>
+    </div>
+    <ul id="project-list" class="sf-project-list"></ul>
+  </aside>
+
   <div id="view-loop" class="sf-view">
-    <div class="sf-layout">
-      <aside class="sf-sidebar">
-        <div class="sf-sidebar-head">
-          <div>
-            <p class="sf-sidebar-kicker">Workspace</p>
-            <h2>Recent loops</h2>
-          </div>
+    <main class="sf-main">
+      <section class="loop-composer">
+        <div class="loop-composer-intro">
+          <h1>Let’s Build</h1>
+          <p>Start with a prompt or leave it open and Loopy will research an opportunity for you.</p>
         </div>
-        <ul id="project-list" class="sf-project-list"></ul>
-      </aside>
 
-      <div class="sf-main">
-        <section class="loop-composer">
-          <div class="loop-composer-intro">
-            <p class="loop-composer-kicker">New loop</p>
-            <h1>What should Loopy build?</h1>
-            <p>Give it a direction, or leave the prompt open and let research find the opportunity.</p>
-          </div>
+        <div class="loop-prompt-shell">
+          <label class="sf-label" for="loop-prompt">Optional prompt</label>
+          <textarea id="loop-prompt" class="sf-textarea" rows="5" placeholder="Enter a prompt for what you want to build…"></textarea>
 
-          <label class="sf-label" for="loop-prompt">Build brief <span class="sf-label-hint">optional</span></label>
-          <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="A focused developer tool that…"></textarea>
-
-          <div class="loop-composer-options">
-            <div class="loop-folder-field">
-              <label class="sf-label" for="loop-folder">Output folder</label>
-              <div class="loop-folder-row">
-                <input type="text" id="loop-folder" class="sf-input" placeholder="~/.loopy/projects/…" />
-                <button type="button" id="loop-folder-clear" class="sf-btn sf-btn-sm sf-btn-ghost" title="Use default folder">Reset</button>
-              </div>
-              <p class="loop-folder-hint">Local files stay on your machine.</p>
+          <div class="loop-prompt-footer">
+            <div class="loop-compact-options">
+              <label class="loop-compact-field" for="project-agent">
+                <span>Agent</span>
+                <select id="project-agent" class="sf-select">
+                  <option value="codex">Codex</option>
+                  <option value="claude">Claude Code</option>
+                  <option value="opencode">OpenCode</option>
+                  <option value="cursor">Cursor Agent</option>
+                </select>
+              </label>
+              <label class="loop-compact-field loop-folder-field" for="loop-folder">
+                <span>Folder</span>
+                <input type="text" id="loop-folder" class="sf-input" placeholder="Default local folder" />
+              </label>
+              <button type="button" id="loop-folder-clear" class="sf-text-btn" title="Use default folder">Reset</button>
             </div>
 
-            <div class="loop-agent-field">
-              <label class="sf-label" for="project-agent">Coding agent</label>
-              <select id="project-agent" class="sf-select">
-                <option value="codex">Codex</option>
-                <option value="claude">Claude Code</option>
-                <option value="opencode">OpenCode</option>
-                <option value="cursor">Cursor Agent</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="loop-actions">
-            <p>Research → build → test → ship</p>
-            <button type="button" id="loop-btn" class="sf-btn sf-btn-primary sf-btn-run sf-btn-lg">
-              <span class="sf-btn-label">Start loop</span>
-              <span aria-hidden="true">→</span>
+            <button type="button" id="loop-btn" class="sf-send-btn" aria-label="Start loop">
+              <span class="sf-btn-label">Send</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m5 12 14-7-4 14-3-6-7-1Z"/><path d="m12 13 7-8"/>
+              </svg>
             </button>
           </div>
-        </section>
+        </div>
+      </section>
+
+      <section id="run-workspace" class="sf-run-workspace hidden">
+        <div class="sf-run-heading">
+          <div>
+            <p class="sf-run-eyebrow">Current project</p>
+            <h2>Build progress</h2>
+          </div>
+          <span id="live-status" class="sf-live-status">Idle</span>
+        </div>
 
         <div id="run-progress" class="sf-run-progress hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100">
           <div id="run-progress-fill" class="sf-run-progress-fill"></div>
@@ -98,14 +110,6 @@
         </div>
 
         <section class="sf-live" id="live-section">
-          <div class="sf-live-head">
-            <div>
-              <h3>Mission control</h3>
-              <span id="turn-badge" class="sf-turn-badge hidden"></span>
-            </div>
-            <span id="live-status" class="sf-live-status">Idle</span>
-          </div>
-
           <div class="sf-live-grid">
             <div class="sf-live-primary">
               <div id="mission-panes" class="sf-mission-panes hidden">
@@ -131,7 +135,7 @@
                   <pre id="diff-log" class="sf-agent-log sf-pane-placeholder">Git diff streams here after agent turns.</pre>
                 </div>
                 <div id="pane-browser" class="sf-mpane hidden" role="tabpanel">
-                  <div id="browser-shots" class="sf-browser-shots"><p class="sf-dim">Playwright screenshots land here.</p></div>
+                  <div id="browser-shots" class="sf-browser-shots"><p class="sf-dim">Browser screenshots land here.</p></div>
                 </div>
               </div>
 
@@ -146,10 +150,6 @@
             </div>
 
             <div class="sf-live-secondary">
-              <div id="playbook-panel" class="sf-playbook-panel hidden">
-                <div class="sf-panel-title">Play-by-play</div>
-                <ul id="play-by-play" class="sf-playbook"></ul>
-              </div>
               <div id="setup-section" class="sf-phase-section">
                 <div class="sf-phase-label">Setup <span class="sf-phase-hint">once</span></div>
                 <div id="setup-timeline" class="sf-timeline"></div>
@@ -157,6 +157,10 @@
               <div id="loop-section" class="sf-phase-section hidden">
                 <div class="sf-phase-label">Build loop <span id="loop-turn-label" class="sf-phase-hint"></span></div>
                 <div id="loop-timeline" class="sf-timeline"></div>
+              </div>
+              <div id="playbook-panel" class="sf-playbook-panel hidden">
+                <div class="sf-panel-title">Updates</div>
+                <ul id="play-by-play" class="sf-playbook"></ul>
               </div>
               <div id="nebius-panel" class="sf-nebius-panel hidden">
                 <div class="sf-panel-title">Next turn</div>
@@ -176,12 +180,12 @@
           <div class="sf-panel-title">Workdir</div>
           <ul id="file-list" class="sf-file-list"></ul>
         </section>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 
   <div id="view-settings" class="sf-view hidden">
-    <div class="sf-page-wrap sf-page-narrow">
+    <main class="sf-page-wrap sf-page-narrow">
       <header class="sf-page-header">
         <p class="sf-page-eyebrow">Settings</p>
         <h1>Connections</h1>
@@ -230,9 +234,10 @@
           <span id="secrets-status" class="sf-keys-status"></span>
         </div>
       </form>
-    </div>
+    </main>
   </div>
 
   <script src="/assets/js/dashboard.js?v=16"></script>
+  <script src="/assets/js/dashboard-shell.js?v=1"></script>
 </body>
 </html>
