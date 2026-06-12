@@ -1,13 +1,14 @@
-"""Composio — GitHub, Linear, Firecrawl, Gmail (SDK v1 tools.execute)."""
+"""Composio operations for GitHub, Linear, Firecrawl, and Gmail."""
 
 from __future__ import annotations
 
 import json
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from loopy.config import UserSecrets
+from loopy.integrations.composio_connections import ComposioConnectionManager
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class ComposioOps:
         self.secrets = secrets
         self.demo = demo or not secrets.composio_api_key.strip()
         self._composio = None
+        self._gmail_address = ""
 
     @property
     def composio(self):
@@ -38,13 +40,6 @@ class ComposioOps:
             self._composio = Composio(api_key=self.secrets.composio_api_key)
         return self._composio
 
-    def _user_id_for(self, slug: str) -> str:
-        if slug.startswith("FIRECRAWL_"):
-            fc = self.secrets.composio_firecrawl_user_id.strip()
-            if fc:
-                return fc
-        return self.secrets.composio_user_id
-
     def run_action(self, slug: str, arguments: Dict[str, Any]) -> OpsResult:
         if self.demo:
             return OpsResult(True, f"[demo] {slug}", {"demo": True, "arguments": arguments})
@@ -52,7 +47,7 @@ class ComposioOps:
             resp = self.composio.tools.execute(
                 slug,
                 arguments,
-                user_id=self._user_id_for(slug),
+                user_id=self.secrets.composio_user_id,
                 dangerously_skip_version_check=True,
             )
             data = self._unwrap(resp)
@@ -60,9 +55,9 @@ class ComposioOps:
             if isinstance(data, dict) and data.get("error"):
                 ok = False
             return OpsResult(ok, slug, data if isinstance(data, dict) else {"result": data})
-        except Exception as e:
-            logger.warning("Composio %s failed: %s", slug, e)
-            return OpsResult(False, str(e))
+        except Exception as exc:
+            logger.warning("Composio %s failed: %s", slug, exc)
+            return OpsResult(False, str(exc))
 
     @staticmethod
     def _unwrap(resp: Any) -> Any:
@@ -78,39 +73,24 @@ class ComposioOps:
 
     def gather_context(self) -> List[str]:
         if self.demo:
-            return [
-                "## GitHub\nConnected — repo management available",
-                "## Linear\nConnected — project + issue tracking available",
-                "## Gmail\nConnected — progress notifications enabled",
-                "## Firecrawl\nConnected — deep scrape via Composio",
-            ]
+            return [f"## {slug.title()}\nConnected — demo mode" for slug in TOOLKITS]
+        state = ComposioConnectionManager(self.secrets).status()
         blocks: List[str] = []
         for slug in TOOLKITS:
-            try:
-                tools = self.composio.tools.get_raw_composio_tools(toolkits=[slug], limit=1)
-                if tools:
-                    blocks.append(f"## {slug.title()}\nConnected via Composio — toolkit ready.")
-            except Exception as e:
-                logger.debug("composio probe %s: %s", slug, e)
-                blocks.append(f"## {slug.title()}\nConnect in Composio dashboard.")
-        return blocks or [
-            "## Composio\nConnect GitHub, Linear, Firecrawl, and Gmail at https://app.composio.dev"
-        ]
+            item = state["connections"][slug]
+            if item["connected"]:
+                blocks.append(f"## {slug.title()}\nConnected via Composio — account ready.")
+            else:
+                blocks.append(f"## {slug.title()}\nNot connected ({item['status']}).")
+        return blocks
 
     def resolve_linear_team_id(self) -> str:
-        tid = self.secrets.linear_team_id.strip()
-        if tid:
-            return tid
         if self.demo:
             return "demo-team-id"
-        r = self.run_action("LINEAR_GET_ALL_LINEAR_TEAMS", {})
-        teams = r.data.get("teams") or r.data.get("data") or r.data.get("nodes") or []
+        result = self.run_action("LINEAR_GET_ALL_LINEAR_TEAMS", {})
+        teams = result.data.get("teams") or result.data.get("data") or result.data.get("nodes") or []
         if isinstance(teams, dict):
-            teams = (
-                teams.get("items", [])
-                or teams.get("nodes", [])
-                or teams.get("teams", [])
-            )
+            teams = teams.get("items", []) or teams.get("nodes", []) or teams.get("teams", [])
         if isinstance(teams, list) and teams:
             first = teams[0]
             if isinstance(first, dict) and first.get("id"):
@@ -137,10 +117,27 @@ class ComposioOps:
             {"url": url, "formats": ["markdown"], "onlyMainContent": True, "timeout": 60000},
         )
 
+    def _connected_gmail_address(self) -> str:
+        if self._gmail_address:
+            return self._gmail_address
+        result = self.run_action("GMAIL_GET_PROFILE", {})
+        candidates = [
+            result.data.get("emailAddress"),
+            result.data.get("email_address"),
+            result.data.get("email"),
+        ]
+        nested = result.data.get("data")
+        if isinstance(nested, dict):
+            candidates.extend([nested.get("emailAddress"), nested.get("email_address"), nested.get("email")])
+        self._gmail_address = next((str(value) for value in candidates if value), "")
+        return self._gmail_address
+
     def send_gmail(self, subject: str, body: str, to: str = "me") -> OpsResult:
         if self.demo:
             return OpsResult(True, f"[demo] Gmail to {to}: {subject}")
-        recipient = to if to != "me" else self.secrets.gmail_notify_to or "me"
+        recipient = to if to and to != "me" else self._connected_gmail_address()
+        if not recipient:
+            return OpsResult(False, "Could not resolve the connected Gmail address")
         return self.run_action(
             "GMAIL_SEND_EMAIL",
             {
@@ -151,8 +148,7 @@ class ComposioOps:
         )
 
     def create_linear_issue(self, title: str, description: str, team_id: str = "", project_id: str = "") -> OpsResult:
-        tid = team_id or self.secrets.linear_team_id
-        args: Dict[str, Any] = {"team_id": tid, "title": title, "description": description}
+        args: Dict[str, Any] = {"team_id": team_id, "title": title, "description": description}
         if project_id:
             args["project_id"] = project_id
         if self.demo:
@@ -164,16 +160,8 @@ class ComposioOps:
             return OpsResult(True, f"[demo] GitHub {owner}/{repo}:{path}")
         return self.run_action(
             "GITHUB_CREATE_OR_UPDATE_FILE_CONTENTS",
-            {
-                "owner": owner,
-                "repo": repo,
-                "path": path,
-                "message": message,
-                "content": content,
-            },
+            {"owner": owner, "repo": repo, "path": path, "message": message, "content": content},
         )
 
     def github_create_file(self, path: str, content: str, message: str) -> OpsResult:
-        owner = self.secrets.github_owner
-        repo = self.secrets.github_repo
-        return self.github_upsert_file(owner, repo, path, content, message)
+        return self.github_upsert_file(self.secrets.github_owner, self.secrets.github_repo, path, content, message)
