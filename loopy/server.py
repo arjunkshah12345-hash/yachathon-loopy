@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from loopy.agents.runner import available_agents
+from loopy.composio_api import ensure_composio_ready, router as composio_router
 from loopy.validate import RunValidationError, validate_live_run
 from loopy.config import UserSecrets, ensure_dirs, get_settings, load_secrets, save_secrets
 from loopy.events import subscribe
@@ -28,7 +29,6 @@ from loopy.store import (
     get_run,
     init_db,
     list_projects,
-    list_queue,
     list_runs,
     portfolio_summary,
     update_project,
@@ -39,12 +39,17 @@ logger = logging.getLogger(__name__)
 APP_DIR = Path(__file__).resolve().parent.parent / "app"
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
-app = FastAPI(title="Loopy", version="0.2.0")
+app = FastAPI(title="Loopy", version="0.4.0")
+app.include_router(composio_router)
 
 
 class SecretsUpdate(BaseModel):
     composio_api_key: Optional[str] = None
     composio_user_id: Optional[str] = None
+    composio_github_auth_config_id: Optional[str] = None
+    composio_linear_auth_config_id: Optional[str] = None
+    composio_gmail_auth_config_id: Optional[str] = None
+    composio_firecrawl_auth_config_id: Optional[str] = None
     composio_firecrawl_user_id: Optional[str] = None
     tavily_api_key: Optional[str] = None
     nebius_api_key: Optional[str] = None
@@ -86,8 +91,7 @@ class SuggestRequest(BaseModel):
 
 
 def _run_dict(r) -> Dict[str, Any]:
-    d = asdict(r)
-    return d
+    return asdict(r)
 
 
 def _agent_ready(sec: UserSecrets) -> bool:
@@ -109,15 +113,22 @@ def startup() -> None:
 def health() -> Dict[str, Any]:
     s = get_settings()
     sec = load_secrets()
+    auth_configs = {
+        "github": bool(sec.composio_github_auth_config_id),
+        "linear": bool(sec.composio_linear_auth_config_id),
+        "gmail": bool(sec.composio_gmail_auth_config_id),
+        "firecrawl": bool(sec.composio_firecrawl_auth_config_id),
+    }
     return {
         "ok": True,
         "demo": s.loopy_demo,
         "agents": available_agents(),
         "pipeline": [{"id": p[0], "tool": p[1], "label": p[2]} for p in PIPELINE],
         "completion_mode": "linear",
-        "api_version": 8,
+        "api_version": 9,
         "orchestration": "smart_router",
         "features": [
+            "auth_config_connections",
             "autosuggest",
             "skills_memory",
             "smart_router",
@@ -130,19 +141,17 @@ def health() -> Dict[str, Any]:
             "schedule",
         ],
         "pillars": {
-            "composio": bool(sec.composio_api_key),
+            "composio": bool(sec.composio_api_key and sec.composio_user_id and all(auth_configs.values())),
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
             "agent": _agent_ready(sec),
         },
         "keys_configured": {
             "composio": bool(sec.composio_api_key),
+            "composio_user_id": bool(sec.composio_user_id),
+            **auth_configs,
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
-            "github_owner": bool(sec.github_owner),
-            "linear_team_id": bool(sec.linear_team_id),
-            "firecrawl": bool(sec.composio_firecrawl_user_id),
-            "gmail_notify_to": bool(sec.gmail_notify_to),
         },
     }
 
@@ -324,9 +333,11 @@ def api_validate(agent: Optional[str] = None) -> Dict[str, Any]:
     kind = agent or sec.default_agent
     try:
         validate_live_run(sec, kind)  # type: ignore[arg-type]
+        ensure_composio_ready()
         return {"ok": True, "agent": kind}
-    except RunValidationError as e:
-        return {"ok": False, "agent": kind, "error": str(e)}
+    except (RunValidationError, HTTPException) as e:
+        detail = e.detail if isinstance(e, HTTPException) else str(e)
+        return {"ok": False, "agent": kind, "error": detail}
 
 
 @app.post("/api/projects/{pid}/run")
@@ -341,6 +352,7 @@ def api_run_factory(pid: str, body: RunCreate, bg: BackgroundTasks) -> Dict[str,
             validate_live_run(secrets, p.agent)  # type: ignore[arg-type]
         except RunValidationError as e:
             raise HTTPException(400, str(e)) from e
+        ensure_composio_ready()
 
     run = create_run(pid)
 
