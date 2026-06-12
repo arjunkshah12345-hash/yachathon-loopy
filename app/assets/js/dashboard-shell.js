@@ -7,6 +7,25 @@
   const runWorkspace = document.querySelector("#run-workspace");
   const runHeading = document.querySelector(".sf-run-heading > div");
 
+  function prepareAutomaticIntegrations() {
+    const form = document.querySelector("#secrets-form");
+    const owner = form?.elements.namedItem("github_owner");
+    const integrationSection = owner?.closest(".sf-keys-card");
+    if (integrationSection) integrationSection.hidden = true;
+
+    const automatic = {
+      github_owner: "__composio__",
+      github_repo: "__composio__",
+      linear_team_id: "__composio__",
+      composio_firecrawl_user_id: "__composio__",
+      gmail_notify_to: "me",
+    };
+    for (const [name, value] of Object.entries(automatic)) {
+      const el = form?.elements.namedItem(name);
+      if (el) el.value = value;
+    }
+  }
+
   if (runHeading && !document.querySelector("#turn-badge")) {
     const turnBadge = document.createElement("span");
     turnBadge.id = "turn-badge";
@@ -44,8 +63,16 @@
 
     if (event.target.closest(".sf-nav-btn[data-view='settings']")) {
       setSidebar(false);
+      setTimeout(prepareAutomaticIntegrations, 0);
+      setTimeout(prepareAutomaticIntegrations, 250);
     }
   });
 
+  document.querySelector("#secrets-form")?.addEventListener(
+    "submit",
+    prepareAutomaticIntegrations,
+    true
+  );
   document.querySelector("#loop-btn")?.addEventListener("click", showRunWorkspace);
+  prepareAutomaticIntegrations();
 })();
