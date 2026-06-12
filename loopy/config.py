@@ -24,8 +24,13 @@ class UserSecrets(BaseModel):
     # 1 — Composio (Firecrawl, GitHub, Linear, Gmail)
     composio_api_key: str = ""
     composio_user_id: str = "loopy-user-001"
-    composio_firecrawl_user_id: str = ""  # optional; when Firecrawl is on another Composio entity
-    # Optional overrides (edit ~/.loopy/config.json); not required in UI
+    composio_github_auth_config_id: str = ""
+    composio_linear_auth_config_id: str = ""
+    composio_gmail_auth_config_id: str = ""
+    composio_firecrawl_auth_config_id: str = ""
+
+    # Legacy optional overrides kept for backwards-compatible config loading.
+    composio_firecrawl_user_id: str = ""
     linear_team_id: str = ""
     github_owner: str = ""
     github_repo: str = ""
@@ -52,7 +57,7 @@ class UserSecrets(BaseModel):
     anthropic_api_key: str = ""
     default_agent: AgentKind = "codex"
 
-    # Loop tuning (not a sponsor)
+    # Loop tuning
     memory_budget: float = 0.35
     max_turn_budget: int = 200
 
@@ -66,7 +71,7 @@ class UserSecrets(BaseModel):
         mode="before",
     )
     @classmethod
-    def normalize_automatic_integration_values(cls, value: object) -> object:
+    def remove_deprecated_ui_sentinels(cls, value: object) -> object:
         return "" if value == "__composio__" else value
 
     def schedule_state_file(self) -> Path:
