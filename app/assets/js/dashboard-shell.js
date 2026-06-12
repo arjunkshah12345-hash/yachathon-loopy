@@ -5,6 +5,14 @@
   const toggle = document.querySelector("#sidebar-toggle");
   const close = document.querySelector("#sidebar-close");
   const runWorkspace = document.querySelector("#run-workspace");
+  const runHeading = document.querySelector(".sf-run-heading > div");
+
+  if (runHeading && !document.querySelector("#turn-badge")) {
+    const turnBadge = document.createElement("span");
+    turnBadge.id = "turn-badge";
+    turnBadge.className = "sf-turn-badge hidden";
+    runHeading.appendChild(turnBadge);
+  }
 
   function setSidebar(open) {
     if (!sidebar || !toggle) return;
