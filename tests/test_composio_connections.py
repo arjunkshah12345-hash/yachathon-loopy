@@ -1,0 +1,85 @@
+from types import SimpleNamespace
+
+import pytest
+
+from loopy.config import UserSecrets
+from loopy.integrations.composio_connections import ComposioConnectionManager
+
+
+def secrets(**updates):
+    values = {
+        "composio_api_key": "comp_test",
+        "composio_user_id": "user-123",
+        "composio_github_auth_config_id": "ac_github",
+        "composio_linear_auth_config_id": "ac_linear",
+        "composio_gmail_auth_config_id": "ac_gmail",
+        "composio_firecrawl_auth_config_id": "ac_firecrawl",
+    }
+    values.update(updates)
+    return UserSecrets(**values)
+
+
+class FakeSession:
+    def __init__(self, connected=True):
+        self.connected = connected
+        self.authorized = []
+
+    def toolkits(self):
+        items = []
+        for slug in ("github", "linear", "gmail", "firecrawl"):
+            account = SimpleNamespace(id=f"ca_{slug}", status="ACTIVE" if self.connected else "INITIATED")
+            connection = SimpleNamespace(is_active=self.connected, connected_account=account)
+            items.append(SimpleNamespace(slug=slug, connection=connection))
+        return SimpleNamespace(items=items)
+
+    def authorize(self, toolkit, callback_url):
+        self.authorized.append((toolkit, callback_url))
+        return SimpleNamespace(redirect_url=f"https://connect.composio.dev/{toolkit}")
+
+
+class FakeComposio:
+    def __init__(self, session):
+        self.session = session
+        self.create_args = None
+
+    def create(self, **kwargs):
+        self.create_args = kwargs
+        return self.session
+
+
+def test_status_requires_all_four_active_connections():
+    manager = ComposioConnectionManager(secrets())
+    manager._composio = FakeComposio(FakeSession(connected=True))
+
+    state = manager.status()
+
+    assert state["ready"] is True
+    assert all(item["connected"] for item in state["connections"].values())
+    assert manager._composio.create_args["auth_configs"]["github"] == "ac_github"
+
+
+def test_missing_auth_config_is_not_ready():
+    manager = ComposioConnectionManager(secrets(composio_gmail_auth_config_id=""))
+    manager._composio = FakeComposio(FakeSession(connected=True))
+
+    state = manager.status()
+
+    assert state["ready"] is False
+    assert state["connections"]["gmail"]["configured"] is False
+
+
+def test_connect_link_uses_auth_config_session():
+    session = FakeSession()
+    manager = ComposioConnectionManager(secrets())
+    manager._composio = FakeComposio(session)
+
+    result = manager.connect_link("github", "http://127.0.0.1:8787/onboarding")
+
+    assert result["redirect_url"].endswith("/github")
+    assert session.authorized == [("github", "http://127.0.0.1:8787/onboarding")]
+
+
+def test_connect_link_rejects_invalid_auth_config_id():
+    manager = ComposioConnectionManager(secrets(composio_github_auth_config_id="github-config"))
+    with pytest.raises(ValueError, match="must start with ac_"):
+        manager.connect_link("github", "http://127.0.0.1:8787/onboarding")
