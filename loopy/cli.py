@@ -39,6 +39,13 @@ def run(
     ensure_dirs()
     init_db()
     secrets = load_secrets()
+    if not demo:
+        from loopy.integrations.composio_connections import ComposioConnectionManager
+
+        state = ComposioConnectionManager(secrets).status()
+        if not state["ready"]:
+            pending = [name.title() for name, item in state["connections"].items() if not item["connected"]]
+            raise typer.BadParameter("Connect required Composio integrations first: " + ", ".join(pending))
     p = create_project(name=idea[:80] or "CLI run", idea=idea, agent=agent)
     run = create_run(p.id)
     console.print(f"[bold]Loopy run[/] project={p.id} run={run.id}")
@@ -48,7 +55,7 @@ def run(
 
 @app.command()
 def doctor() -> None:
-    """Check CLI agents and API keys."""
+    """Check local agents, API keys, Auth Configs, and connected accounts."""
     ensure_dirs()
     sec = load_secrets()
     table = Table(title="Loopy doctor")
@@ -56,16 +63,26 @@ def doctor() -> None:
     table.add_column("Status")
     for label, ok in [
         ("Composio API key", bool(sec.composio_api_key)),
+        ("Composio user ID", bool(sec.composio_user_id)),
+        ("GitHub Auth Config", bool(sec.composio_github_auth_config_id)),
+        ("Linear Auth Config", bool(sec.composio_linear_auth_config_id)),
+        ("Gmail Auth Config", bool(sec.composio_gmail_auth_config_id)),
+        ("Firecrawl Auth Config", bool(sec.composio_firecrawl_auth_config_id)),
         ("Tavily", bool(sec.tavily_api_key)),
         ("Nebius", bool(sec.nebius_api_key)),
-        ("GitHub owner", bool(sec.github_owner)),
-        ("Linear team ID", bool(sec.linear_team_id)),
-        ("Firecrawl Composio user ID", bool(sec.composio_firecrawl_user_id)),
-        ("Gmail notify to", bool(sec.gmail_notify_to)),
     ]:
         table.add_row(label, "✓" if ok else "—")
-    for a in available_agents():
-        table.add_row(f"Agent {a['id']}", "✓ on PATH" if a["available"] else "not found")
+    if sec.composio_api_key and sec.composio_user_id:
+        from loopy.integrations.composio_connections import ComposioConnectionManager
+
+        state = ComposioConnectionManager(sec).status()
+        for toolkit, item in state["connections"].items():
+            table.add_row(f"Connected {toolkit.title()}", "✓ active" if item["connected"] else item["status"])
+    for agent_info in available_agents():
+        table.add_row(
+            f"Agent {agent_info['id']}",
+            "✓ on PATH" if agent_info["available"] else "not found",
+        )
     console.print(table)
 
 
@@ -73,8 +90,8 @@ def doctor() -> None:
 def projects() -> None:
     """List local projects."""
     init_db()
-    for p in list_projects():
-        console.print(f"{p.id}  [{p.status}]  {p.name}  agent={p.agent}")
+    for project in list_projects():
+        console.print(f"{project.id}  [{project.status}]  {project.name}  agent={project.agent}")
 
 
 @app.command("queue-add")
