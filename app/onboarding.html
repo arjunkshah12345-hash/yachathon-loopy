@@ -7,66 +7,46 @@
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
-  <link rel="stylesheet" href="/assets/css/onboarding.css?v=2" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="/assets/css/onboarding.css?v=3" />
 </head>
 <body class="ob-page">
   <div class="ob-bg" aria-hidden="true"></div>
   <main class="ob-shell ob-shell-wide">
     <header class="ob-header">
-      <div class="ob-logo">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 12a6 6 0 0 1 12 0"/><path d="M18 12a6 6 0 0 1-12 0"/>
-        </svg>
-        <span>loopy</span>
-      </div>
+      <div class="ob-logo"><span>loopy</span></div>
       <div class="ob-steps" id="ob-steps" aria-label="Progress"></div>
     </header>
 
     <section class="ob-panel" data-step="0">
       <p class="ob-eyebrow">Welcome</p>
       <h1>Your loop runs locally.</h1>
-      <p class="ob-lead">Loopy researches, compresses context, routes your coding agent, and ships through GitHub, Linear, Firecrawl, and Gmail — all on your machine.</p>
+      <p class="ob-lead">Loopy researches, builds, tests, and ships through GitHub, Linear, Firecrawl, and Gmail — all on your machine.</p>
       <ul class="ob-flow">
-        <li><strong>Tavily</strong> finds the idea</li>
-        <li><strong>Firecrawl</strong> deep-researches</li>
-        <li><strong>SuperCompress</strong> saves tokens</li>
-        <li><strong>Codex / Claude</strong> build locally — no API keys in Loopy</li>
-        <li><strong>Composio</strong> ships it</li>
+        <li><strong>Tavily</strong> researches the opportunity</li>
+        <li><strong>Nebius</strong> plans and routes each turn</li>
+        <li><strong>Codex / Claude</strong> build locally</li>
+        <li><strong>Composio</strong> connects and ships</li>
       </ul>
       <button type="button" class="btn btn-pear ob-next">Get started</button>
     </section>
 
     <section class="ob-panel hidden" data-step="1">
-      <p class="ob-eyebrow">Connect</p>
-      <h1>Required services.</h1>
-      <p class="ob-lead">Tavily, Nebius, and Composio are required for a live loop. Stored in <code>~/.loopy/config.json</code> — never uploaded.</p>
+      <p class="ob-eyebrow">Core services</p>
+      <h1>Add your API keys.</h1>
+      <p class="ob-lead">Stored only in <code>~/.loopy/config.json</code>. Loopy never uploads your credentials.</p>
       <form id="ob-keys-form" class="ob-form">
         <fieldset class="ob-fieldset">
-          <legend>Core APIs <span class="ob-req">required</span></legend>
-          <div class="ob-form-grid">
+          <legend>Required APIs</legend>
+          <div class="ob-form-grid ob-form-grid-2">
             <label><span>Tavily API key</span><input name="tavily_api_key" type="password" autocomplete="off" required /></label>
             <label><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" required /></label>
-            <label><span>Composio API key</span><input name="composio_api_key" type="password" autocomplete="off" required placeholder="from app.composio.dev" /></label>
-            <label><span>Composio user ID</span><input name="composio_user_id" type="text" placeholder="loopy-user-001" /></label>
+            <label><span>Composio API key</span><input name="composio_api_key" type="password" autocomplete="off" required placeholder="from dashboard.composio.dev" /></label>
+            <label><span>Composio user ID</span><input name="composio_user_id" type="text" required placeholder="your stable user ID" /></label>
           </div>
         </fieldset>
-
-        <fieldset class="ob-fieldset">
-          <legend>Composio integrations</legend>
-          <p class="ob-fieldset-hint">Connect each toolkit at <a href="https://app.composio.dev" target="_blank" rel="noopener">app.composio.dev</a>, then add any overrides below.</p>
-          <div class="ob-form-grid ob-form-grid-2">
-            <label><span>GitHub owner</span><input name="github_owner" type="text" placeholder="your-username" required /></label>
-            <label><span>GitHub repo</span><input name="github_repo" type="text" placeholder="optional existing repo" /></label>
-            <label><span>Linear team ID</span><input name="linear_team_id" type="text" placeholder="team_…" required /></label>
-            <label><span>Gmail notify to</span><input name="gmail_notify_to" type="text" placeholder="you@example.com" required /></label>
-            <label class="ob-span-2"><span>Firecrawl Composio user ID</span><input name="composio_firecrawl_user_id" type="text" placeholder="Composio entity for Firecrawl" required /></label>
-          </div>
-        </fieldset>
-
         <fieldset class="ob-fieldset">
           <legend>Coding agent</legend>
-          <p class="ob-fieldset-hint">Codex and Claude Code authenticate through their local CLIs — you don't add OpenAI or Anthropic keys here.</p>
+          <p class="ob-fieldset-hint">Coding agents use their local CLI login. No OpenAI or Anthropic key is stored here.</p>
           <label><span>Default agent</span>
             <select name="default_agent" id="ob-default-agent">
               <option value="codex">Codex (local CLI)</option>
@@ -76,23 +56,57 @@
             </select>
           </label>
         </fieldset>
-
         <p id="ob-keys-status" class="ob-status"></p>
         <div class="ob-actions">
           <button type="button" class="btn btn-ghost ob-back">Back</button>
-          <button type="submit" class="btn btn-pear">Save &amp; continue</button>
+          <button type="submit" class="btn btn-pear">Save &amp; connect tools</button>
         </div>
       </form>
     </section>
 
     <section class="ob-panel hidden" data-step="2">
+      <p class="ob-eyebrow">Composio</p>
+      <h1>Connect your tools.</h1>
+      <p class="ob-lead">Create one Auth Config for each toolkit in <a href="https://dashboard.composio.dev" target="_blank" rel="noopener">Composio</a>. Paste its <code>ac_...</code> ID, then connect the account Loopy should use.</p>
+      <form id="ob-connections-form" class="ob-form">
+        <div class="ob-connections">
+          <div class="ob-connection" data-toolkit="github">
+            <label><span>GitHub Auth Config ID</span><input name="composio_github_auth_config_id" required placeholder="ac_..." /></label>
+            <button type="button" class="btn btn-ghost ob-connect" data-composio-connect="github">Connect GitHub</button>
+            <span class="ob-connection-status" data-composio-status="github">Not connected</span>
+          </div>
+          <div class="ob-connection" data-toolkit="linear">
+            <label><span>Linear Auth Config ID</span><input name="composio_linear_auth_config_id" required placeholder="ac_..." /></label>
+            <button type="button" class="btn btn-ghost ob-connect" data-composio-connect="linear">Connect Linear</button>
+            <span class="ob-connection-status" data-composio-status="linear">Not connected</span>
+          </div>
+          <div class="ob-connection" data-toolkit="gmail">
+            <label><span>Gmail Auth Config ID</span><input name="composio_gmail_auth_config_id" required placeholder="ac_..." /></label>
+            <button type="button" class="btn btn-ghost ob-connect" data-composio-connect="gmail">Connect Gmail</button>
+            <span class="ob-connection-status" data-composio-status="gmail">Not connected</span>
+          </div>
+          <div class="ob-connection" data-toolkit="firecrawl">
+            <label><span>Firecrawl Auth Config ID</span><input name="composio_firecrawl_auth_config_id" required placeholder="ac_..." /></label>
+            <button type="button" class="btn btn-ghost ob-connect" data-composio-connect="firecrawl">Connect Firecrawl</button>
+            <span class="ob-connection-status" data-composio-status="firecrawl">Not connected</span>
+          </div>
+        </div>
+        <p id="ob-connections-status" class="ob-status"></p>
+        <div class="ob-actions">
+          <button type="button" class="btn btn-ghost ob-back">Back</button>
+          <button type="submit" class="btn btn-pear">Verify &amp; continue</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="ob-panel hidden" data-step="3">
       <p class="ob-eyebrow">How it works</p>
       <h1>Prompt, folder, loop.</h1>
-      <p class="ob-lead">Optional prompt → pick a local folder → click <strong>Loop</strong>. Mission control shows live progress while the agent runs.</p>
+      <p class="ob-lead">Enter an optional prompt, choose a local folder, and send. Mission control shows the exact step the agent is running.</p>
       <ol class="ob-how">
-        <li><span>1</span><div><strong>Prompt</strong> — optional. Describe what to build, or leave blank and Loopy picks from market signals.</div></li>
-        <li><span>2</span><div><strong>Folder</strong> — choose where code should land. Defaults to a project folder under <code>~/.loopy/projects/</code>.</div></li>
-        <li><span>3</span><div><strong>Loop</strong> — research, compress, build, QA, and ship. Watch it live in the dashboard.</div></li>
+        <li><span>1</span><div><strong>Prompt</strong> — describe what to build or leave it blank for market research.</div></li>
+        <li><span>2</span><div><strong>Folder</strong> — choose where the project should live locally.</div></li>
+        <li><span>3</span><div><strong>Send</strong> — Loopy researches, builds, runs QA, syncs Linear and GitHub, and emails updates.</div></li>
       </ol>
       <div class="ob-actions">
         <button type="button" class="btn btn-ghost ob-back">Back</button>
@@ -100,13 +114,13 @@
       </div>
     </section>
 
-    <section class="ob-panel hidden" data-step="3">
+    <section class="ob-panel hidden" data-step="4">
       <p class="ob-eyebrow">Ready</p>
-      <h1>You're set.</h1>
-      <p class="ob-lead">Open the dashboard, enter a prompt if you want, pick a folder, and hit Loop.</p>
-      <a href="/dashboard" class="btn btn-pear ob-finish" id="ob-finish">Open dashboard</a>
+      <h1>Let’s Build.</h1>
+      <p class="ob-lead">Your APIs and all four Composio integrations are connected.</p>
+      <a href="/dashboard" class="btn btn-pear ob-finish" id="ob-finish">Open Loopy</a>
     </section>
   </main>
-  <script src="/assets/js/onboarding.js?v=2"></script>
+  <script src="/assets/js/onboarding.js?v=3"></script>
 </body>
 </html>
