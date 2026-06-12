@@ -4,13 +4,26 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 let step = 0;
 const total = 4;
 
-const REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key"];
-const INTEGRATION_REQUIRED = [
-  "github_owner",
-  "linear_team_id",
-  "composio_firecrawl_user_id",
-  "gmail_notify_to",
-];
+const REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key", "composio_user_id"];
+
+function prepareAutomaticIntegrations() {
+  const form = $("#ob-keys-form");
+  const owner = form?.elements.namedItem("github_owner");
+  const integrationSection = owner?.closest("fieldset");
+  if (integrationSection) integrationSection.hidden = true;
+
+  const automatic = {
+    github_owner: "__composio__",
+    github_repo: "__composio__",
+    linear_team_id: "__composio__",
+    composio_firecrawl_user_id: "__composio__",
+    gmail_notify_to: "me",
+  };
+  for (const [name, value] of Object.entries(automatic)) {
+    const el = form?.elements.namedItem(name);
+    if (el) el.value = value;
+  }
+}
 
 function renderSteps() {
   const el = $("#ob-steps");
@@ -59,12 +72,6 @@ async function validateRequired(form) {
     if (!val) missing.push(label);
     else if (val.includes("••••")) checkServer = true;
   }
-  for (const name of INTEGRATION_REQUIRED) {
-    const el = form.elements.namedItem(name);
-    const val = el?.value?.trim() || "";
-    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
-    if (!val) missing.push(label);
-  }
   if (missing.length) return missing;
   if (checkServer) {
     const h = await api("/health");
@@ -72,6 +79,7 @@ async function validateRequired(form) {
       tavily_api_key: h.pillars?.tavily,
       nebius_api_key: h.pillars?.nebius,
       composio_api_key: h.pillars?.composio,
+      composio_user_id: true,
     };
     return REQUIRED.filter((k) => !ok[k]).map((k) => k.replace(/_api_key$/, "").replace("_", " "));
   }
@@ -105,6 +113,7 @@ async function loadExistingKeys() {
         el.value = v;
       }
     }
+    prepareAutomaticIntegrations();
   } catch (_) {}
 }
 
@@ -120,6 +129,7 @@ $("#ob-keys-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const status = $("#ob-keys-status");
   const form = e.target;
+  prepareAutomaticIntegrations();
   const missing = await validateRequired(form);
   if (missing.length) {
     if (status) status.textContent = `Required: ${missing.join(", ")}`;
@@ -142,6 +152,8 @@ $("#ob-keys-form")?.addEventListener("submit", async (e) => {
 $("#ob-finish")?.addEventListener("click", () => {
   localStorage.setItem("loopy-onboarded", "1");
 });
+
+prepareAutomaticIntegrations();
 
 if (localStorage.getItem("loopy-onboarded") === "1") {
   window.location.replace("/dashboard");
