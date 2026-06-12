@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 CONFIG_DIR = Path.home() / ".loopy"
@@ -57,6 +57,17 @@ class UserSecrets(BaseModel):
     max_turn_budget: int = 200
 
     model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "linear_team_id",
+        "github_owner",
+        "github_repo",
+        "composio_firecrawl_user_id",
+        mode="before",
+    )
+    @classmethod
+    def normalize_automatic_integration_values(cls, value: object) -> object:
+        return "" if value == "__composio__" else value
 
     def schedule_state_file(self) -> Path:
         return CONFIG_DIR / "schedule_state.json"
