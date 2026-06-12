@@ -6,138 +6,81 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 
-Loopy is a local, open-source agentic builder that runs the entire software loop: research an idea, compress context, route coding-agent turns, QA the result, and sync GitHub · Linear · Firecrawl · Gmail — without a hosted sandbox or vendor lock-in.
+Loopy is a local, open-source agentic builder that researches an idea, compresses context, routes coding-agent turns, runs QA, and ships through GitHub, Linear, Firecrawl, and Gmail.
 
 **Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
----
-
-## Why Loopy
-
-Most AI builders stop at a chat window. Real teams **research → plan → build → test → ship → communicate** in one loop. Loopy automates that loop locally:
-
-| Stage | Tool |
-|-------|------|
-| Ideate | **Tavily** — web search + synthesis |
-| Research | **Firecrawl** — deep scrape via Composio |
-| Compress | **SuperCompress** — learned KV eviction (~65% token savings) |
-| Build | **Codex / Claude Code / OpenCode / Cursor Agent** — your CLI |
-| Route | **Nebius** — smart per-turn planner |
-| Ship | **Composio** — GitHub, Linear, Firecrawl, Gmail |
-
-Everything runs on your Mac. Keys live in `~/.loopy/config.json` only.
-
----
-
-## 60-second demo
-
-```bash
-git clone https://github.com/arjunkshah/loopy.git && cd loopy
-./bootstrap.sh && source .venv/bin/activate
-loopy serve
-```
-
-1. Open **http://127.0.0.1:8787** → **Open Loopy**
-2. Complete onboarding (connect API keys — or skip and use demo mode)
-3. Optional prompt → pick a local folder → click **Loop**
-4. Watch mission control: agent stream, tests, diff, browser QA, timeline
-
-**No keys?** `loopy run --demo` or set `LOOPY_DEMO=1`.
-
-Full judge walkthrough: **[docs/DEMO.md](docs/DEMO.md)** · Submission brief: **[docs/HACKATHON.md](docs/HACKATHON.md)**
-
----
-
-## How it works
-
-```mermaid
-flowchart LR
-  subgraph setup [Setup once]
-    T[Tavily] --> F[Firecrawl]
-    F --> P[Plan + Brand]
-    P --> C[Composio bootstrap]
-  end
-  subgraph loop [Build loop]
-    R[Nebius router] --> S[SuperCompress]
-    S --> A[Coding agent]
-    A --> Q[QA suite]
-    Q --> O[GitHub / Linear / Gmail]
-  end
-  setup --> loop
-  loop --> R
-```
-
----
-
 ## Quickstart
-
-### Install
 
 ```bash
 git clone https://github.com/arjunkshah/loopy.git
 cd loopy
 ./bootstrap.sh
 source .venv/bin/activate
+loopy serve
 ```
 
-### Run the app
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and complete onboarding.
+
+## Onboarding
+
+1. Add a Tavily API key, Nebius API key, Composio API key, and stable Composio user ID.
+2. In the [Composio dashboard](https://dashboard.composio.dev), create one Auth Config for each required toolkit:
+   - GitHub
+   - Linear
+   - Gmail
+   - Firecrawl
+3. Paste each `ac_...` Auth Config ID into Loopy.
+4. Click Connect for each toolkit and finish the hosted Composio Connect Link flow.
+5. Loopy verifies all four connected accounts before enabling a live build.
+
+Auth Config IDs define how each toolkit authenticates. Connected accounts hold the actual user credentials and are linked to the Composio user ID. Loopy stores only configuration in `~/.loopy/config.json`; Composio manages OAuth tokens and API-key credentials.
+
+## Pipeline
+
+| Stage | Tool |
+|---|---|
+| Research | Tavily + Firecrawl |
+| Plan and route | Nebius |
+| Compress | SuperCompress |
+| Build | Codex, Claude Code, OpenCode, or Cursor Agent |
+| QA | Tests + browser review |
+| Ship | GitHub + Linear + Gmail through Composio |
+
+The build loop stops when Nebius marks the MVP complete, when Linear is complete with clean QA, or when clean QA is followed by repeated no-op routing. The configured turn budget remains an emergency ceiling.
+
+## Verify setup
+
+```bash
+loopy doctor
+```
+
+`loopy doctor` checks API keys, all four Auth Config IDs, active Composio connected accounts, and installed coding-agent CLIs.
+
+## Run
 
 ```bash
 loopy serve
-# → http://127.0.0.1:8787
+loopy run --idea "Build a focused developer tool" --agent codex
+loopy run --demo
 ```
 
-### CLI (headless)
-
-```bash
-loopy doctor                              # check agents + keys
-loopy run --demo                          # full pipeline, no APIs
-loopy run --idea "CLI for X" --agent claude
-loopy projects                            # list local loops
-```
-
----
+The dashboard provides an optional prompt, local folder selection, project history, live agent output, test results, diffs, browser QA, Linear/GitHub links, and completion status.
 
 ## Project layout
 
-```
-loopy/
-├── loopy/           # Python package — orchestrator, agents, integrations
-├── app/             # Local UI (landing, onboarding, dashboard)
-├── web/             # Marketing site (Vercel)
-├── tests/           # pytest suite
-├── docs/            # Hackathon + architecture docs
-└── bootstrap.sh     # one-command setup
+```text
+loopy/     Python package and orchestration
+app/       Local onboarding and dashboard
+web/       Marketing site deployed on Vercel
+tests/     Pytest suite
+docs/      Architecture, demo, and submission docs
 ```
 
-Deep dive: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
-
----
-
-## API keys (local only)
-
-| Key | Purpose |
-|-----|---------|
-| `COMPOSIO_API_KEY` | Firecrawl, GitHub, Linear, Gmail |
-| `TAVILY_API_KEY` | Web ideation (required) |
-| `NEBIUS_API_KEY` | Build plan + turn routing (required) |
-| Composio integration fields | GitHub owner, Linear team ID, Firecrawl user ID, Gmail notify |
-| Codex / Claude Code | Local CLI login — no keys stored in Loopy |
-
-Configure in the onboarding flow or **Settings** tab. See `.env.example` for reference.
-
----
-
-## What makes it hackathon-ready
-
-- **End-to-end autonomy** — one button from optional prompt to PR-ready repo
-- **Real integrations** — not mocked; Composio operates live GitHub/Linear/Firecrawl/Gmail
-- **Token economics** — SuperCompress keeps long research dumps affordable
-- **Agent choice** — swap Codex, Claude, OpenCode, or Cursor per run
-- **Local-first privacy** — no hosted keys, no sandbox lock-in
-- **Polished UX** — onboarding, mission control dashboard, live SSE progress
-
----
+- [Demo walkthrough](docs/DEMO.md)
+- [Hackathon brief](docs/HACKATHON.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)
 
 ## Development
 
@@ -145,14 +88,6 @@ Configure in the onboarding flow or **Settings** tab. See `.env.example` for ref
 source .venv/bin/activate
 python -m pytest tests/ -q
 ```
-
----
-
-## Links
-
-- Website: [tryloopy.vercel.app](https://tryloopy.vercel.app)
-- SuperCompress: [github.com/arjunkshah/supercompress](https://github.com/arjunkshah/supercompress)
-- Roadmap: [ROADMAP.md](ROADMAP.md)
 
 ## License
 
