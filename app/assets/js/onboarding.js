@@ -2,163 +2,199 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 let step = 0;
-const total = 4;
-
-const REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key", "composio_user_id"];
-
-function prepareAutomaticIntegrations() {
-  const form = $("#ob-keys-form");
-  const owner = form?.elements.namedItem("github_owner");
-  const integrationSection = owner?.closest("fieldset");
-  if (integrationSection) integrationSection.hidden = true;
-
-  const automatic = {
-    github_owner: "__composio__",
-    github_repo: "__composio__",
-    linear_team_id: "__composio__",
-    composio_firecrawl_user_id: "__composio__",
-    gmail_notify_to: "me",
-  };
-  for (const [name, value] of Object.entries(automatic)) {
-    const el = form?.elements.namedItem(name);
-    if (el) el.value = value;
-  }
-}
+const total = 5;
+const CORE_REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key", "composio_user_id"];
+const AUTH_FIELDS = {
+  github: "composio_github_auth_config_id",
+  linear: "composio_linear_auth_config_id",
+  gmail: "composio_gmail_auth_config_id",
+  firecrawl: "composio_firecrawl_auth_config_id",
+};
 
 function renderSteps() {
   const el = $("#ob-steps");
   if (!el) return;
   el.innerHTML = Array.from({ length: total }, (_, i) => {
-    let cls = "";
-    if (i === step) cls = "active";
-    else if (i < step) cls = "done";
+    const cls = i === step ? "active" : i < step ? "done" : "";
     return `<span class="${cls}" aria-hidden="true"></span>`;
   }).join("");
 }
 
 function showStep(n) {
   step = Math.max(0, Math.min(total - 1, n));
-  $$(".ob-panel").forEach((p) => {
-    p.classList.toggle("hidden", Number(p.dataset.step) !== step);
+  $$(".ob-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", Number(panel.dataset.step) !== step);
   });
   renderSteps();
 }
 
 async function api(path, opts = {}) {
-  const r = await fetch(`/api${path}`, {
+  const response = await fetch(`/api${path}`, {
     headers: { "Content-Type": "application/json", ...opts.headers },
     ...opts,
   });
-  if (!r.ok) {
-    const text = await r.text();
-    try {
-      const j = JSON.parse(text);
-      throw new Error(j.detail || text);
-    } catch (err) {
-      if (err instanceof Error && err.message !== text) throw err;
-      throw new Error(text || `Request failed (${r.status})`);
-    }
-  }
-  return r.json();
+  const text = await response.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (_) {}
+  if (!response.ok) throw new Error(data.detail || text || `Request failed (${response.status})`);
+  return data;
 }
 
-async function validateRequired(form) {
-  const missing = [];
-  let checkServer = false;
-  for (const name of REQUIRED) {
-    const el = form.elements.namedItem(name);
-    const val = el?.value?.trim() || "";
-    const label = el?.closest("label")?.querySelector("span")?.textContent || name;
-    if (!val) missing.push(label);
-    else if (val.includes("••••")) checkServer = true;
+function formBody(form) {
+  const body = {};
+  for (const [key, value] of new FormData(form).entries()) {
+    if (value !== "" && !String(value).includes("••••")) body[key] = String(value).trim();
   }
-  if (missing.length) return missing;
-  if (checkServer) {
-    const h = await api("/health");
-    const ok = {
-      tavily_api_key: h.pillars?.tavily,
-      nebius_api_key: h.pillars?.nebius,
-      composio_api_key: h.pillars?.composio,
-      composio_user_id: true,
-    };
-    return REQUIRED.filter((k) => !ok[k]).map((k) => k.replace(/_api_key$/, "").replace("_", " "));
+  return body;
+}
+
+function missingFields(form, names) {
+  return names.flatMap((name) => {
+    const input = form.elements.namedItem(name);
+    const value = input?.value?.trim() || "";
+    if (value) return [];
+    return [input?.closest("label")?.querySelector("span")?.textContent || name];
+  });
+}
+
+function authConfigErrors(form) {
+  const errors = [];
+  for (const [toolkit, name] of Object.entries(AUTH_FIELDS)) {
+    const value = form.elements.namedItem(name)?.value?.trim() || "";
+    if (!value) errors.push(`${toolkit} Auth Config ID`);
+    else if (!value.startsWith("ac_")) errors.push(`${toolkit} ID must start with ac_`);
   }
-  return [];
+  return errors;
 }
 
 async function loadAgents() {
   try {
-    const h = await api("/health");
-    const sel = $("#ob-default-agent");
-    if (!sel || !h.agents?.length) return;
-    const current = sel.value;
-    sel.innerHTML = h.agents
-      .map((a) => {
-        const local = a.id === "codex" || a.id === "claude";
-        const tag = a.available ? (local ? " · local CLI" : "") : " (not installed)";
-        return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${a.label}${tag}</option>`;
-      })
-      .join("");
-    if (current) sel.value = current;
+    const health = await api("/health");
+    const select = $("#ob-default-agent");
+    if (!select || !health.agents?.length) return;
+    const current = select.value;
+    select.innerHTML = health.agents.map((agent) => {
+      const suffix = agent.available ? " · local CLI" : " (not installed)";
+      return `<option value="${agent.id}" ${agent.available ? "" : "disabled"}>${agent.label}${suffix}</option>`;
+    }).join("");
+    if (current) select.value = current;
   } catch (_) {}
 }
 
-async function loadExistingKeys() {
+async function loadExisting() {
   try {
-    const s = await api("/secrets");
-    const form = $("#ob-keys-form");
-    for (const [k, v] of Object.entries(s)) {
-      const el = form?.elements.namedItem(k);
-      if (el && v !== undefined && v !== null && v !== "" && !String(v).includes("••••")) {
-        el.value = v;
-      }
+    const secrets = await api("/secrets");
+    for (const [key, value] of Object.entries(secrets)) {
+      const input = document.querySelector(`[name="${key}"]`);
+      if (input && value !== undefined && value !== null && value !== "") input.value = value;
     }
-    prepareAutomaticIntegrations();
   } catch (_) {}
 }
 
-$$(".ob-next").forEach((btn) => {
-  btn.addEventListener("click", () => showStep(step + 1));
+function renderConnectionStatus(state) {
+  for (const [toolkit, item] of Object.entries(state.connections || {})) {
+    const status = document.querySelector(`[data-composio-status="${toolkit}"]`);
+    const button = document.querySelector(`[data-composio-connect="${toolkit}"]`);
+    if (!status) continue;
+    status.classList.toggle("is-connected", Boolean(item.connected));
+    status.classList.toggle("is-error", item.status === "ERROR" || item.status === "FAILED");
+    status.textContent = item.connected ? "Connected" : item.status === "ERROR" ? (item.error || "Connection check failed") : "Not connected";
+    if (button) button.textContent = item.connected ? `Reconnect ${toolkit}` : `Connect ${toolkit}`;
+  }
+  return Boolean(state.ready);
+}
+
+async function refreshConnections() {
+  try {
+    return renderConnectionStatus(await api("/composio/connections"));
+  } catch (error) {
+    const status = $("#ob-connections-status");
+    if (status) status.textContent = error.message;
+    return false;
+  }
+}
+
+async function saveConnectionConfig() {
+  const form = $("#ob-connections-form");
+  const errors = authConfigErrors(form);
+  if (errors.length) throw new Error(`Required: ${errors.join(", ")}`);
+  await api("/secrets", { method: "PUT", body: JSON.stringify(formBody(form)) });
+}
+
+async function connectToolkit(toolkit) {
+  const status = $("#ob-connections-status");
+  const popup = window.open("about:blank", "_blank");
+  try {
+    await saveConnectionConfig();
+    if (status) status.textContent = `Creating ${toolkit} Connect Link…`;
+    const callback = new URL("/onboarding", window.location.origin);
+    callback.searchParams.set("composio", toolkit);
+    const result = await api("/composio/connect", {
+      method: "POST",
+      body: JSON.stringify({ toolkit, callback_url: callback.toString() }),
+    });
+    if (popup) popup.location = result.redirect_url;
+    else window.location.assign(result.redirect_url);
+    if (status) status.textContent = `Finish ${toolkit} authentication in the opened tab.`;
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      attempts += 1;
+      const ready = await refreshConnections();
+      const connected = document.querySelector(`[data-composio-status="${toolkit}"]`)?.classList.contains("is-connected");
+      if (ready || connected || attempts >= 90) clearInterval(poll);
+    }, 2000);
+  } catch (error) {
+    popup?.close();
+    if (status) status.textContent = error.message;
+  }
+}
+
+$$(".ob-next").forEach((button) => button.addEventListener("click", () => showStep(step + 1)));
+$$(".ob-back").forEach((button) => button.addEventListener("click", () => showStep(step - 1)));
+$$('[data-composio-connect]').forEach((button) => {
+  button.addEventListener("click", () => connectToolkit(button.dataset.composioConnect));
 });
 
-$$(".ob-back").forEach((btn) => {
-  btn.addEventListener("click", () => showStep(step - 1));
-});
-
-$("#ob-keys-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
+$("#ob-keys-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target;
   const status = $("#ob-keys-status");
-  const form = e.target;
-  prepareAutomaticIntegrations();
-  const missing = await validateRequired(form);
+  const missing = missingFields(form, CORE_REQUIRED);
   if (missing.length) {
-    if (status) status.textContent = `Required: ${missing.join(", ")}`;
+    status.textContent = `Required: ${missing.join(", ")}`;
     return;
   }
-  const fd = new FormData(form);
-  const body = {};
-  for (const [k, v] of fd.entries()) {
-    if (v !== "" && !String(v).includes("••••")) body[k] = v;
-  }
   try {
-    await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
-    if (status) status.textContent = "Saved ✓";
-    showStep(step + 1);
-  } catch (err) {
-    if (status) status.textContent = err.message || "Could not save";
+    await api("/secrets", { method: "PUT", body: JSON.stringify(formBody(form)) });
+    status.textContent = "Saved";
+    showStep(2);
+    await refreshConnections();
+  } catch (error) {
+    status.textContent = error.message;
   }
 });
 
-$("#ob-finish")?.addEventListener("click", () => {
-  localStorage.setItem("loopy-onboarded", "1");
+$("#ob-connections-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = $("#ob-connections-status");
+  try {
+    await saveConnectionConfig();
+    const ready = await refreshConnections();
+    if (!ready) throw new Error("Connect GitHub, Linear, Gmail, and Firecrawl before continuing.");
+    status.textContent = "All integrations connected";
+    showStep(3);
+  } catch (error) {
+    status.textContent = error.message;
+  }
 });
 
-prepareAutomaticIntegrations();
+$("#ob-finish")?.addEventListener("click", () => localStorage.setItem("loopy-onboarded", "1"));
 
-if (localStorage.getItem("loopy-onboarded") === "1") {
+const callbackToolkit = new URLSearchParams(window.location.search).get("composio");
+if (localStorage.getItem("loopy-onboarded") === "1" && !callbackToolkit) {
   window.location.replace("/dashboard");
 } else {
-  renderSteps();
-  loadAgents();
-  loadExistingKeys();
+  if (callbackToolkit) showStep(2);
+  else renderSteps();
+  Promise.all([loadAgents(), loadExisting()]).then(refreshConnections);
 }
