@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
   <link rel="stylesheet" href="/assets/css/dashboard.css?v=15" />
+  <link rel="stylesheet" href="/assets/css/dashboard-refresh.css?v=1" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body class="sf-dash">
@@ -37,35 +38,51 @@
     <div class="sf-layout">
       <aside class="sf-sidebar">
         <div class="sf-sidebar-head">
-          <h2>History</h2>
+          <div>
+            <p class="sf-sidebar-kicker">Workspace</p>
+            <h2>Recent loops</h2>
+          </div>
         </div>
         <ul id="project-list" class="sf-project-list"></ul>
       </aside>
 
       <div class="sf-main">
         <section class="loop-composer">
-          <label class="sf-label" for="loop-prompt">Prompt <span class="sf-label-hint">optional</span></label>
-          <textarea id="loop-prompt" class="sf-textarea" rows="3" placeholder="Describe what to build — or leave blank and Loopy finds an idea from market signals"></textarea>
-
-          <label class="sf-label" for="loop-folder">Local folder</label>
-          <div class="loop-folder-row">
-            <input type="text" id="loop-folder" class="sf-input" placeholder="Leave blank for ~/.loopy/projects/…" />
-            <button type="button" id="loop-folder-clear" class="sf-btn sf-btn-sm sf-btn-ghost" title="Use default folder">Default</button>
+          <div class="loop-composer-intro">
+            <p class="loop-composer-kicker">New loop</p>
+            <h1>What should Loopy build?</h1>
+            <p>Give it a direction, or leave the prompt open and let research find the opportunity.</p>
           </div>
-          <p class="loop-folder-hint">Code is written here. Custom paths are never deleted when you remove a loop from history.</p>
 
-          <div class="loop-actions">
-            <label class="sf-config-chip">
-              <span class="sf-config-label">Agent</span>
-              <select id="project-agent" class="sf-select sf-select-inline">
+          <label class="sf-label" for="loop-prompt">Build brief <span class="sf-label-hint">optional</span></label>
+          <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="A focused developer tool that…"></textarea>
+
+          <div class="loop-composer-options">
+            <div class="loop-folder-field">
+              <label class="sf-label" for="loop-folder">Output folder</label>
+              <div class="loop-folder-row">
+                <input type="text" id="loop-folder" class="sf-input" placeholder="~/.loopy/projects/…" />
+                <button type="button" id="loop-folder-clear" class="sf-btn sf-btn-sm sf-btn-ghost" title="Use default folder">Reset</button>
+              </div>
+              <p class="loop-folder-hint">Local files stay on your machine.</p>
+            </div>
+
+            <div class="loop-agent-field">
+              <label class="sf-label" for="project-agent">Coding agent</label>
+              <select id="project-agent" class="sf-select">
                 <option value="codex">Codex</option>
                 <option value="claude">Claude Code</option>
                 <option value="opencode">OpenCode</option>
                 <option value="cursor">Cursor Agent</option>
               </select>
-            </label>
+            </div>
+          </div>
+
+          <div class="loop-actions">
+            <p>Research → build → test → ship</p>
             <button type="button" id="loop-btn" class="sf-btn sf-btn-primary sf-btn-run sf-btn-lg">
-              <span class="sf-btn-label">Loop</span>
+              <span class="sf-btn-label">Start loop</span>
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         </section>
@@ -83,7 +100,7 @@
         <section class="sf-live" id="live-section">
           <div class="sf-live-head">
             <div>
-              <h3>Dashboard</h3>
+              <h3>Mission control</h3>
               <span id="turn-badge" class="sf-turn-badge hidden"></span>
             </div>
             <span id="live-status" class="sf-live-status">Idle</span>
