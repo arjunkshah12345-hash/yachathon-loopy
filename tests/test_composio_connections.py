@@ -37,6 +37,11 @@ class FakeSession:
         return SimpleNamespace(redirect_url=f"https://connect.composio.dev/{toolkit}")
 
 
+class RejectingSession(FakeSession):
+    def authorize(self, toolkit, callback_url):
+        raise RuntimeError("Error code: 401 - Invalid API key; code 10401 HTTP_Unauthorized")
+
+
 class FakeComposio:
     def __init__(self, session):
         self.session = session
@@ -83,3 +88,11 @@ def test_connect_link_rejects_invalid_auth_config_id():
     manager = ComposioConnectionManager(secrets(composio_github_auth_config_id="github-config"))
     with pytest.raises(ValueError, match="must start with ac_"):
         manager.connect_link("github", "http://127.0.0.1:8787/onboarding")
+
+
+def test_connect_link_explains_rejected_api_key():
+    manager = ComposioConnectionManager(secrets())
+    manager._composio = FakeComposio(RejectingSession())
+
+    with pytest.raises(ValueError, match="same Composio project"):
+        manager.connect_link("gmail", "http://127.0.0.1:8787/onboarding")
