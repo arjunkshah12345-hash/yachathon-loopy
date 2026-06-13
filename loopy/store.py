@@ -174,12 +174,7 @@ def delete_project(pid: str, *, remove_files: bool = True) -> bool:
     if not p:
         return False
     with _conn() as c:
-        running = c.execute(
-            "SELECT 1 FROM runs WHERE project_id=? AND status='running' LIMIT 1",
-            (pid,),
-        ).fetchone()
-        if running:
-            raise ValueError("Cannot delete project while a run is in progress")
+        c.execute("DELETE FROM run_queue WHERE project_id=?", (pid,))
         c.execute("DELETE FROM runs WHERE project_id=?", (pid,))
         c.execute("DELETE FROM projects WHERE id=?", (pid,))
     if remove_files and p.workdir and _is_managed_workdir(p.workdir):
