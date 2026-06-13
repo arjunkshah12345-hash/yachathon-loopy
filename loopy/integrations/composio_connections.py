@@ -26,7 +26,7 @@ class ComposioConnectionManager:
         if self._composio is None:
             from composio import Composio
 
-            self._composio = Composio(api_key=self.secrets.composio_api_key)
+            self._composio = Composio(api_key=self.secrets.composio_api_key.strip())
         return self._composio
 
     def specs(self) -> Dict[str, ConnectionSpec]:
@@ -51,6 +51,17 @@ class ComposioConnectionManager:
         if isinstance(obj, dict):
             return obj.get(key, default)
         return getattr(obj, key, default)
+
+    @staticmethod
+    def _friendly_error(exc: Exception) -> str:
+        detail = str(exc)
+        lowered = detail.lower()
+        if "invalid api key" in lowered or "10401" in lowered or "http_unauthorized" in lowered:
+            return (
+                "Composio rejected the saved API key. Re-enter the Project API key from "
+                "the same Composio project that owns these Auth Config IDs, then save again."
+            )
+        return detail[:240]
 
     def status(self) -> Dict[str, Any]:
         specs = self.specs()
@@ -84,10 +95,11 @@ class ComposioConnectionManager:
                     connected_account_id=account_id,
                 )
         except Exception as exc:
+            error = self._friendly_error(exc)
             for connection in result.values():
                 if connection["configured"]:
                     connection["status"] = "ERROR"
-                    connection["error"] = str(exc)[:240]
+                    connection["error"] = error
 
         return {
             "ready": all(item["configured"] and item["connected"] for item in result.values()),
@@ -108,7 +120,10 @@ class ComposioConnectionManager:
         if not spec.auth_config_id.startswith("ac_"):
             raise ValueError(f"{slug.title()} Auth Config ID must start with ac_")
 
-        request = self._session().authorize(slug, callback_url=callback_url)
+        try:
+            request = self._session().authorize(slug, callback_url=callback_url)
+        except Exception as exc:
+            raise ValueError(self._friendly_error(exc)) from exc
         redirect_url = str(self._value(request, "redirect_url", "") or "")
         if not redirect_url:
             raise RuntimeError("Composio did not return a Connect Link")
