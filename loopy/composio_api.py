@@ -18,6 +18,35 @@ class ConnectRequest(BaseModel):
     callback_url: str
 
 
+def onboarding_status() -> Dict[str, object]:
+    secrets = load_secrets()
+    core = {
+        "tavily": bool(secrets.tavily_api_key.strip()),
+        "nebius": bool(secrets.nebius_api_key.strip()),
+        "composio": bool(secrets.composio_api_key.strip()),
+        "composio_user_id": bool(secrets.composio_user_id.strip()),
+    }
+    auth_configs = {
+        slug: bool(spec.auth_config_id)
+        for slug, spec in ComposioConnectionManager(secrets).specs().items()
+    }
+    connections = {"ready": False, "connections": {}}
+    if all(core.values()) and all(auth_configs.values()):
+        connections = ComposioConnectionManager(secrets).status()
+    complete = all(core.values()) and all(auth_configs.values()) and bool(connections.get("ready"))
+    return {
+        "complete": complete,
+        "core": core,
+        "auth_configs": auth_configs,
+        "connections": connections.get("connections", {}),
+    }
+
+
+@router.get("/onboarding")
+def get_onboarding_status() -> Dict[str, object]:
+    return onboarding_status()
+
+
 @router.get("/connections")
 def connection_status() -> Dict[str, object]:
     try:
