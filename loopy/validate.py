@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from loopy.agents.runner import available_agents
-from loopy.config import AgentKind, UserSecrets
+from loopy.config import UserSecrets
 
 
 class RunValidationError(Exception):
     pass
 
 
-def validate_live_run(secrets: UserSecrets, agent: AgentKind) -> None:
+def validate_live_run(secrets: UserSecrets, agent: str) -> None:
     missing: list[str] = []
 
     if not secrets.composio_api_key.strip():

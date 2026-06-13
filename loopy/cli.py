@@ -28,7 +28,7 @@ def serve(host: str = "127.0.0.1", port: int = 8787) -> None:
 @app.command()
 def run(
     idea: str = typer.Option("", help="Seed idea (Tavily refines if empty)"),
-    agent: str = typer.Option("codex", help="codex | claude | opencode | cursor"),
+    agent: str = typer.Option("codex", help="Any registered coding agent (codex, claude, copilot, gemini, …)"),
     demo: bool = typer.Option(False, "--demo", help="Demo mode without live APIs"),
 ) -> None:
     """Run one full loop from CLI."""

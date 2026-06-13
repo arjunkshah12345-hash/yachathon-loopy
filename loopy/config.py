@@ -11,11 +11,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from loopy.agents.registry import normalize_agent
+
 CONFIG_DIR = Path.home() / ".loopy"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 PROJECTS_DIR = CONFIG_DIR / "projects"
 
-AgentKind = Literal["codex", "claude", "opencode", "cursor"]
+AgentKind = str
 
 
 class UserSecrets(BaseModel):
@@ -56,6 +58,14 @@ class UserSecrets(BaseModel):
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     default_agent: AgentKind = "codex"
+
+    @field_validator("default_agent")
+    @classmethod
+    def _validate_default_agent(cls, v: str) -> str:
+        try:
+            return normalize_agent(v)
+        except ValueError:
+            return "codex"
 
     # Loop tuning
     memory_budget: float = 0.35

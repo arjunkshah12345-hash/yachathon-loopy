@@ -46,13 +46,10 @@
         </fieldset>
         <fieldset class="ob-fieldset">
           <legend>Coding agent</legend>
-          <p class="ob-fieldset-hint">Coding agents use their local CLI login. No OpenAI or Anthropic key is stored here.</p>
+          <p class="ob-fieldset-hint">Most agents authenticate through their local CLI — you don't add API keys here unless the agent requires them.</p>
           <label><span>Default agent</span>
             <select name="default_agent" id="ob-default-agent">
-              <option value="codex">Codex (local CLI)</option>
-              <option value="claude">Claude Code (local CLI)</option>
-              <option value="opencode">OpenCode</option>
-              <option value="cursor">Cursor Agent</option>
+              <option value="codex">Loading agents…</option>
             </select>
           </label>
         </fieldset>

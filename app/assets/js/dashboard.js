@@ -580,16 +580,20 @@ async function loadHealth() {
 }
 
 function updateAgentSelect(agents) {
-  const sel = $("#project-agent");
-  if (!sel || !agents.length) return;
-  const current = sel.value;
-  sel.innerHTML = agents
-    .map((a) => {
-      const tag = a.available ? "" : " (not installed)";
-      return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${esc(a.label)}${tag}</option>`;
-    })
-    .join("");
-  if (current) sel.value = current;
+  const selects = ["#project-agent", "#settings-default-agent"];
+  for (const sel of selects) {
+    const el = $(sel);
+    if (!el || !agents.length) continue;
+    const current = el.value;
+    el.innerHTML = agents
+      .map((a) => {
+        const local = a.local_auth ? " · local CLI" : "";
+        const tag = a.available ? local : " (not installed)";
+        return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${esc(a.label)}${tag}</option>`;
+      })
+      .join("");
+    if (current) el.value = current;
+  }
 }
 
 function statusClass(status) {

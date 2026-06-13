@@ -1,4 +1,4 @@
-"""Coding agent adapters — Codex, Claude Code, OpenCode, Cursor."""
+"""Coding agent adapters — spawn any registered terminal-native CLI."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
-from loopy.config import AgentKind, UserSecrets
+from loopy.agents.registry import AGENT_REGISTRY, AgentSpec, build_command, normalize_agent, resolve_spec
+from loopy.config import UserSecrets
 
 LineCallback = Callable[[str], None]
 
@@ -73,6 +74,7 @@ def _run_streaming(
     on_line: Optional[LineCallback] = None,
     timeout: int = 600,
     line_mapper: Optional[Callable[[str], Optional[str]]] = None,
+    stdin_text: Optional[str] = None,
 ) -> AgentResult:
     agent = cmd[0]
     lines: List[str] = []
@@ -83,9 +85,16 @@ def _run_streaming(
             env={**os.environ, **env},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            stdin=subprocess.PIPE if stdin_text else None,
             text=True,
             bufsize=1,
         )
+
+        if stdin_text and proc.stdin is not None:
+            proc.stdin.write(stdin_text)
+            if not stdin_text.endswith("\n"):
+                proc.stdin.write("\n")
+            proc.stdin.close()
 
         def _reader() -> None:
             assert proc.stdout is not None
@@ -104,7 +113,12 @@ def _run_streaming(
             proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
-            return AgentResult(agent=agent, success=False, output="Agent timed out after 600s.", command=" ".join(cmd))
+            return AgentResult(
+                agent=agent,
+                success=False,
+                output=f"Agent timed out after {timeout}s.",
+                command=" ".join(cmd),
+            )
         t.join(timeout=2)
         out = "\n".join(lines)[-12000:]
         return AgentResult(agent=agent, success=proc.returncode == 0, output=out, command=" ".join(cmd))
@@ -121,20 +135,38 @@ def _write_prompt(workdir: Path, prompt: str) -> Path:
     return p
 
 
+def _bin_available(spec: AgentSpec) -> bool:
+    if any(shutil.which(b) for b in spec.bins):
+        return True
+    if spec.npx_package and shutil.which("npx"):
+        return True
+    return False
+
+
 class CodingAgentRunner:
-    def __init__(self, kind: AgentKind, secrets: UserSecrets):
-        self.kind = kind
+    def __init__(self, kind: str, secrets: UserSecrets):
+        self.kind = normalize_agent(kind)
+        self.spec = resolve_spec(self.kind)
         self.secrets = secrets
 
     def run(self, prompt: str, workdir: Path, on_line: Optional[LineCallback] = None) -> AgentResult:
         workdir.mkdir(parents=True, exist_ok=True)
-        prompt_file = _write_prompt(workdir, prompt)
+        _write_prompt(workdir, prompt)
         env = self._env()
-        cmd = self._command(prompt_file, prompt)
+        cmd = build_command(self.spec, prompt)
         if on_line:
             on_line(f"$ {' '.join(cmd)}")
-        mapper = _cursor_stream_line if self.kind == "cursor" else None
-        return _run_streaming(cmd, workdir, env, on_line=on_line, line_mapper=mapper, timeout=1800)
+        mapper = _cursor_stream_line if self.spec.stream_json else None
+        stdin_text = prompt if self.spec.stdin_prompt else None
+        return _run_streaming(
+            cmd,
+            workdir,
+            env,
+            on_line=on_line,
+            line_mapper=mapper,
+            timeout=self.spec.timeout,
+            stdin_text=stdin_text,
+        )
 
     def _env(self) -> Dict[str, str]:
         e: Dict[str, str] = {}
@@ -144,42 +176,21 @@ class CodingAgentRunner:
             e["ANTHROPIC_API_KEY"] = self.secrets.anthropic_api_key
         return e
 
-    def _command(self, prompt_file: Path, prompt: str) -> List[str]:
-        if self.kind == "codex":
-            if shutil.which("codex"):
-                return ["codex", "exec", "--full-auto", prompt[:8000]]
-            if shutil.which("npx"):
-                return ["npx", "-y", "@openai/codex", "exec", "--full-auto", prompt[:8000]]
-            return ["codex", "exec", prompt[:8000]]
-        if self.kind == "claude":
-            return ["claude", "-p", prompt[:8000], "--dangerously-skip-permissions"]
-        if self.kind == "opencode":
-            return ["opencode", "run", str(prompt_file)]
-        if self.kind == "cursor":
-            if shutil.which("cursor-agent"):
-                return [
-                    "cursor-agent",
-                    "-p",
-                    "--force",
-                    "--trust",
-                    "--output-format",
-                    "stream-json",
-                    "--stream-partial-output",
-                    prompt[:8000],
-                ]
-            return ["cursor", "agent", "-p", prompt[:8000]]
-        return ["echo", "unknown agent"]
-
 
 def available_agents() -> List[Dict[str, object]]:
-    checks = [
-        ("codex", ["codex", "npx"]),
-        ("claude", ["claude"]),
-        ("opencode", ["opencode"]),
-        ("cursor", ["cursor-agent", "cursor"]),
-    ]
-    out = []
-    for kind, bins in checks:
-        found = any(shutil.which(b) for b in bins)
-        out.append({"id": kind, "available": found, "bins": bins, "label": kind.title()})
+    out: List[Dict[str, object]] = []
+    for spec in AGENT_REGISTRY:
+        bins = list(spec.bins)
+        if spec.npx_package:
+            bins.append("npx")
+        out.append(
+            {
+                "id": spec.id,
+                "label": spec.label,
+                "available": _bin_available(spec),
+                "bins": bins,
+                "local_auth": spec.auth == "local",
+                "auth": spec.auth,
+            }
+        )
     return out

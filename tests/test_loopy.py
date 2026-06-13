@@ -130,8 +130,12 @@ def test_delete_project_api():
 
 def test_available_agents():
     agents = available_agents()
-    assert len(agents) == 4
-    assert {a["id"] for a in agents} == {"codex", "claude", "opencode", "cursor"}
+    ids = {a["id"] for a in agents}
+    assert len(agents) >= 40
+    assert {"codex", "claude", "opencode", "cursor"}.issubset(ids)
+    assert {"copilot", "gemini", "freebuff", "backboard", "cto"}.issubset(ids)
+    for a in agents:
+        assert {"id", "label", "available", "bins", "local_auth", "auth"}.issubset(a.keys())
 
 
 def test_parse_plan_steps():

@@ -69,15 +69,18 @@ function authConfigErrors(form) {
 
 async function loadAgents() {
   try {
-    const health = await api("/health");
-    const select = $("#ob-default-agent");
-    if (!select || !health.agents?.length) return;
-    const current = select.value;
-    select.innerHTML = health.agents.map((agent) => {
-      const suffix = agent.available ? " · local CLI" : " (not installed)";
-      return `<option value="${agent.id}" ${agent.available ? "" : "disabled"}>${agent.label}${suffix}</option>`;
-    }).join("");
-    if (current) select.value = current;
+    const h = await api("/health");
+    const sel = $("#ob-default-agent");
+    if (!sel || !h.agents?.length) return;
+    const current = sel.value;
+    sel.innerHTML = h.agents
+      .map((a) => {
+        const local = a.local_auth;
+        const tag = a.available ? (local ? " · local CLI" : "") : " (not installed)";
+        return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${a.label}${tag}</option>`;
+      })
+      .join("");
+    if (current) sel.value = current;
   } catch (_) {}
 }
 

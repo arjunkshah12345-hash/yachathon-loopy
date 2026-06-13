@@ -67,10 +67,7 @@
               <label class="loop-compact-field" for="project-agent">
                 <span>Agent</span>
                 <select id="project-agent" class="sf-select">
-                  <option value="codex">Codex</option>
-                  <option value="claude">Claude Code</option>
-                  <option value="opencode">OpenCode</option>
-                  <option value="cursor">Cursor Agent</option>
+                  <option value="codex">Loading agents…</option>
                 </select>
               </label>
               <label class="loop-compact-field loop-folder-field" for="loop-folder">
@@ -215,14 +212,11 @@
         </section>
         <section class="sf-keys-card">
           <h2>Coding agent</h2>
-          <p class="sf-keys-desc">Codex and Claude Code use their local CLI login — no API keys stored in Loopy.</p>
+          <p class="sf-keys-desc">Many agents authenticate via their local CLI — no API keys stored in Loopy.</p>
           <div class="sf-keys-grid">
             <label class="sf-key-field"><span>Default agent</span>
-              <select name="default_agent">
-                <option value="codex">Codex (local CLI)</option>
-                <option value="claude">Claude Code (local CLI)</option>
-                <option value="opencode">OpenCode</option>
-                <option value="cursor">Cursor Agent</option>
+              <select name="default_agent" id="settings-default-agent">
+                <option value="codex">Loading agents…</option>
               </select>
             </label>
             <label class="sf-key-field"><span>Memory budget</span><input name="memory_budget" type="number" min="0.1" max="1" step="0.05" value="0.35" /></label>
