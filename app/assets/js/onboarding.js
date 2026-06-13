@@ -149,8 +149,8 @@ async function connectToolkit(toolkit) {
   }
 }
 
-$$(".ob-next").forEach((button) => button.addEventListener("click", () => showStep(step + 1)));
-$$(".ob-back").forEach((button) => button.addEventListener("click", () => showStep(step - 1)));
+$$('.ob-next').forEach((button) => button.addEventListener("click", () => showStep(step + 1)));
+$$('.ob-back').forEach((button) => button.addEventListener("click", () => showStep(step - 1)));
 $$('[data-composio-connect]').forEach((button) => {
   button.addEventListener("click", () => connectToolkit(button.dataset.composioConnect));
 });
@@ -188,13 +188,7 @@ $("#ob-connections-form")?.addEventListener("submit", async (event) => {
   }
 });
 
-$("#ob-finish")?.addEventListener("click", () => localStorage.setItem("loopy-onboarded", "1"));
-
 const callbackToolkit = new URLSearchParams(window.location.search).get("composio");
-if (localStorage.getItem("loopy-onboarded") === "1" && !callbackToolkit) {
-  window.location.replace("/dashboard");
-} else {
-  if (callbackToolkit) showStep(2);
-  else renderSteps();
-  Promise.all([loadAgents(), loadExisting()]).then(refreshConnections);
-}
+if (callbackToolkit) showStep(2);
+else renderSteps();
+Promise.all([loadAgents(), loadExisting()]).then(refreshConnections);
