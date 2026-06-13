@@ -96,3 +96,39 @@ def test_connect_link_explains_rejected_api_key():
 
     with pytest.raises(ValueError, match="same Composio project"):
         manager.connect_link("gmail", "http://127.0.0.1:8787/onboarding")
+
+
+def test_onboarding_status_is_incomplete_without_core_keys(monkeypatch):
+    from loopy import composio_api
+
+    monkeypatch.setattr(composio_api, "load_secrets", lambda: UserSecrets())
+
+    state = composio_api.onboarding_status()
+
+    assert state["complete"] is False
+    assert state["core"]["tavily"] is False
+    assert state["connections"] == {}
+
+
+def test_onboarding_status_requires_live_connections(monkeypatch):
+    from loopy import composio_api
+
+    configured = secrets(tavily_api_key="tvly", nebius_api_key="neb")
+
+    class ReadyManager(ComposioConnectionManager):
+        def status(self):
+            return {
+                "ready": True,
+                "connections": {
+                    slug: {"configured": True, "connected": True, "status": "ACTIVE"}
+                    for slug in ("github", "linear", "gmail", "firecrawl")
+                },
+            }
+
+    monkeypatch.setattr(composio_api, "load_secrets", lambda: configured)
+    monkeypatch.setattr(composio_api, "ComposioConnectionManager", ReadyManager)
+
+    state = composio_api.onboarding_status()
+
+    assert state["complete"] is True
+    assert all(state["auth_configs"].values())
