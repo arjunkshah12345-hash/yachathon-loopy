@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from loopy.config import UserSecrets
 from loopy.integrations.composio_connections import ComposioConnectionManager
@@ -23,6 +23,56 @@ class OpsResult:
 
     def to_dict(self) -> Dict[str, Any]:
         return {"success": self.success, "detail": self.detail, "data": self.data}
+
+
+def _walk_dicts(value: Any):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_dicts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_dicts(child)
+
+
+def _linear_entity(data: Dict[str, Any], kind: str) -> Optional[Dict[str, Any]]:
+    preferred_keys = (kind, f"{kind}Create", f"create{kind.title()}")
+    for node in _walk_dicts(data):
+        for key in preferred_keys:
+            value = node.get(key)
+            if isinstance(value, dict):
+                nested = value.get(kind)
+                return nested if isinstance(nested, dict) else value
+
+    for node in _walk_dicts(data):
+        if not node.get("id"):
+            continue
+        url = str(node.get("url") or "")
+        if kind == "project" and ("linear.app" in url or "name" in node):
+            return node
+        if kind == "issue" and (node.get("identifier") or node.get("title")):
+            return node
+    return None
+
+
+def _normalize_linear_response(slug: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    kind = ""
+    if slug in {"LINEAR_CREATE_LINEAR_PROJECT", "LINEAR_GET_LINEAR_PROJECT"}:
+        kind = "project"
+    elif slug == "LINEAR_CREATE_LINEAR_ISSUE":
+        kind = "issue"
+    if not kind:
+        return data
+
+    entity = _linear_entity(data, kind)
+    if not entity:
+        return data
+    normalized = dict(data)
+    for key in ("id", "url", "identifier", "name", "title"):
+        if entity.get(key) and not normalized.get(key):
+            normalized[key] = entity[key]
+    normalized[kind] = entity
+    return normalized
 
 
 class ComposioOps:
@@ -51,6 +101,8 @@ class ComposioOps:
                 dangerously_skip_version_check=True,
             )
             data = self._unwrap(resp)
+            if isinstance(data, dict):
+                data = _normalize_linear_response(slug, data)
             ok = bool(getattr(resp, "successful", True))
             if isinstance(data, dict) and data.get("error"):
                 ok = False
@@ -73,13 +125,13 @@ class ComposioOps:
 
     def gather_context(self) -> List[str]:
         if self.demo:
-            return [f"## {slug.title()}\nConnected — demo mode" for slug in TOOLKITS]
+            return [f"## {slug.title()}\nConnected - demo mode" for slug in TOOLKITS]
         state = ComposioConnectionManager(self.secrets).status()
         blocks: List[str] = []
         for slug in TOOLKITS:
             item = state["connections"][slug]
             if item["connected"]:
-                blocks.append(f"## {slug.title()}\nConnected via Composio — account ready.")
+                blocks.append(f"## {slug.title()}\nConnected via Composio - account ready.")
             else:
                 blocks.append(f"## {slug.title()}\nNot connected ({item['status']}).")
         return blocks
