@@ -6,6 +6,14 @@
   const close = document.querySelector("#sidebar-close");
   const runWorkspace = document.querySelector("#run-workspace");
   const runHeading = document.querySelector(".sf-run-heading > div");
+  const logo = document.querySelector(".sf-topbar-logo");
+
+  if (logo) {
+    logo.style.setProperty("background", "transparent", "important");
+    logo.style.setProperty("border", "0", "important");
+    logo.style.setProperty("border-radius", "0", "important");
+    logo.style.setProperty("box-shadow", "none", "important");
+  }
 
   async function request(path, options = {}) {
     const response = await fetch(`/api${path}`, {
@@ -124,6 +132,36 @@
     });
   }
 
+  function prepareFolderPicker() {
+    const input = document.querySelector("#loop-folder");
+    const reset = document.querySelector("#loop-folder-clear");
+    if (!input || !reset || document.querySelector("#loop-folder-choose")) return;
+
+    input.readOnly = true;
+    input.placeholder = "Choose a project folder";
+    reset.textContent = "Default";
+
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.id = "loop-folder-choose";
+    choose.className = "sf-text-btn";
+    choose.textContent = "Choose folder";
+    reset.before(choose);
+    choose.addEventListener("click", async () => {
+      choose.disabled = true;
+      choose.textContent = "Opening...";
+      try {
+        const result = await request("/composio/folder", { method: "POST" });
+        if (result.path) input.value = result.path;
+      } catch (error) {
+        window.alert(error.message);
+      } finally {
+        choose.disabled = false;
+        choose.textContent = "Choose folder";
+      }
+    });
+  }
+
   if (runHeading && !document.querySelector("#turn-badge")) {
     const turnBadge = document.createElement("span");
     turnBadge.id = "turn-badge";
@@ -156,5 +194,6 @@
 
   document.querySelector("#secrets-form")?.addEventListener("submit", prepareConnectionsUI, true);
   document.querySelector("#loop-btn")?.addEventListener("click", () => runWorkspace?.classList.remove("hidden"));
+  prepareFolderPicker();
   prepareConnectionsUI();
 })();
