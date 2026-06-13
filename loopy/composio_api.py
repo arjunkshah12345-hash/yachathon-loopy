@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import platform
+import shutil
+import subprocess
 from typing import Dict
 
 from fastapi import APIRouter, HTTPException
@@ -16,6 +19,47 @@ router = APIRouter(prefix="/api/composio", tags=["composio"])
 class ConnectRequest(BaseModel):
     toolkit: str
     callback_url: str
+
+
+def _choose_local_folder() -> str:
+    system = platform.system()
+    if system == "Darwin":
+        command = [
+            "osascript",
+            "-e",
+            'POSIX path of (choose folder with prompt "Choose a project folder for Loopy")',
+        ]
+    elif system == "Windows":
+        command = [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$dialog.Description = 'Choose a project folder for Loopy'; "
+                "if ($dialog.ShowDialog() -eq 'OK') { $dialog.SelectedPath }"
+            ),
+        ]
+    elif shutil.which("zenity"):
+        command = [
+            "zenity",
+            "--file-selection",
+            "--directory",
+            "--title=Choose a project folder for Loopy",
+        ]
+    elif shutil.which("kdialog"):
+        command = ["kdialog", "--getexistingdirectory", ".", "Choose a project folder for Loopy"]
+    else:
+        raise RuntimeError("No native folder picker is available on this system")
+
+    result = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+    if result.returncode:
+        return ""
+    path = result.stdout.strip()
+    if len(path) > 1:
+        path = path.rstrip("/\\")
+    return path
 
 
 def onboarding_status() -> Dict[str, object]:
@@ -45,6 +89,16 @@ def onboarding_status() -> Dict[str, object]:
 @router.get("/onboarding")
 def get_onboarding_status() -> Dict[str, object]:
     return onboarding_status()
+
+
+@router.post("/folder")
+def choose_folder() -> Dict[str, str]:
+    try:
+        return {"path": _choose_local_folder()}
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(408, "Folder selection timed out") from exc
+    except Exception as exc:
+        raise HTTPException(500, f"Could not open the folder selector: {exc}") from exc
 
 
 @router.get("/connections")
