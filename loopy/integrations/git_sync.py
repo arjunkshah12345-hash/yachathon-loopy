@@ -46,11 +46,13 @@ def _ensure_git(workdir: Path, github_url: str, on_line: Optional[LineCallback] 
 
 
 def commit_workdir(workdir: Path, message: str, on_line: Optional[LineCallback] = None) -> bool:
-    _run(["git", "add", "-A"], workdir, on_line)
-    ok, _ = _run(["git", "commit", "-m", message], workdir, on_line)
-    if not ok:
-        _run(["git", "commit", "-m", message, "--allow-empty"], workdir, on_line)
-    return True
+    if not _run(["git", "add", "-A"], workdir, on_line)[0]:
+        return False
+    ok, output = _run(["git", "commit", "-m", message], workdir, on_line)
+    if ok:
+        return True
+    no_changes = "nothing to commit" in output.lower() or "no changes added to commit" in output.lower()
+    return no_changes
 
 
 def workdir_diff(workdir: Path, *, staged: bool = False) -> str:
@@ -89,7 +91,8 @@ def push_workdir(
     """Init git, commit, and push to GitHub."""
     if not _ensure_git(workdir, github_url, on_line):
         return False
-    commit_workdir(workdir, message, on_line)
+    if not commit_workdir(workdir, message, on_line):
+        return False
     if _run(["git", "push", "-u", "origin", branch], workdir, on_line)[0]:
         return True
     _run(["git", "fetch", "origin", branch], workdir, on_line)
@@ -112,8 +115,10 @@ def push_feature_branch(
 ) -> bool:
     if not _ensure_git(workdir, github_url, on_line):
         return False
-    _run(["git", "checkout", "-B", branch], workdir, on_line)
-    commit_workdir(workdir, message, on_line)
+    if not _run(["git", "checkout", "-B", branch], workdir, on_line)[0]:
+        return False
+    if not commit_workdir(workdir, message, on_line):
+        return False
     return _run(["git", "push", "-u", "origin", branch], workdir, on_line)[0]
 
 
