@@ -19,6 +19,10 @@
     return data;
   }
 
+  request("/composio/onboarding").then((state) => {
+    if (!state.complete) window.location.replace("/onboarding");
+  }).catch(() => window.location.replace("/onboarding"));
+
   function connectionMarkup(toolkit, label, field) {
     return `<div class="sf-connection-row">
       <label class="sf-key-field"><span>${label} Auth Config ID</span><input name="${field}" type="text" required placeholder="ac_..." /></label>
