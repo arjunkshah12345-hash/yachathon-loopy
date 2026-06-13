@@ -103,12 +103,15 @@ def test_iteration_note_includes_agent_and_tests(tmp_path):
 
 
 def test_delete_project(tmp_path, monkeypatch):
-    from loopy.store import delete_project, get_project
+    from loopy.store import create_run, delete_project, enqueue_project, get_project, update_run
 
     monkeypatch.setattr("loopy.store.DB_PATH", tmp_path / "t.db")
     monkeypatch.setattr("loopy.store.CONFIG_DIR", tmp_path)
     init_db()
     p = create_project("Gone", idea="x", agent="cursor")
+    run = create_run(p.id)
+    update_run(run.id, status="running")
+    enqueue_project(p.id)
     assert delete_project(p.id)
     assert get_project(p.id) is None
 
@@ -176,4 +179,3 @@ def test_validate_live_run_missing_keys():
         assert False, "expected validation error"
     except RunValidationError as e:
         assert "Missing" in str(e)
-
