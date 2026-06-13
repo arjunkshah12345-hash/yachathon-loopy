@@ -10,6 +10,8 @@ def test_compress_for_turn():
     text, mem = compress_for_turn(blocks, "What to ship?", budget_ratio=0.35)
     assert mem.original_tokens > 0
     assert mem.kept_tokens > 0
+    assert mem.kept_tokens < mem.original_tokens
+    assert mem.policy_name == "SuperCompress"
     assert text
 
 

@@ -12,7 +12,11 @@ build/
 .idea/
 .vscode/
 *.log
+# Ad-hoc training output (bundled policy lives in loopy/checkpoints/)
 checkpoints/
+!loopy/checkpoints/
+loopy/checkpoints/*
+!loopy/checkpoints/default.pt
 .vercel/
 .vercel
 .env*.local

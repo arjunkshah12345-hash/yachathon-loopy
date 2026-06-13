@@ -35,5 +35,8 @@ loopy = "loopy.completion_cli:main"
 [tool.setuptools.packages.find]
 include = ["loopy*"]
 
+[tool.setuptools.package-data]
+loopy = ["checkpoints/*.pt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
