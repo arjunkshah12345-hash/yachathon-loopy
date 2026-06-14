@@ -134,10 +134,20 @@ def test_available_agents():
     agents = available_agents()
     ids = {a["id"] for a in agents}
     assert len(agents) >= 40
-    assert {"codex", "claude", "opencode", "cursor"}.issubset(ids)
+    assert {"codex", "claude", "openclaw", "opencode", "cursor"}.issubset(ids)
     assert {"copilot", "gemini", "freebuff", "backboard", "cto"}.issubset(ids)
     for a in agents:
         assert {"id", "label", "available", "bins", "local_auth", "auth"}.issubset(a.keys())
+
+
+def test_openclaw_agent_command(monkeypatch):
+    from loopy.agents.registry import build_command, resolve_spec
+
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/npx" if name == "npx" else None)
+    cmd = build_command(resolve_spec("openclaw"), "Build the feature")
+    assert cmd[:5] == ["npx", "-y", "openclaw", "agent", "--local"]
+    assert "--message" in cmd
+    assert "Build the feature" in cmd[cmd.index("--message") + 1]
 
 
 def test_parse_plan_steps():

@@ -22,6 +22,8 @@ let pipeline = [];
 let currentTurn = 0;
 let currentMaxTurns = 0;
 let setupCollapsed = false;
+let defaultAgent = "codex";
+let defaultMaxTurns = 200;
 
 const SETUP_PHASES = new Set([
   "tavily",
@@ -65,10 +67,10 @@ async function api(path, opts = {}) {
   return r.json();
 }
 
-function renderUsageMeters(agents, root = "#agent-usage-bar") {
+function renderUsageMeters(agents, root = "#settings-agent-usage") {
   const el = $(root);
   if (!el || !agents?.length) {
-    if (el) el.innerHTML = "";
+    if (el) el.innerHTML = '<p class="sf-dim">No agent usage yet.</p>';
     return;
   }
   el.innerHTML = agents
@@ -88,28 +90,17 @@ async function refreshAgentUsage() {
   try {
     const data = await api("/agents/usage");
     renderUsageMeters(data.agents);
-    renderUsageMeters(data.agents, "#settings-agent-usage");
   } catch (_) {}
-}
-
-function startUsagePoll() {
-  if (usagePollTimer) return;
-  refreshAgentUsage();
-  usagePollTimer = setInterval(refreshAgentUsage, 30000);
 }
 
 function showPage(page) {
   $$(".lp-page").forEach((p) => p.classList.remove("active"));
   $(`#page-${page}`)?.classList.add("active");
-  $$(".lp-nav-btn[data-page]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.page === page);
-  });
   $("#view-settings")?.classList.add("hidden");
 }
 
-function unlockPage(page) {
-  const btn = $(`.lp-nav-btn[data-page="${page}"]`);
-  if (btn) btn.disabled = false;
+function unlockPage(_page) {
+  /* step pills removed — navigation is automatic */
 }
 
 function showManualPanel(show) {
@@ -181,6 +172,7 @@ function showView(name) {
   if (name === "settings") {
     $("#view-settings")?.classList.remove("hidden");
     loadSecrets();
+    refreshAgentUsage();
     return;
   }
   $("#view-settings")?.classList.add("hidden");
@@ -516,7 +508,6 @@ function resetTimeline() {
   $("#agent-log").textContent = "";
   setAgentLive(false);
   $("#follow-up-list").innerHTML = "";
-  $("#stats-row").classList.add("hidden");
   $("#live-status").textContent = "Idle";
   $("#live-status").classList.remove("running");
 }
@@ -565,10 +556,14 @@ function setLiveStatus(text, running = false) {
 
 function showMemory(mem) {
   if (!mem) return;
-  $("#stats-row").classList.remove("hidden");
-  $("#stat-in").textContent = mem.original_tokens ?? "—";
-  $("#stat-kept").textContent = mem.kept_tokens ?? "—";
-  $("#stat-saved").textContent = `${Math.round(mem.kv_savings_pct ?? 0)}%`;
+  const el = $("#settings-context-stats");
+  if (!el) return;
+  el.innerHTML = `
+    <div class="lp-ctx-row"><span>Tokens in</span><strong>${mem.original_tokens ?? "—"}</strong></div>
+    <div class="lp-ctx-row"><span>Tokens kept</span><strong>${mem.kept_tokens ?? "—"}</strong></div>
+    <div class="lp-ctx-row"><span>KV saved</span><strong>${Math.round(mem.kv_savings_pct ?? 0)}%</strong></div>
+    ${mem.mem0_recalled != null ? `<div class="lp-ctx-row"><span>Mem0 recalled</span><strong>${mem.mem0_recalled}</strong></div>` : ""}
+  `;
 }
 
 function appendPlay(entry) {
@@ -840,11 +835,10 @@ function applyRun(run) {
     });
   }
   if (run.result?.ship_receipt && run.status === "completed") {
-    unlockPage("ship");
-    unlockPage("mission");
+    if (activeProjectId === run.project_id) renderShipReceipt(run.result.ship_receipt);
+    return;
   }
   if (run.status === "running") {
-    unlockPage("mission");
     if (activeProjectId === run.project_id) {
       showPage("mission");
       showManualPanel(true);
@@ -932,39 +926,25 @@ async function resumeActiveRuns() {
 async function loadHealth() {
   try {
     const h = await api("/health");
-    if ((h.api_version || 0) < 10) {
-      $("#health-badge").textContent = "Restart loopy serve";
-      $("#health-badge").title = "Server outdated — restart loopy serve";
-    }
     pipeline = h.pipeline || [];
     buildTimeline();
-    const pillars = h.pillars || h.keys_configured || {};
-    renderPillarDots(pillars);
-    const n = ["composio", "tavily", "nebius", "agent"].filter((k) => pillars[k]).length;
-    const running = h.running_count ? ` · ${h.running_count}/${h.max_concurrent_runs || 3} builds` : "";
-    const demo = h.demo ? "Demo mode" : `${n}/4 ready${running}`;
-    $("#health-badge").textContent = demo;
     updateAgentSelect(h.agents || []);
-  } catch {
-    $("#health-badge").textContent = "Offline";
-  }
+  } catch (_) {}
 }
 
 function updateAgentSelect(agents) {
-  const selects = ["#project-agent", "#secondary-agent", "#settings-default-agent"];
-  for (const sel of selects) {
-    const el = $(sel);
-    if (!el || !agents.length) continue;
-    const current = el.value;
-    el.innerHTML = agents
-      .map((a) => {
-        const local = a.local_auth ? " · local CLI" : "";
-        const tag = a.available ? local : " (not installed)";
-        return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${esc(a.label)}${tag}</option>`;
-      })
-      .join("");
-    if (current) el.value = current;
-  }
+  const el = $("#settings-default-agent");
+  if (!el || !agents.length) return;
+  const current = el.value;
+  el.innerHTML = agents
+    .map((a) => {
+      const local = a.local_auth ? " · local CLI" : "";
+      const tag = a.available ? local : " (not installed)";
+      return `<option value="${a.id}" ${a.available ? "" : "disabled"}>${esc(a.label)}${tag}</option>`;
+    })
+    .join("");
+  if (current) el.value = current;
+  else if (defaultAgent) el.value = defaultAgent;
 }
 
 function statusClass(status) {
@@ -975,6 +955,15 @@ function statusClass(status) {
   return "sf-status-draft";
 }
 
+function projectStatusLabel(p) {
+  if (p.run_status === "running" || p.running_run_id) return { text: "Building", cls: "sf-status-running" };
+  const s = String(p.status || "draft").toLowerCase();
+  if (s === "built") return { text: "Shipped", cls: "sf-status-built" };
+  if (s === "researching") return { text: "Building", cls: "sf-status-researching" };
+  if (s === "error") return { text: "Error", cls: "sf-status-error" };
+  return { text: "Draft", cls: "sf-status-draft" };
+}
+
 async function loadProjects() {
   const projects = await api("/projects");
   const ul = $("#project-list");
@@ -982,13 +971,11 @@ async function loadProjects() {
     ? projects
         .map((p) => {
           const active = p.id === activeProjectId ? " active" : "";
-          const running = p.run_status === "running" || p.running_run_id;
-          const runBadge = running ? `<span class="sf-project-running">● running</span>` : "";
+          const st = projectStatusLabel(p);
           return `<li class="sf-project-item${active}">
         <button type="button" class="sf-project-card" data-id="${p.id}">
           <span class="sf-project-card-top">
-            <span class="sf-project-status ${statusClass(p.status)}">${esc(p.status || "draft")}</span>
-            ${runBadge}
+            <span class="sf-project-status ${st.cls}">${esc(st.text)}</span>
             <span class="sf-project-agent">${esc(p.agent || "codex")}</span>
           </span>
           <span class="sf-project-name">${esc(p.name || "Untitled")}</span>
@@ -997,7 +984,7 @@ async function loadProjects() {
       </li>`;
         })
         .join("")
-    : '<li class="sf-project-empty">No projects yet</li>';
+    : '<li class="sf-project-empty">No projects yet — start with an idea.</li>';
   ul.querySelectorAll(".sf-project-card[data-id]").forEach((btn) => {
     btn.addEventListener("click", () => selectProject(btn.dataset.id));
   });
@@ -1007,31 +994,73 @@ async function loadProjects() {
   resumeActiveRuns();
 }
 
+function setMaxTurnsUI(enabled, value = "") {
+  const toggle = $("#max-turns-toggle");
+  const wrap = $("#max-turns-wrap");
+  const input = $("#project-max-turns");
+  if (toggle) toggle.checked = enabled;
+  if (wrap) wrap.classList.toggle("hidden", !enabled);
+  if (input) input.value = value ?? "";
+  if (enabled && input && !input.value) input.placeholder = String(defaultMaxTurns);
+}
+
+function newProject() {
+  if (activeProjectId) disconnectStream(activeProjectId);
+  activeProjectId = null;
+  activeRunId = null;
+  $("#loop-prompt").value = "";
+  setMaxTurnsUI(false);
+  resetTimeline();
+  showPage("compose");
+  $("#view-settings")?.classList.add("hidden");
+  const btn = loopBtn();
+  if (btn) {
+    btn.disabled = false;
+    btn.classList.remove("running");
+  }
+  loadProjects();
+}
+
 async function selectProject(id) {
   activeProjectId = id;
   await loadProjects();
   const p = await api(`/projects/${id}`);
   $("#loop-prompt").value = p.idea || "";
-  $("#loop-folder").value = p.workdir || "";
-  $("#project-agent").value = p.agent || "codex";
-  const maxEl = $("#project-max-turns");
-  if (maxEl) maxEl.value = p.max_turn_budget ?? "";
+  setMaxTurnsUI(Boolean(p.max_turn_budget), p.max_turn_budget ?? "");
   resetTimeline();
+
+  let page = "compose";
   if (p.runs?.[0]) {
     const run = p.runs[0];
     try {
       const full = await api(`/runs/${run.id}`);
       applyRun(full);
       if (full.manual_messages) loadManualMessages(full.manual_messages);
-      if (full.status === "running") connectStream(full.id, id);
+      if (full.status === "running") {
+        page = "mission";
+        connectStream(full.id, id);
+      } else if (full.status === "completed") {
+        if (full.result?.ship_receipt) renderShipReceipt(full.result.ship_receipt);
+        else page = "ship";
+      } else {
+        page = "compose";
+      }
     } catch {
       applyRun(run);
-      if (run.status === "running") connectStream(run.id, id);
+      if (run.status === "running") {
+        page = "mission";
+        connectStream(run.id, id);
+      } else if (run.status === "completed" && run.result?.ship_receipt) {
+        renderShipReceipt(run.result.ship_receipt);
+        return;
+      }
     }
   } else {
     loopBtn().disabled = false;
     loopBtn().classList.remove("running");
   }
+
+  if (page !== "ship") showPage(page);
   await loadFiles(id);
 }
 
@@ -1067,32 +1096,28 @@ async function deleteProject(id, e) {
   if (activeProjectId === id) {
     activeProjectId = null;
     disconnectStream(id);
-    $("#loop-prompt").value = "";
-    $("#loop-folder").value = "";
-    resetTimeline();
+    newProject();
+    return;
   }
   await loadProjects();
 }
 
 async function startLoop() {
   const prompt = $("#loop-prompt").value.trim();
-  const folder = $("#loop-folder").value.trim();
-  const agent = $("#project-agent").value;
-  const template_id = $("#project-template")?.value || "greenfield";
+  if (!prompt) {
+    showToast("Describe what you want to build");
+    return;
+  }
+  const agent = defaultAgent || "codex";
+  const template_id = "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
-  const maxTurnRaw = $("#project-max-turns")?.value?.trim();
-  const max_turn_budget = maxTurnRaw ? parseInt(maxTurnRaw, 10) : null;
-  const payload = { name, idea: prompt, agent, workdir: folder, template_id, max_turn_budget };
-
-  try {
-    await api("/secrets", {
-      method: "PUT",
-      body: JSON.stringify({
-        parallel_agents: $("#parallel-agents")?.checked || false,
-        secondary_agent: $("#secondary-agent")?.value || "claude",
-      }),
-    });
-  } catch (_) {}
+  const maxTurnEnabled = $("#max-turns-toggle")?.checked;
+  let max_turn_budget = null;
+  if (maxTurnEnabled) {
+    const raw = $("#project-max-turns")?.value?.trim();
+    max_turn_budget = raw ? parseInt(raw, 10) : defaultMaxTurns;
+  }
+  const payload = { name, idea: prompt, agent, template_id, max_turn_budget };
 
   let pid = activeProjectId;
   const projects = await api("/projects");
@@ -1129,7 +1154,6 @@ async function startLoop() {
       body: JSON.stringify({ seed: prompt, max_turn_budget }),
     });
     showMissionPanes();
-    unlockPage("mission");
     showPage("mission");
     connectStream(run_id, pid);
   } catch (e) {
@@ -1156,20 +1180,12 @@ async function loadSecrets() {
   if (mem0Toggle && s.mem0_enabled !== undefined) mem0Toggle.checked = !!s.mem0_enabled;
   const parallelToggle = form.elements.namedItem("parallel_agents");
   if (parallelToggle && s.parallel_agents !== undefined) parallelToggle.checked = !!s.parallel_agents;
-  const parallelUi = $("#parallel-agents");
-  if (parallelUi && s.parallel_agents !== undefined) parallelUi.checked = !!s.parallel_agents;
-  if ($("#secondary-agent") && s.secondary_agent) $("#secondary-agent").value = s.secondary_agent;
+  defaultAgent = s.default_agent || "codex";
+  defaultMaxTurns = s.max_turn_budget || 200;
   const maxTurnsEl = $("#project-max-turns");
-  if (maxTurnsEl && !maxTurnsEl.value && s.max_turn_budget) {
-    maxTurnsEl.placeholder = String(s.max_turn_budget);
-  }
+  if (maxTurnsEl) maxTurnsEl.placeholder = String(defaultMaxTurns);
   const failoverToggle = form.elements.namedItem("agent_failover_enabled");
   if (failoverToggle && s.agent_failover_enabled !== undefined) failoverToggle.checked = !!s.agent_failover_enabled;
-  refreshAgentUsage();
-  try {
-    const h = await api("/health");
-    renderKeysPillars(h.pillars || {});
-  } catch (_) {}
 }
 
 const REQUIRED_SECRETS = ["tavily_api_key", "nebius_api_key", "composio_api_key"];
@@ -1233,6 +1249,7 @@ async function saveSecrets(e) {
   if (failoverToggle) body.agent_failover_enabled = failoverToggle.checked;
   await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
   $("#secrets-status").textContent = "Saved ✓";
+  await loadSecrets();
   loadHealth();
   setTimeout(() => ($("#secrets-status").textContent = ""), 3000);
 }
@@ -1241,26 +1258,24 @@ $$(".sf-nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => showView(btn.dataset.view));
 });
 
-$$(".lp-nav-btn[data-page]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    if (btn.disabled) return;
-    showPage(btn.dataset.page);
-  });
-});
-
 $("#loop-btn")?.addEventListener("click", startLoop);
-$("#suggest-refresh")?.addEventListener("click", () => loadSuggestions());
-$("#loop-prompt")?.addEventListener(
-  "blur",
-  () => {
-    if (!$("#loop-prompt")?.value?.trim() && !$("#suggest-list")?.children?.length) loadSuggestions();
-  },
-  { passive: true }
-);
-$("#ship-copy-receipt")?.addEventListener("click", copyShipReceipt);
-$("#loop-folder-clear")?.addEventListener("click", () => {
-  $("#loop-folder").value = "";
+$("#loop-prompt")?.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    startLoop();
+  }
 });
+$("#new-project-btn")?.addEventListener("click", newProject);
+$("#logo-home")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  newProject();
+});
+$("#max-turns-toggle")?.addEventListener("change", (e) => {
+  setMaxTurnsUI(e.target.checked);
+});
+$("#ship-copy-receipt")?.addEventListener("click", copyShipReceipt);
+$("#ship-new-project")?.addEventListener("click", newProject);
+$("#ship-view-log")?.addEventListener("click", () => showPage("mission"));
 $$(".sf-mtab").forEach((btn) => {
   btn.addEventListener("click", () => switchMissionPane(btn.dataset.pane));
 });
@@ -1279,10 +1294,8 @@ async function bootDashboard() {
   loadHealth().then(() => {
     loadProjects();
     loadSecrets();
-    loadTemplates();
-    loadSuggestions();
-    startUsagePoll();
   });
+  showPage("compose");
 }
 
 async function gateOnboarding() {

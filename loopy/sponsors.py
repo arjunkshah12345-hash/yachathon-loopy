@@ -18,11 +18,18 @@ def build_sponsor_integrations(
     *,
     template_id: str = "greenfield",
     memory: Dict[str, Any] | None = None,
+    agents: List[str] | None = None,
     demo: bool = False,
 ) -> List[Dict[str, str]]:
     mem = memory or {}
+    selected_agents = set(agents or [])
     mem0_on = bool(secrets.mem0_enabled and (demo or secrets.mem0_api_key.strip()))
     rows: List[Dict[str, str]] = [
+        {
+            "sponsor": "OpenClaw",
+            "integration": "Local agent runtime for build turns",
+            "status": "live" if "openclaw" in selected_agents else "available",
+        },
         {"sponsor": "Tavily", "integration": "Ideation + market search", "status": "live"},
         {"sponsor": "Firecrawl", "integration": "Deep scrape via Composio", "status": "live"},
         {"sponsor": "Mem0", "integration": "Persistent recall each turn", "status": "live" if mem0_on else "configured"},
@@ -38,7 +45,7 @@ def build_sponsor_integrations(
     if sdk:
         rows.append({"sponsor": sdk[0], "integration": sdk[1], "status": "sdk_template"})
     if mem.get("mem0_recalled"):
-        rows[2]["integration"] = f"Recalled {mem['mem0_recalled']} memories"
+        rows[3]["integration"] = f"Recalled {mem['mem0_recalled']} memories"
     if mem.get("kv_savings_pct"):
-        rows[3]["integration"] = f"{int(mem['kv_savings_pct'])}% KV saved last turn"
+        rows[4]["integration"] = f"{int(mem['kv_savings_pct'])}% KV saved last turn"
     return rows

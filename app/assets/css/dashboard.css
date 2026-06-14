@@ -697,6 +697,7 @@
 }
 .sf-status-draft { background: var(--sf-bg); color: var(--sf-muted); }
 .sf-status-researching { background: #e8f1fb; color: #3d6a9e; }
+.sf-status-running { background: #e8f0fa; color: #2d5a6b; }
 .sf-status-built { background: #e8f5dc; color: #4a6b2e; }
 .sf-status-error { background: #fce8e8; color: #9b3b3b; }
 .sf-project-agent { font-family: var(--sf-mono); font-size: 0.6rem; color: #aaa; margin-left: auto; }

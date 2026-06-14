@@ -737,6 +737,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
                 secrets,
                 template_id=template_id,
                 memory=last_memory,
+                agents=agent_list,
                 demo=demo,
             ),
         )

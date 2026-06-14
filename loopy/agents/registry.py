@@ -43,6 +43,26 @@ def _opencode(prompt: str) -> List[str]:
     return ["opencode", "run", _trunc(prompt)]
 
 
+def _openclaw(prompt: str) -> List[str]:
+    message = (
+        "Act as the coding runtime for Loopy. Work directly in the current process "
+        "directory, use host tools to inspect and edit the repository, run verification, "
+        "and complete the task without only describing changes.\n\n"
+        + _trunc(prompt)
+    )
+    return [
+        "openclaw",
+        "agent",
+        "--local",
+        "--agent",
+        "main",
+        "--message",
+        message,
+        "--timeout",
+        "1800",
+    ]
+
+
 def _cursor(prompt: str) -> List[str]:
     return [
         "cursor-agent",
@@ -262,6 +282,7 @@ AGENT_REGISTRY: tuple[AgentSpec, ...] = (
     AgentSpec("neovate", "Neovate Code", ("neovate",), _neovate, auth="mixed"),
     AgentSpec("openhands", "OpenHands CLI", ("openhands",), _openhands, auth="mixed"),
     AgentSpec("openharness", "openHarness", ("openharness",), _openharness, auth="mixed"),
+    AgentSpec("openclaw", "OpenClaw Runtime", ("openclaw",), _openclaw, npx_package="openclaw", auth="local"),
     AgentSpec("opencode", "OpenCode", ("opencode",), _opencode, auth="mixed"),
     AgentSpec("pi", "Pi", ("pi",), _pi, auth="mixed"),
     AgentSpec("plandex", "Plandex", ("plandex",), _plandex, auth="api_key"),
@@ -304,6 +325,8 @@ def build_command(spec: AgentSpec, prompt: str) -> List[str]:
             return spec.build(prompt)
         if spec.npx_package and shutil.which("npx"):
             return _gemini_npx(prompt)
+    if spec.id == "openclaw" and not shutil.which("openclaw") and spec.npx_package and shutil.which("npx"):
+        return ["npx", "-y", spec.npx_package, *spec.build(prompt)[1:]]
     if spec.id == "cursor":
         if shutil.which("cursor-agent"):
             return spec.build(prompt)

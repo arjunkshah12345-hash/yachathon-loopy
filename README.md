@@ -43,7 +43,7 @@ Try without keys: `loopy run --demo`
 | **Compress** | Learned KV eviction per turn | SuperCompress |
 | **Plan & brand** | Build plan, product name, repo slug | Nebius Token Factory |
 | **Setup ops** | Linear project, GitHub repo, kickoff email | Composio |
-| **Build** | Your coding agent writes the code | 40+ agent CLIs |
+| **Build** | Your coding agent writes the code | OpenClaw + 40+ agent CLIs |
 | **QA** | pytest + browser review | Built-in |
 | **Ship** | PR/push, Linear sync, completion email | Composio |
 | **Deploy** | Vercel or Railway when configured | Auto-detect |
@@ -71,7 +71,7 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 - Settings: keys, agents, concurrent runs, deploy target, usage failover
 
 ### Agents
-- **40+ coding agent CLIs** — Codex, Claude Code, Cursor, Copilot, Gemini, OpenCode, Aider, and more
+- **OpenClaw runtime + 40+ coding agent CLIs** — run build turns through OpenClaw, Codex, Claude Code, Cursor, Copilot, Gemini, OpenCode, Aider, and more
 - **Parallel agents** — primary + secondary agent on same turn
 - **Usage meters + failover** — auto-switch when agent quota hits threshold
 - **Concurrent builds** — up to N runs in parallel (`max_concurrent_runs`)
@@ -105,6 +105,7 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 ### BuilderShip / sponsor integrations
 | Sponsor | How Loopy uses it |
 |---------|-------------------|
+| **OpenClaw** | Selectable local runtime for full coding-agent turns |
 | **Tavily** | Ideation + market search |
 | **Firecrawl** | Deep scrape via Composio |
 | **Mem0** | Persistent recall each turn |

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
   <link rel="stylesheet" href="/assets/css/dashboard.css?v=16" />
   <link rel="stylesheet" href="/assets/css/dashboard-refresh.css?v=3" />
-  <link rel="stylesheet" href="/assets/css/app-shell.css?v=1" />
+  <link rel="stylesheet" href="/assets/css/app-shell.css?v=2" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body class="df-site lp-app">
@@ -18,10 +18,10 @@
 
   <header class="df-header">
     <div class="df-header-inner">
-      <button type="button" id="sidebar-toggle" class="sf-icon-btn lp-sidebar-toggle" aria-label="Project history" aria-controls="project-sidebar" aria-expanded="false">
+      <button type="button" id="sidebar-toggle" class="sf-icon-btn lp-sidebar-toggle" aria-label="Projects" aria-controls="project-sidebar" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M9 4v16"/></svg>
       </button>
-      <a href="/dashboard" class="df-logo">
+      <a href="/dashboard" class="df-logo" id="logo-home">
         <svg class="df-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
           <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
@@ -29,9 +29,6 @@
         <span class="df-logo-word">loopy</span>
       </a>
       <div class="df-header-end">
-        <div id="agent-usage-bar" class="lp-agent-usage" aria-label="Agent usage" title="Coding agent quota"></div>
-        <span id="health-badge" class="sf-badge">…</span>
-        <div id="pillar-dots" class="sf-pillar-dots" title="Integration readiness"></div>
         <button type="button" class="sf-icon-btn sf-nav-btn" data-view="settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.18.37.39.72.6 1 .29.38.64.4 1.1.4h.09v4h-.09a1.7 1.7 0 0 0-1.7.6Z"/></svg>
         </button>
@@ -39,81 +36,37 @@
     </div>
   </header>
 
-  <nav class="lp-page-nav" aria-label="Build steps">
-    <button type="button" class="lp-nav-btn active" data-page="compose">1 · Idea</button>
-    <button type="button" class="lp-nav-btn" data-page="mission" disabled>2 · Build</button>
-    <button type="button" class="lp-nav-btn" data-page="ship" disabled>3 · Shipped</button>
-  </nav>
-
   <div class="lp-header-spacer" aria-hidden="true"></div>
 
   <aside id="project-sidebar" class="sf-sidebar" aria-hidden="true">
     <div class="sf-sidebar-head">
       <div>
-        <p class="sf-sidebar-kicker">History</p>
-        <h2>Your projects</h2>
+        <p class="sf-sidebar-kicker">Projects</p>
+        <h2>Your builds</h2>
       </div>
       <button type="button" id="sidebar-close" class="sf-icon-btn" aria-label="Close">×</button>
     </div>
+    <button type="button" id="new-project-btn" class="sf-sidebar-new">+ New project</button>
     <ul id="project-list" class="sf-project-list"></ul>
   </aside>
 
-  <!-- Page 1: Compose -->
+  <!-- Idea -->
   <div id="page-compose" class="lp-page active">
-    <section class="lp-compose">
-      <p class="lp-compose-eyebrow">Local · your keys · agent company</p>
-      <h1>Spin up a company<br />of agents that ships.</h1>
-      <p class="lp-compose-lead">Nebius plans and routes. Tavily researches. Coding agents build in parallel. Composio handles ops — multiple projects, around the clock, on your machine.</p>
-        <div class="lp-compose-flow" aria-hidden="true">
-          <span>Nebius</span><span class="arr">→</span><span>Tavily</span><span class="arr">→</span>
-          <span>Agents</span><span class="arr">→</span><span>QA</span><span class="arr">→</span>
-          <span>Composio</span><span class="arr">→</span><span>Deploy</span>
-        </div>
-        <div class="lp-template-row">
-          <label class="loop-compact-field" for="project-template">
-            <span>SDK template</span>
-            <select id="project-template" class="sf-select"><option value="greenfield">Greenfield</option></select>
+    <section class="lp-idea">
+      <h1 class="lp-idea-title">What will you build?</h1>
+      <div class="lp-idea-box">
+        <textarea id="loop-prompt" class="lp-idea-input" rows="5" placeholder="Describe your product…"></textarea>
+        <div class="lp-idea-bar">
+          <label class="lp-toggle">
+            <input type="checkbox" id="max-turns-toggle" />
+            <span class="lp-toggle-ui" aria-hidden="true"></span>
+            <span class="lp-toggle-label">Max turns</span>
           </label>
-        </div>
-      <div class="lp-compose-card">
-        <label class="sf-label" for="loop-prompt">What do you want to build?</label>
-        <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="Optional — leave blank and pick an idea below…"></textarea>
-        <div id="suggest-panel" class="sf-suggest-panel">
-          <div class="sf-suggest-head">
-            <span>Ideas · Tavily + Nebius</span>
-            <button type="button" id="suggest-refresh" class="sf-text-btn">Refresh</button>
+          <div id="max-turns-wrap" class="lp-max-turns-wrap hidden">
+            <input type="number" id="project-max-turns" class="lp-max-turns-input" min="1" max="200" placeholder="200" aria-label="Maximum turns" />
           </div>
-          <div id="suggest-list" class="sf-suggest-list"></div>
-        </div>
-        <div class="loop-compact-options" style="margin-top:16px">
-          <label class="loop-compact-field" for="project-agent">
-            <span>Primary agent</span>
-            <select id="project-agent" class="sf-select"><option value="codex">Loading…</option></select>
-          </label>
-          <label class="loop-compact-field" for="secondary-agent">
-            <span>Parallel agent</span>
-            <select id="secondary-agent" class="sf-select"><option value="claude">Loading…</option></select>
-          </label>
-          <label class="loop-compact-field" for="loop-folder">
-            <span>Folder</span>
-            <input type="text" id="loop-folder" class="sf-input" placeholder="Default local folder" />
-          </label>
-          <label class="loop-compact-field" for="project-max-turns">
-            <span>Max turns</span>
-            <input type="number" id="project-max-turns" class="sf-input" min="1" max="200" placeholder="200" title="Nebius plans to finish within this turn budget" />
-          </label>
-          <button type="button" id="loop-folder-clear" class="sf-text-btn">Reset</button>
-        </div>
-        <div class="lp-parallel-row">
-          <label class="lp-parallel-check">
-            <input type="checkbox" id="parallel-agents" />
-            <span>Multi-agent parallel turns</span>
-          </label>
-          <span class="sf-dim" style="font-size:13px">Primary → backend · Parallel → frontend</span>
-        </div>
-        <div class="lp-compose-actions">
-          <button type="button" id="loop-btn" class="btn btn-pear">
-            Start loop
+          <button type="button" id="loop-btn" class="btn btn-pear lp-send-btn">
+            Send
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 14-7-4 14-3-6-7-1Z"/></svg>
           </button>
         </div>
@@ -121,23 +74,18 @@
     </section>
   </div>
 
-  <!-- Page 2: Mission -->
+  <!-- Build -->
   <div id="page-mission" class="lp-page">
     <div class="lp-mission-wrap">
       <section id="run-workspace" class="sf-run-workspace">
         <div class="sf-run-heading">
           <div>
-            <p class="sf-run-eyebrow">Mission control</p>
-            <h2 style="font-family:var(--serif);font-weight:400;font-size:1.75rem">Build progress</h2>
+            <p class="sf-run-eyebrow">Building</p>
+            <h2 style="font-family:var(--serif);font-weight:400;font-size:1.75rem">Agent company at work</h2>
           </div>
           <span id="live-status" class="sf-live-status">Idle</span>
         </div>
         <div id="run-progress" class="sf-run-progress hidden" role="progressbar"><div id="run-progress-fill" class="sf-run-progress-fill"></div></div>
-        <div id="mission-strip" class="sf-mission-strip hidden">
-          <span id="mission-research" class="sf-mission-chip">Research once</span>
-          <span id="mission-skills" class="sf-mission-chip">Skills</span>
-          <span id="mission-route" class="sf-mission-chip sf-mission-route">Routing…</span>
-        </div>
         <section class="sf-live" id="live-section">
           <div class="sf-live-grid">
             <div class="sf-live-primary">
@@ -173,24 +121,19 @@
                 <p class="sf-manual-hint">Steer the build while it runs. Messages apply on the next agent turn.</p>
                 <ul id="manual-message-list" class="sf-manual-list"></ul>
                 <form id="manual-message-form" class="sf-manual-form">
-                  <textarea id="manual-message-input" class="sf-textarea" rows="2" placeholder="e.g. Use SQLite not Postgres, add a dark mode toggle…"></textarea>
+                  <textarea id="manual-message-input" class="sf-textarea" rows="2" placeholder="e.g. Use SQLite not Postgres…"></textarea>
                   <button type="submit" class="btn btn-pear sf-manual-send">Send to agent</button>
                 </form>
               </div>
             </div>
           </div>
         </section>
-        <div class="sf-stats-row hidden" id="stats-row">
-          <div class="sf-stat"><span id="stat-in" class="sf-stat-n">—</span><span class="sf-stat-l">tokens in</span></div>
-          <div class="sf-stat"><span id="stat-kept" class="sf-stat-n">—</span><span class="sf-stat-l">kept</span></div>
-          <div class="sf-stat sf-stat-accent"><span id="stat-saved" class="sf-stat-n">—</span><span class="sf-stat-l">KV saved</span></div>
-        </div>
         <section class="sf-files hidden" id="files-section"><div class="sf-panel-title">Workdir</div><ul id="file-list" class="sf-file-list"></ul></section>
       </section>
     </div>
   </div>
 
-  <!-- Page 3: Ship Receipt -->
+  <!-- Receipt -->
   <div id="page-ship" class="lp-page">
     <section class="lp-ship">
       <div class="lp-ship-hero">
@@ -203,21 +146,20 @@
       <div class="lp-ship-stats" id="ship-stats"></div>
       <div class="lp-ship-actions">
         <a id="ship-live-btn" href="#" target="_blank" rel="noopener" class="btn btn-pear hidden">Open live URL</a>
-        <button type="button" id="ship-copy-receipt" class="btn btn-ghost">Copy receipt for judges</button>
-        <button type="button" class="btn btn-ghost lp-nav-btn" data-page="compose">New loop</button>
-        <button type="button" class="btn btn-ghost lp-nav-btn" data-page="mission">View build log</button>
+        <button type="button" id="ship-copy-receipt" class="btn btn-ghost">Copy receipt</button>
+        <button type="button" id="ship-new-project" class="btn btn-ghost">New project</button>
+        <button type="button" id="ship-view-log" class="btn btn-ghost">View build log</button>
       </div>
     </section>
   </div>
 
-  <!-- Settings overlay -->
+  <!-- Settings -->
   <div id="view-settings" class="sf-view hidden">
     <main class="sf-page-wrap sf-page-narrow">
       <header class="sf-page-header">
         <p class="sf-page-eyebrow">Settings</p>
         <h1 style="font-family:var(--serif);font-weight:400">Connections</h1>
-        <p class="sf-page-lead">API keys and agent settings. Stored locally in <code>~/.loopy/config.json</code>.</p>
-        <div id="keys-pillar-bar" class="sf-keys-pillar-bar"></div>
+        <p class="sf-page-lead">API keys and agent defaults. Stored locally in <code>~/.loopy/config.json</code>.</p>
       </header>
       <form id="secrets-form" class="sf-keys-form">
         <section class="sf-keys-card">
@@ -248,8 +190,13 @@
           </div>
         </section>
         <section class="sf-keys-card">
-          <h2>Deploy &amp; agents</h2>
+          <h2>Agents &amp; limits</h2>
           <div class="sf-keys-grid">
+            <label class="sf-key-field"><span>Default agent</span><select name="default_agent" id="settings-default-agent"><option value="codex">Loading…</option></select></label>
+            <label class="sf-key-field sf-key-field-check"><span>Parallel agents</span><input name="parallel_agents" type="checkbox" /></label>
+            <label class="sf-key-field"><span>Parallel agent</span><input name="secondary_agent" type="text" placeholder="claude" /></label>
+            <label class="sf-key-field"><span>Default max turns</span><input name="max_turn_budget" type="number" min="1" max="200" value="200" /></label>
+            <label class="sf-key-field"><span>Max concurrent builds</span><input name="max_concurrent_runs" type="number" min="1" max="10" value="3" /></label>
             <label class="sf-key-field"><span>Deploy target</span>
               <select name="deploy_target">
                 <option value="auto">Auto (Vercel → Railway)</option>
@@ -259,16 +206,18 @@
               </select>
             </label>
             <label class="sf-key-field"><span>Vercel token</span><input name="vercel_token" type="password" autocomplete="off" placeholder="optional" /></label>
-            <label class="sf-key-field sf-key-field-check"><span>Parallel agents</span><input name="parallel_agents" type="checkbox" /></label>
-            <label class="sf-key-field"><span>Secondary agent</span><input name="secondary_agent" type="text" placeholder="claude" /></label>
-            <label class="sf-key-field"><span>Default agent</span><select name="default_agent" id="settings-default-agent"><option value="codex">Loading…</option></select></label>
-            <label class="sf-key-field"><span>Max turns</span><input name="max_turn_budget" type="number" min="1" max="200" value="200" /></label>
-            <label class="sf-key-field"><span>Max concurrent builds</span><input name="max_concurrent_runs" type="number" min="1" max="10" value="3" /></label>
             <label class="sf-key-field sf-key-field-check"><span>Agent failover</span><input name="agent_failover_enabled" type="checkbox" checked /></label>
             <label class="sf-key-field"><span>Failover at % usage</span><input name="agent_usage_failover_pct" type="number" min="50" max="100" step="1" value="90" /></label>
             <label class="sf-key-field"><span>Fallback agent</span><input name="agent_fallback" type="text" placeholder="codex" /></label>
           </div>
+        </section>
+        <section class="sf-keys-card">
+          <h2>Context usage</h2>
+          <p class="sf-keys-desc">Agent quota and compression stats from the latest build turn.</p>
           <div id="settings-agent-usage" class="lp-settings-usage"></div>
+          <div id="settings-context-stats" class="lp-settings-context">
+            <p class="sf-dim">Run a build to see token compression stats here.</p>
+          </div>
         </section>
         <div class="sf-keys-actions">
           <button type="submit" class="btn btn-pear">Save settings</button>
@@ -278,7 +227,7 @@
     </main>
   </div>
 
-  <script src="/assets/js/dashboard.js?v=20"></script>
-  <script src="/assets/js/dashboard-shell.js?v=3"></script>
+  <script src="/assets/js/dashboard.js?v=21"></script>
+  <script src="/assets/js/dashboard-shell.js?v=4"></script>
 </body>
 </html>

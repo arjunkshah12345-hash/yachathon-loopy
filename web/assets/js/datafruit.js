@@ -87,7 +87,6 @@
   }
 
   function initStackCycle() {
-    window.MockAnimations?.initReqScroll();
     window.MockAnimations?.initAgentCycle();
     window.MockAnimations?.initOpsPulse();
   }

@@ -13,7 +13,7 @@
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=5" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=6" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
@@ -106,127 +106,92 @@
 
       <section class="features" id="features">
         <div class="container">
-          <span class="section-eyebrow reveal">Your agent company</span>
-          <h2 class="features-head reveal">Not a copilot. A team that never clocks out.</h2>
-          <p class="section-lead reveal">Nebius is the planner. Research, memory, build, QA, and ops agents work in shifts — across projects, within your turn budget.</p>
+          <span class="section-eyebrow reveal">Everything in one loop</span>
+          <h2 class="features-head reveal">Shipping fails in the gaps. Loopy closes them.</h2>
+          <p class="section-lead features-lead reveal">Research, memory, compression, build, QA, and ops — wired deep, not bolted on.</p>
           <div class="features-grid">
             <article class="feature-card reveal">
               <div class="feature-visual feature-visual--blue">
-                <div class="feature-ui feature-ui--req">
-                  <div class="feature-ui-bar">
-                    <span>Build spec</span>
-                    <span class="req-count">12 reqs</span>
-                  </div>
-                  <div class="req-scroll-wrap">
-                    <div class="req-scroll-track" id="req-scroll">
-                      <div class="req-row"><span class="req-id">REQ-001</span><span class="req-tag ok">Ready</span><span class="req-text">Tavily market search + idea synthesis</span></div>
-                      <div class="req-row"><span class="req-id">REQ-002</span><span class="req-tag ok">Ready</span><span class="req-text">Firecrawl scrape top competitor docs</span></div>
-                      <div class="req-row"><span class="req-id">REQ-003</span><span class="req-tag warn">Compress</span><span class="req-text">SuperCompress research before agent</span></div>
-                      <div class="req-row"><span class="req-id">REQ-004</span><span class="req-tag">Pending</span><span class="req-text">Mem0 recall user preferences</span></div>
-                      <div class="req-row"><span class="req-id">REQ-005</span><span class="req-tag">Pending</span><span class="req-text">Codex scaffold CLI + pytest suite</span></div>
-                      <div class="req-row"><span class="req-id">REQ-006</span><span class="req-tag">Pending</span><span class="req-text">Browser QA on localhost preview</span></div>
-                      <div class="req-row"><span class="req-id">REQ-007</span><span class="req-tag">Pending</span><span class="req-text">GitHub push + Linear ticket sync</span></div>
-                      <div class="req-row"><span class="req-id">REQ-008</span><span class="req-tag">Pending</span><span class="req-text">Gmail ship summary to founder</span></div>
-                      <div class="req-row"><span class="req-id">REQ-009</span><span class="req-tag">Pending</span><span class="req-text">Vercel deploy when QA clean</span></div>
-                      <div class="req-row"><span class="req-id">REQ-010</span><span class="req-tag">Pending</span><span class="req-text">Nebius route next turn vs ship</span></div>
+                <div class="feature-mock feature-mock--compress">
+                  <div class="fm-stack">
+                    <div class="fm-panel fm-panel--in">
+                      <div class="fm-panel-head">
+                        <img src="assets/images/logos/tavily.svg" alt="" width="14" height="14">
+                        <img src="assets/images/logos/firecrawl.svg" alt="" width="14" height="14">
+                        <span>Research dump</span>
+                      </div>
+                      <div class="fm-meter"><span class="fm-meter-fill fm-meter-fill--full"></span></div>
+                      <span class="fm-caption">48k tokens</span>
                     </div>
-                  </div>
-                </div>
-              </div>
-              <div class="feature-copy">
-                <h3>Nebius plans within your turn budget.</h3>
-                <p>Set max turns per project. Nebius sizes the build plan from day one and routes each turn to ship before the budget runs out.</p>
-              </div>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-visual feature-visual--blue">
-                <div class="feature-ui feature-ui--req">
-                  <div class="feature-ui-bar">
-                    <span>Portfolio</span>
-                    <span class="req-count">3 projects</span>
-                  </div>
-                  <div class="req-scroll-wrap">
-                    <div class="req-scroll-track">
-                      <div class="req-row"><span class="req-id">PRJ-A</span><span class="req-tag ok">Turn 4/12</span><span class="req-text">CLI sync tool · Codex building</span></div>
-                      <div class="req-row"><span class="req-id">PRJ-B</span><span class="req-tag warn">Turn 8/15</span><span class="req-text">Dashboard MVP · Claude + Cursor parallel</span></div>
-                      <div class="req-row"><span class="req-id">PRJ-C</span><span class="req-tag ok">Queued</span><span class="req-text">API wrapper · waiting for slot</span></div>
-                      <div class="req-row"><span class="req-id">Nebius</span><span class="req-tag ok">Routing</span><span class="req-text">PRJ-B: 7 turns left — cut scope, ship core</span></div>
-                      <div class="req-row"><span class="req-id">Composio</span><span class="req-tag ok">Ops</span><span class="req-text">PRJ-A: GitHub PR · Linear LOO-12</span></div>
+                    <div class="fm-connector">
+                      <span class="fm-connector-line"></span>
+                      <span class="fm-connector-label">SuperCompress</span>
                     </div>
-                  </div>
-                </div>
-              </div>
-              <div class="feature-copy">
-                <h3>Multiple projects, concurrent builds.</h3>
-                <p>Start several products at once. Loopy queues and runs up to your max concurrent builds — each with its own agent roster and turn limit.</p>
-              </div>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-visual feature-visual--blue">
-                <div class="feature-ui feature-ui--req">
-                  <div class="feature-ui-bar">
-                    <span>Build spec</span>
-                    <span class="req-count">12 reqs</span>
-                  </div>
-                  <div class="req-scroll-wrap">
-                    <div class="req-scroll-track">
-                      <div class="req-row"><span class="req-id">REQ-001</span><span class="req-tag ok">Ready</span><span class="req-text">Tavily market search + idea synthesis</span></div>
-                      <div class="req-row"><span class="req-id">REQ-002</span><span class="req-tag ok">Ready</span><span class="req-text">Firecrawl scrape top competitor docs</span></div>
-                      <div class="req-row"><span class="req-id">REQ-003</span><span class="req-tag warn">Compress</span><span class="req-text">SuperCompress research before agent</span></div>
-                      <div class="req-row"><span class="req-id">REQ-004</span><span class="req-tag">Pending</span><span class="req-text">Mem0 recall user preferences</span></div>
-                      <div class="req-row"><span class="req-id">REQ-005</span><span class="req-tag">Pending</span><span class="req-text">Codex scaffold CLI + pytest suite</span></div>
-                      <div class="req-row"><span class="req-id">REQ-006</span><span class="req-tag">Pending</span><span class="req-text">Browser QA on localhost preview</span></div>
-                      <div class="req-row"><span class="req-id">REQ-007</span><span class="req-tag">Pending</span><span class="req-text">GitHub push + Linear ticket sync</span></div>
-                      <div class="req-row"><span class="req-id">REQ-008</span><span class="req-tag">Pending</span><span class="req-text">Gmail ship summary to founder</span></div>
+                    <div class="fm-panel fm-panel--out">
+                      <div class="fm-panel-head">
+                        <img src="assets/images/logos/openai.svg" alt="" width="14" height="14">
+                        <span>Agent sees</span>
+                      </div>
+                      <div class="fm-meter"><span class="fm-meter-fill fm-meter-fill--saved"></span></div>
+                      <span class="fm-caption">12k tokens · 74% saved</span>
                     </div>
                   </div>
                 </div>
               </div>
               <div class="feature-copy">
                 <h3>Research without context blow-up.</h3>
-                <p>Long Tavily and Firecrawl dumps get compressed before your coding agents ever see them.</p>
+                <p>Long Tavily and Firecrawl dumps get compressed before your coding agent ever sees them.</p>
               </div>
             </article>
 
             <article class="feature-card reveal">
               <div class="feature-visual feature-visual--pink">
-                <div class="feature-ui">
-                  <div class="feature-ui-bar">Coding agents</div>
-                  <div class="feature-ui-body">
-                    <ul class="agent-list" id="agent-cycle">
-                      <li class="active"><strong>Codex</strong><span class="ok">building</span></li>
-                      <li><strong>Claude Code</strong><span class="ok">CLI</span></li>
-                      <li><strong>OpenCode</strong><span class="ok">CLI</span></li>
-                      <li><strong>Cursor</strong><span class="ok">Agent</span></li>
-                    </ul>
-                  </div>
+                <div class="feature-mock feature-mock--agents">
+                  <ul class="fm-agents" id="agent-cycle">
+                    <li class="active">
+                      <img src="assets/images/logos/openai.svg" alt="" width="18" height="18">
+                      <span>Codex</span>
+                    </li>
+                    <li>
+                      <img src="assets/images/logos/anthropic.svg" alt="" width="18" height="18">
+                      <span>Claude Code</span>
+                    </li>
+                    <li>
+                      <img src="assets/images/logos/cursor.svg" alt="" width="18" height="18">
+                      <span>Cursor</span>
+                    </li>
+                  </ul>
+                  <p class="fm-footnote">Same loop · local CLI auth</p>
                 </div>
               </div>
               <div class="feature-copy">
-                <h3>Spawn parallel coding agents.</h3>
-                <p>Primary agent on backend, parallel agent on frontend — same turn, two workstreams. Codex, Claude Code, OpenCode, or Cursor.</p>
+                <h3>Pick your coding agent.</h3>
+                <p>Same loop — whichever local CLI you already use. Codex and Claude Code authenticate locally.</p>
               </div>
             </article>
 
             <article class="feature-card reveal">
               <div class="feature-visual feature-visual--warm">
-                <div class="feature-ui">
-                  <div class="feature-ui-bar">Post-build ops</div>
-                  <div class="feature-ui-body">
-                    <ul class="ops-list" id="ops-cycle">
-                      <li class="active"><span class="ops-dot"></span>GitHub repo updated</li>
-                      <li><span class="ops-dot"></span>Linear ticket created</li>
-                      <li><span class="ops-dot"></span>Firecrawl deep scrape</li>
-                      <li><span class="ops-dot"></span>Gmail summary sent</li>
-                    </ul>
-                  </div>
+                <div class="feature-mock feature-mock--ops">
+                  <ul class="fm-ops" id="ops-cycle">
+                    <li class="active">
+                      <img src="assets/images/logos/github.svg" alt="" width="16" height="16">
+                      <span>GitHub repo updated</span>
+                    </li>
+                    <li>
+                      <img src="assets/images/logos/linear.svg" alt="" width="16" height="16">
+                      <span>Linear ticket synced</span>
+                    </li>
+                    <li>
+                      <img src="assets/images/logos/gmail.svg" alt="" width="16" height="16">
+                      <span>Ship summary sent</span>
+                    </li>
+                  </ul>
                 </div>
               </div>
               <div class="feature-copy">
-                <h3>Ops agents when a build finishes.</h3>
-                <p>Repo updates, tickets, deep research, and email summaries — automated after every loop, like a real company.</p>
+                <h3>Ops when the build finishes.</h3>
+                <p>Repo updates, tickets, deep research, and email summaries — automated after every run.</p>
               </div>
             </article>
           </div>
