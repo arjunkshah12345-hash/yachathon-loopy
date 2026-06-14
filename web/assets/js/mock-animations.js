@@ -1,26 +1,94 @@
-/** Hero chat mock, requirements scroll, editorial scroll, logo marquee */
+/** Hero prompt demo, requirements scroll, editorial scroll, logo marquee */
 
 (function () {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const PROMPT = "Build a CLI that syncs Linear tickets to markdown — research with Tavily first.";
+
+  const PHASES = [
+    { id: "tavily", logo: "tavily", label: "Tavily", detail: "Searching market + competitor docs…" },
+    { id: "firecrawl", logo: "firecrawl", label: "Firecrawl", detail: "Scraped 6 pages into build context" },
+    { id: "mem0", logo: "mem0", label: "Mem0", detail: "Recalled 3 preferences from past runs" },
+    { id: "compress", logo: "supercompress", label: "SuperCompress", detail: "Trimmed research context by 61%" },
+    { id: "codex", logo: "openai", label: "Codex", detail: "Scaffolding CLI + pytest suite…" },
+    { id: "qa", logo: "supercompress", label: "QA", detail: "Tests passing · browser review clean" },
+    { id: "composio", logo: "composio", label: "Composio", detail: "GitHub PR opened · Linear LOO-12 · Gmail sent" },
+  ];
 
   function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms));
   }
 
+  function logoImg(name, size) {
+    return `<img src="assets/images/logos/${name}.svg" alt="" width="${size}" height="${size}" class="logo-img">`;
+  }
+
+  async function typePrompt(el) {
+    if (!el) return;
+    el.textContent = "";
+    for (let i = 0; i < PROMPT.length; i++) {
+      el.textContent = PROMPT.slice(0, i + 1);
+      await sleep(28 + Math.random() * 22);
+    }
+  }
+
   async function runHeroMock() {
     const root = document.getElementById("hero-mock");
-    if (!root || reduced) {
-      root?.querySelectorAll(".mock-step").forEach((el) => el.classList.add("is-visible"));
-      return;
+    const typed = document.getElementById("mock-typed");
+    const btn = document.getElementById("mock-loop-btn");
+    const workspace = document.getElementById("mock-workspace");
+    const timeline = document.getElementById("mock-timeline");
+    const status = document.getElementById("mock-status");
+    if (!root || !typed || !btn || !workspace || !timeline) return;
+
+    async function cycle() {
+      root.classList.remove("is-running", "is-done");
+      workspace.hidden = true;
+      btn.disabled = false;
+      btn.classList.remove("is-clicked");
+      typed.textContent = reduced ? PROMPT : "";
+      timeline.querySelectorAll(".mock-phase-row").forEach((row) => {
+        row.classList.remove("is-active", "is-done");
+      });
+      if (status) status.textContent = "Waiting for your idea…";
+
+      if (reduced) {
+        typed.textContent = PROMPT;
+        btn.classList.add("is-clicked");
+        workspace.hidden = false;
+        timeline.querySelectorAll(".mock-phase-row").forEach((row) => row.classList.add("is-done"));
+        if (status) status.textContent = "Shipped · PR ready · Linear updated";
+        root.classList.add("is-done");
+        return;
+      }
+
+      await sleep(700);
+      await typePrompt(typed);
+      await sleep(400);
+      btn.classList.add("is-clicked");
+      await sleep(350);
+      btn.disabled = true;
+      root.classList.add("is-running");
+      workspace.hidden = false;
+      if (status) status.textContent = "Loop running…";
+
+      const rows = [...timeline.querySelectorAll(".mock-phase-row")];
+      for (const row of rows) {
+        row.classList.add("is-active");
+        const phase = PHASES.find((p) => p.id === row.dataset.phase);
+        if (status && phase) status.textContent = phase.detail;
+        await sleep(Number(row.dataset.delay || 900));
+        row.classList.remove("is-active");
+        row.classList.add("is-done");
+      }
+
+      root.classList.remove("is-running");
+      root.classList.add("is-done");
+      if (status) status.textContent = "Shipped · PR ready · Linear updated · Gmail sent";
+      await sleep(3200);
+      cycle();
     }
-    const steps = [...root.querySelectorAll(".mock-step")];
-    steps.forEach((s) => s.classList.remove("is-visible"));
-    await sleep(900);
-    for (const step of steps) {
-      step.classList.add("is-visible");
-      await sleep(step.dataset.delay ? Number(step.dataset.delay) : 650);
-    }
-    root.classList.add("is-looping");
+
+    cycle();
   }
 
   function initReqScroll() {
@@ -101,27 +169,12 @@
     }, 1400);
   }
 
-  function initParallax() {
-    const frame = document.getElementById("hero-mock");
-    if (!frame || reduced) return;
-    window.addEventListener(
-      "scroll",
-      () => {
-        const y = window.scrollY;
-        if (y < window.innerHeight) {
-          frame.style.transform = `translate3d(0, ${y * 0.035}px, 0)`;
-        }
-      },
-      { passive: true }
-    );
-  }
-
   window.MockAnimations = {
     runHeroMock,
     initReqScroll,
     initEditorialScroll,
     initAgentCycle,
     initOpsPulse,
-    initParallax,
+    logoImg,
   };
 })();

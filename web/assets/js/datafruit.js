@@ -50,7 +50,6 @@
       document.querySelector("." + cls)?.classList.add("is-in");
     });
     window.MockAnimations?.runHeroMock();
-    window.MockAnimations?.initParallax();
   }
 
   function initFaq() {

@@ -13,12 +13,11 @@
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=3" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=4" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
   <div class="bg-top" aria-hidden="true"></div>
-  <div class="bg-bottom" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="header-blur" aria-hidden="true"></div>
@@ -76,37 +75,27 @@
                 <span class="frame-title">Loopy · loop</span>
                 <span class="frame-badge">local · your keys</span>
               </div>
-              <div class="mock-chat" aria-label="Loopy product mock — agent loop in action">
-                <div class="mock-msg mock-msg--user mock-step" data-delay="500">
-                  <p>Build a CLI that syncs <span class="mock-chip">Linear</span> tickets to markdown — run <span class="mock-chip">Tavily</span> research first.</p>
+              <div class="mock-dashboard" aria-label="Loopy product mock — enter prompt and run loop">
+                <div class="mock-compose">
+                  <label class="mock-compose-label" for="mock-typed">Your idea</label>
+                  <div class="mock-input-row">
+                    <div class="mock-input" id="mock-input">
+                      <span id="mock-typed"></span><span class="mock-caret" aria-hidden="true"></span>
+                    </div>
+                    <button type="button" class="mock-loop-btn" id="mock-loop-btn">Loop</button>
+                  </div>
+                  <p class="mock-status" id="mock-status">Waiting for your idea…</p>
                 </div>
-                <div class="mock-sources mock-step" data-delay="400">
-                  <div class="source-orbs" aria-hidden="true">
-                    <span class="orb" title="Tavily">T</span>
-                    <span class="orb" title="Firecrawl">F</span>
-                    <span class="orb" title="GitHub">G</span>
-                    <span class="orb" title="Linear">L</span>
-                    <span class="orb" title="Gmail">M</span>
-                    <span class="orb" title="Mem0">0</span>
-                  </div>
-                  <span class="mock-sources-label">Reviewed 8 sources</span>
-                </div>
-                <p class="mock-msg mock-msg--agent mock-step" data-delay="700">
-                  Mem0 recalled 3 preferences. SuperCompress trimmed research by <strong>61%</strong>. Routing turn 2 to Codex with compressed build spec.
-                </p>
-                <div class="mock-card mock-step" data-delay="550">
-                  <div class="mock-card-label">Loop status</div>
-                  <div class="mock-pipeline">
-                    <span class="mock-phase done">Tavily</span>
-                    <span class="mock-phase done">Mem0</span>
-                    <span class="mock-phase done">Compress</span>
-                    <span class="mock-phase active">Codex</span>
-                    <span class="mock-phase">Composio</span>
-                  </div>
-                  <div class="mock-card-foot">
-                    <span class="mock-stat-dot"></span>
-                    GitHub PR draft ready · Linear LOO-12 updated
-                  </div>
+                <div class="mock-workspace" id="mock-workspace" hidden>
+                  <ul class="mock-timeline" id="mock-timeline">
+                    <li class="mock-phase-row" data-phase="tavily" data-delay="850"><img src="assets/images/logos/tavily.svg" alt="" width="16" height="16"><span class="mock-phase-name">Tavily</span><span class="mock-phase-detail">Researching markets…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="firecrawl" data-delay="800"><img src="assets/images/logos/firecrawl.svg" alt="" width="16" height="16"><span class="mock-phase-name">Firecrawl</span><span class="mock-phase-detail">Deep scraping specs…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="mem0" data-delay="700"><img src="assets/images/logos/mem0.svg" alt="" width="16" height="16"><span class="mock-phase-name">Mem0</span><span class="mock-phase-detail">Recalling memory…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="compress" data-delay="750"><img src="assets/images/logos/supercompress.svg" alt="" width="16" height="16"><span class="mock-phase-name">SuperCompress</span><span class="mock-phase-detail">Compressing context…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="codex" data-delay="1100"><img src="assets/images/logos/openai.svg" alt="" width="16" height="16"><span class="mock-phase-name">Codex</span><span class="mock-phase-detail">Building repo…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="qa" data-delay="650"><img src="assets/images/logos/supercompress.svg" alt="" width="16" height="16"><span class="mock-phase-name">QA</span><span class="mock-phase-detail">Tests + browser review…</span><span class="mock-phase-spin"></span></li>
+                    <li class="mock-phase-row" data-phase="composio" data-delay="900"><img src="assets/images/logos/composio.svg" alt="" width="16" height="16"><span class="mock-phase-name">Composio</span><span class="mock-phase-detail">GitHub · Linear · Gmail…</span><span class="mock-phase-spin"></span></li>
+                  </ul>
                 </div>
               </div>
             </div>
@@ -252,47 +241,46 @@
         </div>
         <div class="logo-marquee reveal" aria-label="Integration partners">
           <div class="logo-track">
-            <span class="logo-pill logo-pill--tavily">Tavily</span>
-            <span class="logo-pill logo-pill--firecrawl">Firecrawl</span>
-            <span class="logo-pill logo-pill--mem0">Mem0</span>
-            <span class="logo-pill logo-pill--compress">SuperCompress</span>
-            <span class="logo-pill logo-pill--nebius">Nebius</span>
-            <span class="logo-pill logo-pill--composio">Composio</span>
-            <span class="logo-pill logo-pill--github">GitHub</span>
-            <span class="logo-pill logo-pill--linear">Linear</span>
-            <span class="logo-pill logo-pill--gmail">Gmail</span>
-            <span class="logo-pill logo-pill--codex">Codex</span>
-            <span class="logo-pill logo-pill--claude">Claude Code</span>
-            <span class="logo-pill logo-pill--cursor">Cursor</span>
-            <span class="logo-pill logo-pill--stripe">Stripe</span>
-            <span class="logo-pill logo-pill--qdrant">Qdrant</span>
-            <span class="logo-pill logo-pill--motherduck">MotherDuck</span>
-            <!-- duplicate for seamless loop -->
-            <span class="logo-pill logo-pill--tavily" aria-hidden="true">Tavily</span>
-            <span class="logo-pill logo-pill--firecrawl" aria-hidden="true">Firecrawl</span>
-            <span class="logo-pill logo-pill--mem0" aria-hidden="true">Mem0</span>
-            <span class="logo-pill logo-pill--compress" aria-hidden="true">SuperCompress</span>
-            <span class="logo-pill logo-pill--nebius" aria-hidden="true">Nebius</span>
-            <span class="logo-pill logo-pill--composio" aria-hidden="true">Composio</span>
-            <span class="logo-pill logo-pill--github" aria-hidden="true">GitHub</span>
-            <span class="logo-pill logo-pill--linear" aria-hidden="true">Linear</span>
-            <span class="logo-pill logo-pill--gmail" aria-hidden="true">Gmail</span>
-            <span class="logo-pill logo-pill--codex" aria-hidden="true">Codex</span>
-            <span class="logo-pill logo-pill--claude" aria-hidden="true">Claude Code</span>
-            <span class="logo-pill logo-pill--cursor" aria-hidden="true">Cursor</span>
-            <span class="logo-pill logo-pill--stripe" aria-hidden="true">Stripe</span>
-            <span class="logo-pill logo-pill--qdrant" aria-hidden="true">Qdrant</span>
-            <span class="logo-pill logo-pill--motherduck" aria-hidden="true">MotherDuck</span>
+            <span class="logo-chip"><img src="assets/images/logos/tavily.svg" alt="Tavily" width="20" height="20"><span>Tavily</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/firecrawl.svg" alt="Firecrawl" width="20" height="20"><span>Firecrawl</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/mem0.svg" alt="Mem0" width="20" height="20"><span>Mem0</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/supercompress.svg" alt="SuperCompress" width="20" height="20"><span>SuperCompress</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/nebius.svg" alt="Nebius" width="20" height="20"><span>Nebius</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/composio.svg" alt="Composio" width="20" height="20"><span>Composio</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/github.svg" alt="GitHub" width="20" height="20"><span>GitHub</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/linear.svg" alt="Linear" width="20" height="20"><span>Linear</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/gmail.svg" alt="Gmail" width="20" height="20"><span>Gmail</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/openai.svg" alt="Codex" width="20" height="20"><span>Codex</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/anthropic.svg" alt="Claude Code" width="20" height="20"><span>Claude Code</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/cursor.svg" alt="Cursor" width="20" height="20"><span>Cursor</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/stripe.svg" alt="Stripe" width="20" height="20"><span>Stripe</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/qdrant.svg" alt="Qdrant" width="20" height="20"><span>Qdrant</span></span>
+            <span class="logo-chip"><img src="assets/images/logos/motherduck.svg" alt="MotherDuck" width="20" height="20"><span>MotherDuck</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/tavily.svg" alt="" width="20" height="20"><span>Tavily</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/firecrawl.svg" alt="" width="20" height="20"><span>Firecrawl</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/mem0.svg" alt="" width="20" height="20"><span>Mem0</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/supercompress.svg" alt="" width="20" height="20"><span>SuperCompress</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/nebius.svg" alt="" width="20" height="20"><span>Nebius</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/composio.svg" alt="" width="20" height="20"><span>Composio</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/github.svg" alt="" width="20" height="20"><span>GitHub</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/linear.svg" alt="" width="20" height="20"><span>Linear</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/gmail.svg" alt="" width="20" height="20"><span>Gmail</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/openai.svg" alt="" width="20" height="20"><span>Codex</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/anthropic.svg" alt="" width="20" height="20"><span>Claude Code</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/cursor.svg" alt="" width="20" height="20"><span>Cursor</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/stripe.svg" alt="" width="20" height="20"><span>Stripe</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/qdrant.svg" alt="" width="20" height="20"><span>Qdrant</span></span>
+            <span class="logo-chip" aria-hidden="true"><img src="assets/images/logos/motherduck.svg" alt="" width="20" height="20"><span>MotherDuck</span></span>
           </div>
         </div>
         <div class="container powered-grid-wrap reveal">
           <div class="powered-grid">
-            <article class="powered-card"><span class="powered-icon logo-pill--tavily">T</span><div><strong>Tavily</strong><span>Research &amp; ideation</span></div></article>
-            <article class="powered-card"><span class="powered-icon logo-pill--mem0">M</span><div><strong>Mem0</strong><span>Persistent memory</span></div></article>
-            <article class="powered-card"><span class="powered-icon logo-pill--compress">S</span><div><strong>SuperCompress</strong><span>Context eviction</span></div></article>
-            <article class="powered-card"><span class="powered-icon logo-pill--nebius">N</span><div><strong>Nebius</strong><span>Plan · brand · route</span></div></article>
-            <article class="powered-card"><span class="powered-icon logo-pill--composio">C</span><div><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div></article>
-            <article class="powered-card"><span class="powered-icon logo-pill--firecrawl">F</span><div><strong>Firecrawl</strong><span>Deep scrape</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/tavily.svg" alt="" width="22" height="22"></span><div><strong>Tavily</strong><span>Research &amp; ideation</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/mem0.svg" alt="" width="22" height="22"></span><div><strong>Mem0</strong><span>Persistent memory</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/supercompress.svg" alt="" width="22" height="22"></span><div><strong>SuperCompress</strong><span>Context eviction</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/nebius.svg" alt="" width="22" height="22"></span><div><strong>Nebius</strong><span>Plan · brand · route</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/composio.svg" alt="" width="22" height="22"></span><div><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/firecrawl.svg" alt="" width="22" height="22"></span><div><strong>Firecrawl</strong><span>Deep scrape</span></div></article>
           </div>
         </div>
       </section>
@@ -456,8 +444,8 @@ loopy doctor</pre>
     window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
-  <script src="assets/js/mock-animations.js?v=1"></script>
-  <script src="assets/js/datafruit.js?v=2"></script>
+  <script src="assets/js/mock-animations.js?v=2"></script>
+  <script src="assets/js/datafruit.js?v=3"></script>
   <script src="assets/js/analytics.js?v=1"></script>
 </body>
 </html>
