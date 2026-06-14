@@ -88,22 +88,16 @@ def push_workdir(
     *,
     branch: str = "main",
 ) -> bool:
-    """Init git, commit, and push to GitHub."""
+    """Commit the complete worktree and make it the remote branch contents."""
     if not _ensure_git(workdir, github_url, on_line):
         return False
     if not commit_workdir(workdir, message, on_line):
         return False
-    if _run(["git", "push", "-u", "origin", branch], workdir, on_line)[0]:
+    refspec = f"HEAD:{branch}"
+    if _run(["git", "push", "-u", "origin", refspec], workdir, on_line)[0]:
         return True
     _run(["git", "fetch", "origin", branch], workdir, on_line)
-    _run(
-        ["git", "pull", "origin", branch, "--rebase", "--allow-unrelated-histories", "--autostash"],
-        workdir,
-        on_line,
-    )
-    if _run(["git", "push", "-u", "origin", branch], workdir, on_line)[0]:
-        return True
-    return _run(["git", "push", "-u", "origin", branch, "--force"], workdir, on_line)[0]
+    return _run(["git", "push", "-u", "origin", refspec, "--force-with-lease"], workdir, on_line)[0]
 
 
 def push_feature_branch(

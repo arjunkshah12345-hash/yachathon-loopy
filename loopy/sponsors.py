@@ -24,22 +24,23 @@ def build_sponsor_integrations(
     mem = memory or {}
     selected_agents = set(agents or [])
     mem0_on = bool(secrets.mem0_enabled and (demo or secrets.mem0_api_key.strip()))
+    active = "demo" if demo else "live"
     rows: List[Dict[str, str]] = [
         {
             "sponsor": "OpenClaw",
             "integration": "Local agent runtime for build turns",
-            "status": "live" if "openclaw" in selected_agents else "available",
+            "status": active if "openclaw" in selected_agents and not demo else "available",
         },
-        {"sponsor": "Tavily", "integration": "Ideation + market search", "status": "live"},
-        {"sponsor": "Firecrawl", "integration": "Deep scrape via Composio", "status": "live"},
-        {"sponsor": "Mem0", "integration": "Persistent recall each turn", "status": "live" if mem0_on else "configured"},
-        {"sponsor": "SuperCompress", "integration": "In-turn token eviction", "status": "live"},
+        {"sponsor": "Tavily", "integration": "Ideation + market search", "status": active},
+        {"sponsor": "Firecrawl", "integration": "Deep scrape via Composio", "status": active},
+        {"sponsor": "Mem0", "integration": "Persistent recall each turn", "status": active if mem0_on else "configured"},
+        {"sponsor": "SuperCompress", "integration": "In-turn token eviction", "status": active},
         {
             "sponsor": "Nebius Token Factory",
             "integration": "Plan · brand · route (Llama 3.3 70B)",
-            "status": "live" if secrets.nebius_api_key.strip() or demo else "pending",
+            "status": active if secrets.nebius_api_key.strip() or demo else "pending",
         },
-        {"sponsor": "Composio", "integration": "GitHub · Linear · Gmail · Firecrawl", "status": "live"},
+        {"sponsor": "Composio", "integration": "GitHub · Linear · Gmail · Firecrawl", "status": active},
     ]
     sdk = SDK_TEMPLATE_SPONSORS.get(template_id)
     if sdk:

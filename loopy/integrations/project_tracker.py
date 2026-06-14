@@ -414,9 +414,19 @@ class ProjectTracker:
             body=self._email_body(done_body),
             kind="complete",
         )
+        main_pushed = False
+        if workdir and self.state.github_url:
+            main_pushed = push_workdir(
+                workdir,
+                self.state.github_url,
+                f"loopy ship after {turns} turns",
+                branch="main",
+            )
+            if main_pushed:
+                self._play("Complete source tree pushed to GitHub main", kind="github", url=self.state.github_url)
         self._play("Build marked complete · final email sent", kind="complete", url=self.state.github_url)
         pr_url = ""
-        if self.secrets.ship_mode == "pr" and self.state.github_owner and self.state.github_repo:
+        if not main_pushed and self.secrets.ship_mode == "pr" and self.state.github_owner and self.state.github_repo:
             pr_url = self._open_ship_pr(idea, turns, plan, workdir=workdir, qa_bundle=qa)
 
         return {

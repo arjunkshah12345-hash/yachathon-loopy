@@ -732,6 +732,14 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
             completion=completion,
             deploy=deploy_obj,
             memory=last_memory,
+            qa={
+                "tests_ran": last_qa.tests.ran,
+                "tests_passed": last_qa.tests.passed,
+                "tests_failed": last_qa.tests.failed,
+                "browser_checked": bool(last_qa.browser.checked_urls),
+                "browser_findings": len(last_qa.browser.findings),
+                "screenshots": last_qa.browser.screenshots,
+            },
             agents=agent_list,
             sponsor_integrations=build_sponsor_integrations(
                 secrets,

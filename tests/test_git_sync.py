@@ -36,3 +36,18 @@ def test_commit_workdir_accepts_clean_tree(monkeypatch):
     monkeypatch.setattr(git_sync, "_run", lambda *args, **kwargs: next(responses))
 
     assert git_sync.commit_workdir(Path("."), "turn") is True
+
+
+def test_push_workdir_pushes_current_complete_tree_to_main(monkeypatch):
+    calls = []
+    monkeypatch.setattr(git_sync, "_ensure_git", lambda *args, **kwargs: True)
+    monkeypatch.setattr(git_sync, "commit_workdir", lambda *args, **kwargs: True)
+
+    def fake_run(cmd, cwd, on_line=None):
+        calls.append(cmd)
+        return True, ""
+
+    monkeypatch.setattr(git_sync, "_run", fake_run)
+
+    assert git_sync.push_workdir(Path("."), "https://github.com/acme/repo", "ship")
+    assert calls == [["git", "push", "-u", "origin", "HEAD:main"]]

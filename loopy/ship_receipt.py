@@ -18,6 +18,7 @@ def build_ship_receipt(
     completion: Dict[str, Any],
     deploy: Optional[DeployResult] = None,
     memory: Optional[Dict[str, Any]] = None,
+    qa: Optional[Dict[str, Any]] = None,
     agents: Optional[list[str]] = None,
     sponsor_integrations: Optional[list[Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
@@ -26,6 +27,60 @@ def build_ship_receipt(
     pr_url = completion.get("pr_url") or ""
     deploy_url = deploy.url if deploy and deploy.success else ""
     deploy_provider = deploy.provider if deploy else ""
+    qa_data = qa or {}
+    sponsors = sponsor_integrations or []
+    live_integrations = [row["sponsor"] for row in sponsors if row.get("status") == "live"]
+    qa_clean = bool(qa_data.get("tests_ran") and qa_data.get("tests_failed") == 0)
+    browser_clean = bool(qa_data.get("browser_checked") and qa_data.get("browser_findings") == 0)
+    artifact_count = sum(
+        bool(value)
+        for value in (
+            tracking.get("github_url"),
+            tracking.get("linear_project_url"),
+            gmail_ok,
+            deploy_url,
+        )
+    )
+    proof = [
+        {
+            "axis": "Working demo",
+            "status": "verified" if build_complete and qa_clean and deploy_url and artifact_count >= 3 else "partial",
+            "evidence": (
+                f"{artifact_count}/4 ship artifacts · {qa_data.get('tests_passed', 0)} tests passed · "
+                f"{'live deploy' if deploy_url else 'deploy missing'}"
+            ),
+        },
+        {
+            "axis": "Integration depth",
+            "status": "verified" if len(live_integrations) >= 4 else "partial",
+            "evidence": (
+                f"{len(live_integrations)} live integrations"
+                + (f": {', '.join(live_integrations)}" if live_integrations else "")
+            ),
+        },
+        {
+            "axis": "Usefulness",
+            "status": "demonstrated" if build_complete and artifact_count >= 3 else "partial",
+            "evidence": (
+                "Idea → researched plan → tested repo → tracked ship artifacts"
+                if build_complete
+                else "End-to-end outcome not complete"
+            ),
+        },
+        {
+            "axis": "Code quality",
+            "status": "verified" if qa_clean and browser_clean else "partial",
+            "evidence": (
+                f"{qa_data.get('tests_passed', 0)} passed / {qa_data.get('tests_failed', 0)} failed · "
+                f"{qa_data.get('browser_findings', 0)} browser findings"
+            ),
+        },
+        {
+            "axis": "Pitch + story",
+            "status": "ready" if build_complete and artifact_count >= 3 else "partial",
+            "evidence": "Receipt condenses the complete build into judge-verifiable evidence",
+        },
+    ]
 
     return {
         "idea": idea,
@@ -43,8 +98,12 @@ def build_ship_receipt(
         "deploy_provider": deploy_provider,
         "deploy_message": deploy.message[:200] if deploy else "",
         "agents": agents or [],
+        "qa": qa_data,
         "memory_savings_pct": (memory or {}).get("kv_savings_pct"),
         "mem0_recalled": (memory or {}).get("mem0_recalled"),
-        "sponsor_integrations": sponsor_integrations or [],
+        "sponsor_integrations": sponsors,
+        "proof": proof,
+        "verified_artifacts": artifact_count,
+        "live_integration_count": len(live_integrations),
         "live_url": deploy_url or pr_url or tracking.get("github_url") or "",
     }

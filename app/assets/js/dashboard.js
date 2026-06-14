@@ -224,22 +224,36 @@ function renderShipReceipt(r) {
       ? `<div class="lp-ship-stat"><span class="lp-ship-stat-n">${r.mem0_recalled}</span><span class="lp-ship-stat-l">Mem0 recalled</span></div>`
       : "",
   ].join("");
-  const sponsorGrid = $("#ship-sponsor-grid");
-  if (sponsorGrid) {
-    sponsorGrid.classList.remove("hidden");
-    const chips = (r.sponsor_integrations || []).length
-      ? r.sponsor_integrations
-      : [
-          { sponsor: "Tavily", integration: "Research", status: "live" },
-          { sponsor: "Nebius", integration: "Plan + route", status: "live" },
-          { sponsor: "Composio", integration: "GitHub · Linear · Gmail", status: "live" },
-        ];
-    sponsorGrid.innerHTML = `<p class="lp-sponsor-title">BuilderShip partner integrations</p><div class="lp-sponsor-chips">${chips
+  const proofGrid = $("#ship-proof-grid");
+  if (proofGrid && r.proof?.length) {
+    proofGrid.classList.remove("hidden");
+    proofGrid.innerHTML = `<p class="lp-sponsor-title">Judge proof ledger</p><div class="lp-proof-rows">${r.proof
       .map(
-        (s) =>
-          `<span class="lp-sponsor-chip" title="${esc(s.integration || "")}"><strong>${esc(s.sponsor)}</strong> · ${esc(s.status || "live")}</span>`
+        (item) => `<div class="lp-proof-row ${esc(item.status || "partial")}">
+          <span class="lp-proof-status">${esc(
+            item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : "Partial"
+          )}</span>
+          <strong>${esc(item.axis)}</strong>
+          <span>${esc(item.evidence || "")}</span>
+        </div>`
       )
       .join("")}</div>`;
+  } else if (proofGrid) {
+    proofGrid.classList.add("hidden");
+    proofGrid.innerHTML = "";
+  }
+  const sponsorGrid = $("#ship-sponsor-grid");
+  if (sponsorGrid && r.sponsor_integrations?.length) {
+    sponsorGrid.classList.remove("hidden");
+    sponsorGrid.innerHTML = `<p class="lp-sponsor-title">BuilderShip partner integrations</p><div class="lp-sponsor-chips">${r.sponsor_integrations
+      .map(
+        (s) =>
+          `<span class="lp-sponsor-chip status-${esc(s.status || "unknown")}" title="${esc(s.integration || "")}"><strong>${esc(s.sponsor)}</strong> · ${esc(s.status || "unknown")}</span>`
+      )
+      .join("")}</div>`;
+  } else if (sponsorGrid) {
+    sponsorGrid.classList.add("hidden");
+    sponsorGrid.innerHTML = "";
   }
   unlockPage("ship");
   showPage("ship");
@@ -266,6 +280,11 @@ function copyShipReceipt() {
     `- Turns: ${r.turns ?? "—"}`,
     `- KV saved: ${r.memory_savings_pct != null ? Math.round(r.memory_savings_pct) + "%" : "—"}`,
     `- Mem0 recalled: ${r.mem0_recalled ?? "—"}`,
+    `- Verified artifacts: ${r.verified_artifacts ?? "—"}/4`,
+    `- Live integrations: ${r.live_integration_count ?? "—"}`,
+    "",
+    "## Judge proof",
+    ...(r.proof || []).map((item) => `- ${item.axis}: ${item.status} — ${item.evidence}`),
     "",
     "## Partner integrations",
     sponsors || "—",

@@ -24,3 +24,9 @@ def test_openclaw_is_live_only_when_selected():
 def test_sdk_template_adds_stripe():
     rows = build_sponsor_integrations(UserSecrets(), template_id="stripe-saas")
     assert any(r["sponsor"] == "Stripe" for r in rows)
+
+
+def test_demo_integrations_are_not_marked_live():
+    rows = build_sponsor_integrations(UserSecrets(), demo=True, agents=["openclaw"])
+    assert not any(r["status"] == "live" for r in rows)
+    assert next(r for r in rows if r["sponsor"] == "Tavily")["status"] == "demo"

@@ -15,13 +15,15 @@ The full agent loop from idea → researched plan → built repo → Linear + Gi
 
 ## BuilderShip (hackathon)
 
-Loopy is built for the **BuilderShip** rubric: **speed of demo · soundness · partner integration**.
+Loopy is built for the official **BuilderShip** rubric: **working demo · integration depth · usefulness · code quality · pitch/story**.
 
 | Rubric | Loopy |
 |--------|-------|
-| Speed | One-click **Pitch demo** in dashboard · `loopy pitch` CLI |
-| Soundness | 71 pytest tests · CI · Nebius turn routing · SuperCompress |
-| Partners | Tavily · Firecrawl · Mem0 · SuperCompress · Nebius · Composio · OpenClaw · Stripe/Qdrant/MotherDuck SDK templates |
+| Working demo | One-click **Pitch demo** · tested repo · GitHub/Linear/Gmail receipt · live deploy |
+| Integration depth | Tavily · Firecrawl · Mem0 · SuperCompress · Nebius · Composio · OpenClaw |
+| Usefulness | A solo founder goes from product idea to a tracked, deployed MVP without supervising every turn |
+| Code quality | 73 pytest tests · CI · browser QA · bounded routing · explicit failure handling |
+| Pitch + story | 90-second flow ending on a judge-verifiable proof ledger |
 
 ---
 
@@ -149,7 +151,7 @@ All config lives in `~/.loopy/config.json` — never uploaded.
 loopy/     Python package — orchestrator, agents, memory, integrations
 app/       Local onboarding + dashboard UI
 web/       Marketing site (loopy.yachts)
-tests/     71 pytest tests
+tests/     73 pytest tests
 ```
 
 ---

@@ -30,8 +30,23 @@ def test_build_ship_receipt():
         completion={"pr_url": "https://github.com/u/r/pull/1", "final_gmail": {"success": True}},
         deploy=DeployResult(True, "https://sync.vercel.app", "vercel", "ok"),
         memory={"kv_savings_pct": 65, "mem0_recalled": 3},
+        qa={
+            "tests_ran": True,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "browser_checked": True,
+            "browser_findings": 0,
+        },
         agents=["codex", "claude"],
+        sponsor_integrations=[
+            {"sponsor": name, "integration": "real", "status": "live"}
+            for name in ("Tavily", "Nebius", "Composio", "SuperCompress")
+        ],
     )
     assert receipt["live_url"] == "https://sync.vercel.app"
     assert receipt["gmail_sent"] is True
     assert receipt["agents"] == ["codex", "claude"]
+    assert receipt["verified_artifacts"] == 4
+    assert receipt["live_integration_count"] == 4
+    assert len(receipt["proof"]) == 5
+    assert not any(item["status"] == "partial" for item in receipt["proof"])
