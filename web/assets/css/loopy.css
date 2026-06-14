@@ -1,7 +1,7 @@
 /* Loopy marketing site */
 :root {
-  --loopy-accent: #4a90a4;
-  --loopy-accent-soft: #e8f0fa;
+  --loopy-accent: #e890b8;
+  --loopy-accent-soft: #fce8f2;
 }
 .df-logo-word em { color: var(--loopy-accent); font-style: normal; }
 .hero-df-title {
@@ -74,8 +74,8 @@
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--loopy-accent-soft);
-  color: #3d6a9e;
-  border: 0.5px solid rgba(107, 155, 209, 0.3);
+  color: var(--pink-dark);
+  border: 0.5px solid var(--pink-muted);
 }
 
 .bs-section { padding-top: 48px; padding-bottom: 48px; }
@@ -165,20 +165,22 @@
 
 .hero-demo-frame {
   line-height: 0;
+  background: #0a0a0a;
 }
 
 .hero-demo-video {
   display: block;
   width: 100%;
-  max-height: min(72vh, 640px);
-  object-fit: cover;
-  object-position: top center;
+  height: auto;
+  max-height: min(72vh, 720px);
+  object-fit: contain;
+  object-position: center center;
   background: #0a0a0a;
   vertical-align: middle;
 }
 
 @media (max-width: 900px) {
   .hero-demo-video {
-    max-height: 52vh;
+    max-height: 56vh;
   }
 }

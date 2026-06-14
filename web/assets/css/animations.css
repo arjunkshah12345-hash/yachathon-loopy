@@ -57,6 +57,11 @@
   transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg);
 }
 
+/* Hero demo stays visible while the 3D entrance runs */
+.anim-illustrate--visible {
+  opacity: 1;
+}
+
 /* Stagger children inside sections */
 .anim-stagger > * {
   opacity: 0;

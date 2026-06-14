@@ -145,12 +145,12 @@
   function initIllustrate() {
     const mock = document.getElementById("hero-demo-frame");
     if (!mock) return;
-    mock.classList.add("anim-illustrate");
+    mock.classList.add("anim-illustrate", "anim-illustrate--visible");
     if (reducedMotion) {
       mock.classList.add("is-in");
       return;
     }
-    setTimeout(() => mock.classList.add("is-in"), 2000);
+    requestAnimationFrame(() => mock.classList.add("is-in"));
   }
 
   function init() {

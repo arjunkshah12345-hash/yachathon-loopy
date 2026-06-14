@@ -41,5 +41,17 @@ function initMobileNav() {
   });
 }
 
+function initHeroVideo() {
+  const video = document.querySelector(".hero-demo-video");
+  if (!video) return;
+  const tryPlay = () => {
+    const p = video.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  };
+  tryPlay();
+  video.addEventListener("loadeddata", tryPlay, { once: true });
+}
+
 initMobileNav();
 initMockStackCycle();
+initHeroVideo();
