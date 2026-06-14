@@ -7,6 +7,8 @@ let activeProjectId = null;
 let activeRunId = null;
 let eventSource = null;
 let agentPollTimer = null;
+const runStreams = new Map();
+let usagePollTimer = null;
 let pipeline = [];
 let currentTurn = 0;
 let setupCollapsed = false;
@@ -25,6 +27,7 @@ const TOOL_ICONS = {
   tavily: "🔍",
   firecrawl: "🕸",
   composio: "⚡",
+  mem0: "🧠",
   supercompress: "🗜",
   plan: "📋",
   brand: "✦",
@@ -52,15 +55,175 @@ async function api(path, opts = {}) {
   return r.json();
 }
 
-function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function renderUsageMeters(agents, root = "#agent-usage-bar") {
+  const el = $(root);
+  if (!el || !agents?.length) {
+    if (el) el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = agents
+    .slice(0, 4)
+    .map((a) => {
+      const pct = Math.min(100, Math.round(a.pct || 0));
+      const status = a.status || (pct >= 90 ? "critical" : pct >= 75 ? "warn" : "ok");
+      return `<div class="lp-usage-chip ${status}" title="${esc(a.agent)} · ${pct}% · ${a.used || 0}/${a.limit || "?"} turns">
+        <strong>${esc(a.agent)} ${pct}%</strong>
+        <div class="lp-usage-track"><div class="lp-usage-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    })
+    .join("");
+}
+
+async function refreshAgentUsage() {
+  try {
+    const data = await api("/agents/usage");
+    renderUsageMeters(data.agents);
+    renderUsageMeters(data.agents, "#settings-agent-usage");
+  } catch (_) {}
+}
+
+function startUsagePoll() {
+  if (usagePollTimer) return;
+  refreshAgentUsage();
+  usagePollTimer = setInterval(refreshAgentUsage, 30000);
+}
+
+function showPage(page) {
+  $$(".lp-page").forEach((p) => p.classList.remove("active"));
+  $(`#page-${page}`)?.classList.add("active");
+  $$(".lp-nav-btn[data-page]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.page === page);
+  });
+  $("#view-settings")?.classList.add("hidden");
+}
+
+function unlockPage(page) {
+  const btn = $(`.lp-nav-btn[data-page="${page}"]`);
+  if (btn) btn.disabled = false;
+}
+
+function showManualPanel(show) {
+  const panel = $("#manual-takeover-panel");
+  if (!panel) return;
+  panel.classList.toggle("hidden", !show);
+}
+
+function renderManualMessage(msg) {
+  const ul = $("#manual-message-list");
+  if (!ul) return;
+  const consumed = msg.status === "consumed";
+  const meta = consumed
+    ? `Applied · turn ${msg.consumed_turn || "?"}`
+    : "Queued for next turn";
+  ul.insertAdjacentHTML(
+    "beforeend",
+    `<li class="${consumed ? "consumed" : ""}" data-id="${esc(msg.id)}">
+      <span>${esc(msg.text)}</span>
+      <span class="sf-manual-meta">${esc(meta)}</span>
+    </li>`
+  );
+  ul.lastElementChild?.scrollIntoView({ block: "nearest" });
+}
+
+function loadManualMessages(messages) {
+  const ul = $("#manual-message-list");
+  if (!ul) return;
+  ul.innerHTML = "";
+  (messages || []).forEach(renderManualMessage);
+}
+
+async function sendManualMessage(e) {
+  e?.preventDefault();
+  if (!activeRunId) {
+    showToast("Start a loop first");
+    return;
+  }
+  const input = $("#manual-message-input");
+  const text = input?.value?.trim();
+  if (!text) return;
+  const btn = $(".sf-manual-send");
+  if (btn) btn.disabled = true;
+  try {
+    const msg = await api(`/runs/${activeRunId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+    renderManualMessage(msg);
+    if (input) input.value = "";
+    showToast("Message queued");
+  } catch (err) {
+    showToast(err?.message || "Could not send message");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function markManualMessagesConsumed(turn) {
+  $$("#manual-message-list li:not(.consumed)").forEach((li) => {
+    li.classList.add("consumed");
+    const meta = li.querySelector(".sf-manual-meta");
+    if (meta) meta.textContent = `Applied · turn ${turn}`;
+  });
 }
 
 function showView(name) {
   $$(".sf-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
-  $("#view-loop").classList.toggle("hidden", name !== "loop");
-  $("#view-settings").classList.toggle("hidden", name !== "settings");
-  if (name === "settings") loadSecrets();
+  if (name === "settings") {
+    $("#view-settings")?.classList.remove("hidden");
+    loadSecrets();
+    return;
+  }
+  $("#view-settings")?.classList.add("hidden");
+}
+
+function renderShipReceipt(r) {
+  if (!r) return;
+  $("#ship-product-name").textContent = r.product_name || r.idea || "Shipped";
+  $("#ship-tagline").textContent = r.tagline || r.idea || "";
+  const rows = [
+    { icon: "🌐", label: "Live URL", value: r.deploy_url, link: r.deploy_url, live: true },
+    { icon: "⎇", label: "Pull request", value: r.pr_url, link: r.pr_url },
+    { icon: "⌥", label: "GitHub", value: r.github_url, link: r.github_url },
+    { icon: "◫", label: "Linear", value: r.linear_project || "Project", link: r.linear_url },
+    { icon: "✉", label: "Gmail", value: r.gmail_sent ? "Ship notification sent" : "Not sent" },
+    { icon: "⌨", label: "Agents", value: (r.agents || []).join(" + ") || "—" },
+    { icon: "🚀", label: "Deploy", value: r.deploy_provider ? `${r.deploy_provider}${r.deploy_url ? "" : " (no URL)"}` : "—" },
+  ].filter((row) => row.value && row.value !== "—");
+  $("#ship-receipt-grid").innerHTML = rows
+    .map(
+      (row) => `<div class="lp-receipt-card ${row.live && row.link ? "lp-receipt-live" : ""}">
+      <div class="lp-receipt-icon">${row.icon}</div>
+      <div class="lp-receipt-body">
+        <div class="lp-receipt-label">${esc(row.label)}</div>
+        <div class="lp-receipt-value">${
+          row.link
+            ? `<a href="${esc(row.link)}" target="_blank" rel="noopener">${esc(row.value)}</a>`
+            : esc(String(row.value))
+        }</div>
+      </div>
+    </div>`
+    )
+    .join("");
+  const liveBtn = $("#ship-live-btn");
+  if (r.live_url) {
+    liveBtn.href = r.live_url;
+    liveBtn.classList.remove("hidden");
+  } else {
+    liveBtn.classList.add("hidden");
+  }
+  $("#ship-stats").innerHTML = [
+    r.turns != null
+      ? `<div class="lp-ship-stat"><span class="lp-ship-stat-n">${r.turns}</span><span class="lp-ship-stat-l">turns</span></div>`
+      : "",
+    r.memory_savings_pct != null
+      ? `<div class="lp-ship-stat"><span class="lp-ship-stat-n">${Math.round(r.memory_savings_pct)}%</span><span class="lp-ship-stat-l">KV saved</span></div>`
+      : "",
+    r.mem0_recalled != null
+      ? `<div class="lp-ship-stat"><span class="lp-ship-stat-n">${r.mem0_recalled}</span><span class="lp-ship-stat-l">Mem0 recalled</span></div>`
+      : "",
+  ].join("");
+  unlockPage("ship");
+  showPage("ship");
 }
 
 function loopBtn() {
@@ -102,7 +265,7 @@ function setRunProgress(pct) {
 function renderPillarDots(pillars) {
   const el = $("#pillar-dots");
   if (!el || !pillars) return;
-  const keys = ["composio", "tavily", "nebius", "agent"];
+  const keys = ["composio", "tavily", "nebius", "mem0", "agent"];
   el.innerHTML = keys
     .map((k) => `<span class="sf-pillar-dot ${pillars[k] ? "on" : ""}" title="${k}"></span>`)
     .join("");
@@ -111,7 +274,7 @@ function renderPillarDots(pillars) {
 function renderKeysPillars(pillars) {
   const el = $("#keys-pillar-bar");
   if (!el || !pillars) return;
-  const labels = { composio: "Composio", tavily: "Tavily", nebius: "Nebius", agent: "Agent" };
+  const labels = { composio: "Composio", tavily: "Tavily", nebius: "Nebius", mem0: "Mem0", agent: "Agent" };
   el.innerHTML = Object.entries(labels)
     .map(
       ([k, label]) =>
@@ -121,6 +284,8 @@ function renderKeysPillars(pillars) {
 }
 
 function phaseIcon(phaseId) {
+  if (phaseId.startsWith("deploy")) return "🌐";
+  if (phaseId.startsWith("mem0")) return "🧠";
   if (phaseId.startsWith("compress")) return "🗜";
   if (phaseId.startsWith("route")) return "🧠";
   if (phaseId.startsWith("agent")) return "⌨";
@@ -339,6 +504,12 @@ function showTracking(data) {
     gh.classList.remove("hidden");
     gh.textContent = "GitHub repo";
   }
+  const dep = $("#link-deploy");
+  if (dep && data.deploy_url) {
+    dep.href = data.deploy_url;
+    dep.classList.remove("hidden");
+    dep.textContent = "Live URL →";
+  }
   if (data.detail) $("#tracking-detail").textContent = data.detail;
 }
 
@@ -351,6 +522,8 @@ function handleEvent(data) {
     resetTimeline();
     setRunProgress(8);
     showMissionStrip(true);
+    showManualPanel(true);
+    loadManualMessages([]);
     setMissionChip("#mission-research", "Research once at kickoff", false);
     const orch = data.orchestration === "smart_router" ? " · smart routing" : "";
     const mode = data.completion_mode === "linear" ? " · until done" : "";
@@ -453,6 +626,16 @@ function handleEvent(data) {
     appendAgentLine(`\n─── Turn ${data.turn} · ${data.agent} ───`);
     return;
   }
+  if (data.type === "agent_usage") {
+    refreshAgentUsage();
+    return;
+  }
+  if (data.type === "agent_failover") {
+    showToast(`${data.from_agent} at ${Math.round(data.pct || 0)}% → ${data.to_agent}`);
+    appendPlay({ message: data.reason || `Failover to ${data.to_agent}`, kind: "route" });
+    refreshAgentUsage();
+    return;
+  }
   if (data.type === "agent_line") {
     appendAgentLine(data.line);
     setAgentLive(true);
@@ -467,25 +650,51 @@ function handleEvent(data) {
     showTracking(data);
     return;
   }
+  if (data.type === "manual_message") {
+    renderManualMessage(data);
+    return;
+  }
+  if (data.type === "manual_takeover") {
+    markManualMessagesConsumed(data.turn);
+    appendPlay({ message: `Manual takeover applied (${data.messages?.length || 0} msg)`, kind: "manual" });
+    return;
+  }
+  if (data.type === "deploy" && data.url) {
+    showTracking({ deploy_url: data.url, detail: `Deployed via ${data.provider || "CLI"}` });
+    return;
+  }
+  if (data.type === "ship_receipt") {
+    renderShipReceipt(data);
+    return;
+  }
   if (data.type === "complete") {
-    stopAgentPoll();
+    stopAgentPoll(activeProjectId);
     setAgentLive(false);
+    showManualPanel(false);
     setRunProgress(data.status === "completed" ? 100 : runProgressPct);
     setLiveStatus(data.status === "completed" ? "Complete ✓" : "Finished with errors", false);
     showToast(data.status === "completed" ? "Build complete" : "Run finished with errors");
-    loopBtn().disabled = false;
-    loopBtn().classList.remove("running");
+    if (activeProjectId) {
+      loopBtn().disabled = false;
+      loopBtn().classList.remove("running");
+    }
     if (data.result?.memory) showMemory(data.result.memory);
+    if (data.result?.ship_receipt) renderShipReceipt(data.result.ship_receipt);
     loadProjects();
+    refreshAgentUsage();
     if (activeProjectId) loadFiles(activeProjectId);
     return;
   }
   if (data.type === "error") {
-    stopAgentPoll();
+    stopAgentPoll(activeProjectId);
     setAgentLive(false);
+    showManualPanel(false);
     setLiveStatus(`Error: ${data.message}`, false);
-    loopBtn().disabled = false;
-    loopBtn().classList.remove("running");
+    if (activeProjectId) {
+      loopBtn().disabled = false;
+      loopBtn().classList.remove("running");
+    }
+    loadProjects();
   }
 }
 
@@ -514,55 +723,103 @@ function applyRun(run) {
       linear_url: tr.linear_project_url,
       github_url: tr.github_url,
       linear_project: tr.linear_project_name,
+      deploy_url: run.result?.deploy?.url || run.result?.ship_receipt?.deploy_url,
     });
   }
+  if (run.result?.ship_receipt && run.status === "completed") {
+    unlockPage("ship");
+    unlockPage("mission");
+  }
   if (run.status === "running") {
-    setLiveStatus("Running…", true);
-    loopBtn().disabled = true;
-    loopBtn().classList.add("running");
+    unlockPage("mission");
+    if (activeProjectId === run.project_id) {
+      showPage("mission");
+      showManualPanel(true);
+      if (run.manual_messages) loadManualMessages(run.manual_messages);
+      setLiveStatus("Running…", true);
+      loopBtn().disabled = true;
+      loopBtn().classList.add("running");
+    }
+  } else if (activeProjectId === run.project_id) {
+    loopBtn().disabled = false;
+    loopBtn().classList.remove("running");
   }
 }
 
-function stopAgentPoll() {
-  if (agentPollTimer) {
+function stopAgentPoll(projectId = activeProjectId) {
+  if (agentPollTimer && projectId === activeProjectId) {
     clearInterval(agentPollTimer);
     agentPollTimer = null;
+    activeRunId = null;
   }
-  activeRunId = null;
+}
+
+function disconnectStream(projectId) {
+  const slot = runStreams.get(projectId);
+  if (slot?.eventSource) slot.eventSource.close();
+  runStreams.delete(projectId);
+  if (projectId === activeProjectId) {
+    eventSource = null;
+    stopAgentPoll(projectId);
+  }
 }
 
 function startAgentPoll(rid) {
-  stopAgentPoll();
+  if (agentPollTimer) clearInterval(agentPollTimer);
   activeRunId = rid;
   agentPollTimer = setInterval(async () => {
     if (!activeRunId) return;
     try {
       const run = await api(`/runs/${activeRunId}`);
-      if (run.agent_log) syncAgentLog(run.agent_log, run.status === "running");
-      if (run.status !== "running") stopAgentPoll();
+      if (run.agent_log && activeProjectId === run.project_id) {
+        syncAgentLog(run.agent_log, run.status === "running");
+      }
+      if (run.status !== "running") stopAgentPoll(run.project_id);
     } catch (_) {}
   }, 1500);
 }
 
-function connectStream(rid) {
-  if (eventSource) eventSource.close();
-  startAgentPoll(rid);
-  eventSource = new EventSource(`/api/runs/${rid}/stream`);
-  eventSource.onmessage = (e) => {
+function connectStream(rid, projectId = activeProjectId) {
+  if (!projectId) return;
+  const existing = runStreams.get(projectId);
+  if (existing?.runId === rid && existing?.eventSource?.readyState === 1) {
+    eventSource = existing.eventSource;
+    if (projectId === activeProjectId) startAgentPoll(rid);
+    return;
+  }
+  disconnectStream(projectId);
+
+  if (projectId === activeProjectId) startAgentPoll(rid);
+  const es = new EventSource(`/api/runs/${rid}/stream`);
+  eventSource = es;
+  es.onmessage = (e) => {
     try {
-      handleEvent(JSON.parse(e.data));
+      const data = JSON.parse(e.data);
+      if (data.type === "complete" || data.type === "error") {
+        disconnectStream(projectId);
+        loadProjects();
+        refreshAgentUsage();
+      }
+      if (projectId === activeProjectId) handleEvent(data);
     } catch (_) {}
   };
-  eventSource.onerror = () => {
-    eventSource?.close();
-    eventSource = null;
-  };
+  es.onerror = () => disconnectStream(projectId);
+  runStreams.set(projectId, { runId: rid, eventSource: es });
+}
+
+async function resumeActiveRuns() {
+  try {
+    const { runs } = await api("/runs/active");
+    for (const r of runs || []) {
+      connectStream(r.run_id, r.project_id);
+    }
+  } catch (_) {}
 }
 
 async function loadHealth() {
   try {
     const h = await api("/health");
-    if ((h.api_version || 0) < 8) {
+    if ((h.api_version || 0) < 10) {
       $("#health-badge").textContent = "Restart loopy serve";
       $("#health-badge").title = "Server outdated — restart loopy serve";
     }
@@ -571,7 +828,8 @@ async function loadHealth() {
     const pillars = h.pillars || h.keys_configured || {};
     renderPillarDots(pillars);
     const n = ["composio", "tavily", "nebius", "agent"].filter((k) => pillars[k]).length;
-    const demo = h.demo ? "Demo mode" : `${n}/4 ready`;
+    const running = h.running_count ? ` · ${h.running_count}/${h.max_concurrent_runs || 3} builds` : "";
+    const demo = h.demo ? "Demo mode" : `${n}/4 ready${running}`;
     $("#health-badge").textContent = demo;
     updateAgentSelect(h.agents || []);
   } catch {
@@ -580,7 +838,7 @@ async function loadHealth() {
 }
 
 function updateAgentSelect(agents) {
-  const selects = ["#project-agent", "#settings-default-agent"];
+  const selects = ["#project-agent", "#secondary-agent", "#settings-default-agent"];
   for (const sel of selects) {
     const el = $(sel);
     if (!el || !agents.length) continue;
@@ -611,10 +869,13 @@ async function loadProjects() {
     ? projects
         .map((p) => {
           const active = p.id === activeProjectId ? " active" : "";
+          const running = p.run_status === "running" || p.running_run_id;
+          const runBadge = running ? `<span class="sf-project-running">● running</span>` : "";
           return `<li class="sf-project-item${active}">
         <button type="button" class="sf-project-card" data-id="${p.id}">
           <span class="sf-project-card-top">
             <span class="sf-project-status ${statusClass(p.status)}">${esc(p.status || "draft")}</span>
+            ${runBadge}
             <span class="sf-project-agent">${esc(p.agent || "codex")}</span>
           </span>
           <span class="sf-project-name">${esc(p.name || "Untitled")}</span>
@@ -630,6 +891,7 @@ async function loadProjects() {
   ul.querySelectorAll(".sf-project-delete[data-delete]").forEach((btn) => {
     btn.addEventListener("click", (e) => deleteProject(btn.dataset.delete, e));
   });
+  resumeActiveRuns();
 }
 
 async function selectProject(id) {
@@ -641,8 +903,19 @@ async function selectProject(id) {
   $("#project-agent").value = p.agent || "codex";
   resetTimeline();
   if (p.runs?.[0]) {
-    applyRun(p.runs[0]);
-    if (p.runs[0].status === "running") connectStream(p.runs[0].id);
+    const run = p.runs[0];
+    try {
+      const full = await api(`/runs/${run.id}`);
+      applyRun(full);
+      if (full.manual_messages) loadManualMessages(full.manual_messages);
+      if (full.status === "running") connectStream(full.id, id);
+    } catch {
+      applyRun(run);
+      if (run.status === "running") connectStream(run.id, id);
+    }
+  } else {
+    loopBtn().disabled = false;
+    loopBtn().classList.remove("running");
   }
   await loadFiles(id);
 }
@@ -678,8 +951,7 @@ async function deleteProject(id, e) {
   }
   if (activeProjectId === id) {
     activeProjectId = null;
-    eventSource?.close();
-    eventSource = null;
+    disconnectStream(id);
     $("#loop-prompt").value = "";
     $("#loop-folder").value = "";
     resetTimeline();
@@ -694,7 +966,31 @@ async function startLoop() {
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
   const payload = { name, idea: prompt, agent, workdir: folder };
 
+  try {
+    await api("/secrets", {
+      method: "PUT",
+      body: JSON.stringify({
+        parallel_agents: $("#parallel-agents")?.checked || false,
+        secondary_agent: $("#secondary-agent")?.value || "claude",
+      }),
+    });
+  } catch (_) {}
+
   let pid = activeProjectId;
+  const projects = await api("/projects");
+  const current = pid ? projects.find((p) => p.id === pid) : null;
+  if (current?.running_run_id) {
+    pid = null;
+    activeProjectId = null;
+  }
+  const existingRunning = pid && projects.find((p) => p.id === pid)?.running_run_id;
+  if (existingRunning) {
+    showToast("This project is already building");
+    connectStream(existingRunning, pid);
+    showPage("mission");
+    return;
+  }
+
   if (!pid) {
     const p = await api("/projects", { method: "POST", body: JSON.stringify(payload) });
     pid = p.id;
@@ -715,7 +1011,9 @@ async function startLoop() {
       body: JSON.stringify({ seed: prompt }),
     });
     showMissionPanes();
-    connectStream(run_id);
+    unlockPage("mission");
+    showPage("mission");
+    connectStream(run_id, pid);
   } catch (e) {
     const msg = e?.message || "Failed to start";
     setLiveStatus(msg, false);
@@ -731,10 +1029,21 @@ async function loadSecrets() {
   for (const [k, v] of Object.entries(s)) {
     const el = form.elements.namedItem(k);
     if (el && v !== undefined && v !== null && v !== "") {
-      if (el.type === "select-one" && typeof v === "boolean") el.value = v ? "true" : "false";
+      if (el.type === "checkbox") el.checked = !!v;
+      else if (el.type === "select-one" && typeof v === "boolean") el.value = v ? "true" : "false";
       else el.value = v;
     }
   }
+  const mem0Toggle = form.elements.namedItem("mem0_enabled");
+  if (mem0Toggle && s.mem0_enabled !== undefined) mem0Toggle.checked = !!s.mem0_enabled;
+  const parallelToggle = form.elements.namedItem("parallel_agents");
+  if (parallelToggle && s.parallel_agents !== undefined) parallelToggle.checked = !!s.parallel_agents;
+  const parallelUi = $("#parallel-agents");
+  if (parallelUi && s.parallel_agents !== undefined) parallelUi.checked = !!s.parallel_agents;
+  if ($("#secondary-agent") && s.secondary_agent) $("#secondary-agent").value = s.secondary_agent;
+  const failoverToggle = form.elements.namedItem("agent_failover_enabled");
+  if (failoverToggle && s.agent_failover_enabled !== undefined) failoverToggle.checked = !!s.agent_failover_enabled;
+  refreshAgentUsage();
   try {
     const h = await api("/health");
     renderKeysPillars(h.pillars || {});
@@ -792,6 +1101,14 @@ async function saveSecrets(e) {
   }
   if (body.memory_budget) body.memory_budget = parseFloat(body.memory_budget);
   if (body.max_turn_budget) body.max_turn_budget = parseInt(body.max_turn_budget, 10);
+  if (body.max_concurrent_runs) body.max_concurrent_runs = parseInt(body.max_concurrent_runs, 10);
+  if (body.agent_usage_failover_pct) body.agent_usage_failover_pct = parseFloat(body.agent_usage_failover_pct);
+  const mem0Toggle = form.elements.namedItem("mem0_enabled");
+  if (mem0Toggle) body.mem0_enabled = mem0Toggle.checked;
+  const parallelToggle = form.elements.namedItem("parallel_agents");
+  if (parallelToggle) body.parallel_agents = parallelToggle.checked;
+  const failoverToggle = form.elements.namedItem("agent_failover_enabled");
+  if (failoverToggle) body.agent_failover_enabled = failoverToggle.checked;
   await api("/secrets", { method: "PUT", body: JSON.stringify(body) });
   $("#secrets-status").textContent = "Saved ✓";
   loadHealth();
@@ -802,6 +1119,13 @@ $$(".sf-nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => showView(btn.dataset.view));
 });
 
+$$(".lp-nav-btn[data-page]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    showPage(btn.dataset.page);
+  });
+});
+
 $("#loop-btn")?.addEventListener("click", startLoop);
 $("#loop-folder-clear")?.addEventListener("click", () => {
   $("#loop-folder").value = "";
@@ -810,9 +1134,14 @@ $$(".sf-mtab").forEach((btn) => {
   btn.addEventListener("click", () => switchMissionPane(btn.dataset.pane));
 });
 $("#secrets-form")?.addEventListener("submit", saveSecrets);
+$("#manual-message-form")?.addEventListener("submit", sendManualMessage);
 
 if (localStorage.getItem("loopy-onboarded") !== "1") {
   window.location.replace("/onboarding");
 } else {
-  loadHealth().then(loadProjects);
+  loadHealth().then(() => {
+    loadProjects();
+    loadSecrets();
+    startUsagePoll();
+  });
 }

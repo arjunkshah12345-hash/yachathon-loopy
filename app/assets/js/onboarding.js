@@ -43,8 +43,12 @@ async function api(path, opts = {}) {
 function formBody(form) {
   const body = {};
   for (const [key, value] of new FormData(form).entries()) {
+    const input = form.elements.namedItem(key);
+    if (input?.type === "checkbox") continue;
     if (value !== "" && !String(value).includes("••••")) body[key] = String(value).trim();
   }
+  const mem0Toggle = form.elements.namedItem("mem0_enabled");
+  if (mem0Toggle) body.mem0_enabled = mem0Toggle.checked;
   return body;
 }
 
@@ -89,7 +93,9 @@ async function loadExisting() {
     const secrets = await api("/secrets");
     for (const [key, value] of Object.entries(secrets)) {
       const input = document.querySelector(`[name="${key}"]`);
-      if (input && value !== undefined && value !== null && value !== "") input.value = value;
+      if (!input) continue;
+      if (input.type === "checkbox") input.checked = !!value;
+      else if (value !== undefined && value !== null && value !== "") input.value = value;
     }
   } catch (_) {}
 }

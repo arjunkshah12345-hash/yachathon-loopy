@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Loopy — Build software from one button</title>
-  <meta name="description" content="Loopy — local open-source loop from idea to shipped code. Tavily, Firecrawl, SuperCompress, Codex/Claude/OpenCode/Cursor, Composio." />
+  <meta name="description" content="Loopy — local open-source loop from idea to shipped code. Tavily, Mem0, SuperCompress, Codex/Claude/Cursor, Composio." />
   <meta property="og:title" content="Loopy" />
-  <meta property="og:description" content="One button. Tavily → Firecrawl → SuperCompress → your coding agent → Composio. Fully local." />
+  <meta property="og:description" content="One button. Tavily → Mem0 → SuperCompress → your coding agent → Composio. Fully local." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="assets/css/style.css?v=2" />
@@ -58,7 +58,7 @@
           <div class="hero-df-copy">
             <h1 class="hero-df-title">The full loop from idea to shipped code.</h1>
             <p class="hero-df-lead">
-              Local, open source, your keys. Tavily finds the idea. Firecrawl deep-researches. SuperCompress keeps your coding agent under budget. Codex, Claude Code, OpenCode, or Cursor Agent builds it. Composio runs GitHub, Linear, Firecrawl, and Gmail.
+              Local, open source, your keys. Tavily finds the idea. Mem0 remembers across runs. SuperCompress keeps your coding agent under budget. Codex, Claude Code, OpenCode, or Cursor Agent builds it. Composio runs GitHub, Linear, Firecrawl, and Gmail.
             </p>
             <div class="hero-df-actions">
               <a href="#quickstart" class="btn btn-pear">Get started</a>
@@ -66,7 +66,7 @@
             </div>
             <div class="pipeline-flow" aria-hidden="true">
               <span>Tavily</span><span class="arrow">→</span>
-              <span>Firecrawl</span><span class="arrow">→</span>
+              <span>Mem0</span><span class="arrow">→</span>
               <span>SuperCompress</span><span class="arrow">→</span>
               <span>Agent</span><span class="arrow">→</span>
               <span>Composio</span>
@@ -84,6 +84,7 @@
                   <p class="mock-label">Pipeline</p>
                   <ul class="mock-stack" id="mock-stack">
                     <li class="active" data-phase="tavily">Tavily</li>
+                    <li data-phase="mem0">Mem0</li>
                     <li data-phase="firecrawl">Firecrawl</li>
                     <li data-phase="compress">SuperCompress</li>
                     <li data-phase="agent">Codex</li>
@@ -324,7 +325,16 @@ loopy doctor</pre>
     </footer>
   </div>
 
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script>
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
   <script src="assets/js/animations.js?v=1"></script>
   <script src="assets/js/site.js?v=3"></script>
+  <script src="assets/js/analytics.js?v=1"></script>
 </body>
 </html>

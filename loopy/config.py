@@ -67,9 +67,27 @@ class UserSecrets(BaseModel):
         except ValueError:
             return "codex"
 
+    # Mem0 — persistent semantic memory (pairs with SuperCompress per turn)
+    mem0_api_key: str = ""
+    mem0_enabled: bool = True
+
     # Loop tuning
     memory_budget: float = 0.35
     max_turn_budget: int = 200
+
+    # Parallel agents + deploy
+    parallel_agents: bool = False
+    secondary_agent: str = "claude"
+    deploy_target: Literal["auto", "vercel", "railway", "none"] = "auto"
+    vercel_token: str = ""
+
+    # Concurrent builds + agent quota failover
+    max_concurrent_runs: int = 3
+    agent_usage_warn_pct: float = 75.0
+    agent_usage_critical_pct: float = 90.0
+    agent_usage_failover_pct: float = 90.0
+    agent_failover_enabled: bool = True
+    agent_fallback: str = "codex"
 
     model_config = ConfigDict(extra="ignore")
 

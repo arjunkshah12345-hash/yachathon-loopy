@@ -246,13 +246,42 @@ def complete_queue_item(qid: str, *, status: str = "done") -> None:
         c.execute("UPDATE run_queue SET status=? WHERE id=?", (status, qid))
 
 
-def get_running_project_id() -> Optional[str]:
+def count_running_runs() -> int:
+    init_db()
+    with _conn() as c:
+        r = c.execute("SELECT COUNT(*) AS n FROM runs WHERE status='running'").fetchone()
+    return int(r["n"]) if r else 0
+
+
+def list_running_runs() -> List[Dict[str, Any]]:
+    init_db()
+    with _conn() as c:
+        rows = c.execute(
+            """
+            SELECT r.id AS run_id, r.project_id, r.created_at, p.name AS project_name, p.agent
+            FROM runs r
+            JOIN projects p ON p.id = r.project_id
+            WHERE r.status='running'
+            ORDER BY r.created_at ASC
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_running_run_for_project(project_id: str) -> Optional[str]:
     init_db()
     with _conn() as c:
         r = c.execute(
-            "SELECT project_id FROM runs WHERE status='running' LIMIT 1"
+            "SELECT id FROM runs WHERE project_id=? AND status='running' ORDER BY created_at DESC LIMIT 1",
+            (project_id,),
         ).fetchone()
-    return str(r["project_id"]) if r else None
+    return str(r["id"]) if r else None
+
+
+def get_running_project_id() -> Optional[str]:
+    """First running project (legacy). Prefer list_running_runs()."""
+    runs = list_running_runs()
+    return str(runs[0]["project_id"]) if runs else None
 
 
 def portfolio_summary() -> List[Dict[str, Any]]:

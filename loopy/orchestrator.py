@@ -7,12 +7,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from loopy.agents.runner import CodingAgentRunner
+from loopy.agents.runner import CodingAgentRunner, available_agents
+from loopy.agents.registry import normalize_agent
+from loopy.agents.usage import (
+    detect_rate_limit,
+    mark_exhausted,
+    record_turn,
+    resolve_agent_for_turn,
+    should_skip_parallel_secondary,
+)
 from loopy.config import UserSecrets, get_settings
 from loopy.events import publish
 from loopy.integrations.composio_ops import ComposioOps
+from loopy.integrations.deploy import DeployResult, deploy_project
 from loopy.integrations.project_tracker import ProjectTracker, TrackState
-from loopy.memory import compress_for_turn
+from loopy.manual_takeover import (
+    drain_for_turn,
+    steering_summary,
+    to_context_block as manual_takeover_block,
+)
+from loopy.memory import Mem0Bridge, compress_with_memory_stack
 from loopy.nebius_client import (
     ProductBrand,
     TurnPlan,
@@ -28,6 +42,7 @@ from loopy.research.firecrawl import FirecrawlResearch
 from loopy.research.tavily import TavilyBundle, TavilyResearch
 from loopy.review.qa import QABundle, run_qa_suite
 from loopy.skills import load_skill_blocks, record_turn_lesson, skills_status
+from loopy.ship_receipt import build_ship_receipt
 from loopy.store import Run, append_agent_log, get_project, update_project, update_run
 from loopy.validate import RunValidationError, validate_live_run
 from loopy.workdir import workdir_summary
@@ -142,7 +157,9 @@ def _compress_blocks(
     follow_up: str,
     include_research: bool,
     budget: float,
-) -> Tuple[str, Any]:
+    mem0_block: str = "",
+    mem0_count: int = 0,
+) -> Tuple[str, Any, Dict[str, Any]]:
     core = [
         f"## Plan\n{plan}",
         brand.to_context_block(),
@@ -151,7 +168,14 @@ def _compress_blocks(
     if turn > 1 and follow_up:
         core.append(f"## Current task\n{follow_up}")
     blocks = (research_blocks if include_research else []) + core + turn_blocks[-8:]
-    return compress_for_turn(blocks, query, budget_ratio=budget)
+    compressed, mem, stack = compress_with_memory_stack(
+        blocks,
+        query,
+        budget,
+        mem0_block,
+        mem0_count=mem0_count,
+    )
+    return compressed, mem, stack
 
 
 class RunContext:
@@ -276,6 +300,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
     )
 
     composio = ComposioOps(secrets, demo=demo or not secrets.composio_api_key.strip())
+    mem0 = Mem0Bridge(secrets, demo=demo)
 
     def _on_play(payload: Dict[str, Any]) -> None:
         ctx.emit({"type": "play_by_play", **payload})
@@ -344,6 +369,13 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
         )
         ctx.emit({"type": "setup_complete", "linear_url": tracker.state.linear_project_url})
         ctx.emit_tracking(tracker, "Setup complete — entering build loop")
+        mem0.store_setup(
+            project_id=project.id,
+            run_id=run.id,
+            idea=idea,
+            plan=plan,
+            product_name=brand.product_name,
+        )
 
         runner = CodingAgentRunner(agent_kind, secrets)  # type: ignore
         last_memory: Dict[str, Any] = {}
@@ -359,6 +391,20 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             turn += 1
             turns_completed = turn
             ctx.emit({"type": "turn_started", "turn": turn})
+
+            steering_msgs = drain_for_turn(run.id, turn)
+            if steering_msgs:
+                turn_blocks.append(manual_takeover_block(steering_msgs))
+                ctx.emit({"type": "manual_takeover", "turn": turn, "messages": steering_msgs})
+                ctx.emit(
+                    {
+                        "type": "play_by_play",
+                        "message": f"Manual takeover · {len(steering_msgs)} message(s) applied",
+                        "kind": "manual",
+                    }
+                )
+                steer = steering_summary(steering_msgs)
+                next_follow_up = f"{steer}\n\n{next_follow_up}".strip() if next_follow_up else steer
 
             if pending_plan and pending_plan.done:
                 build_complete = True
@@ -385,8 +431,21 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             if turn == 1 or turn_plan.run_agent:
                 query = idea if turn == 1 else f"Turn {turn}: {next_follow_up}"
                 include_research = turn == 1
+                ctx.start_phase(f"mem0-{turn}", "Mem0", "Recalling persistent memory…", stage="loop")
+                mem0_recall = mem0.recall(query, project_id=project.id, run_id=run.id)
+                mem0_block = Mem0Bridge.to_context_block(mem0_recall)
+                ctx.finish_phase(
+                    f"mem0-{turn}",
+                    f"{mem0_recall.count} memories" if mem0_recall.enabled else "off",
+                    mem0={
+                        "recalled": mem0_recall.count,
+                        "enabled": mem0_recall.enabled,
+                        "demo": mem0_recall.demo,
+                    },
+                    stage="loop",
+                )
                 ctx.start_phase(f"compress-{turn}", "SuperCompress", "Compressing turn context…", stage="loop")
-                compressed, mem = _compress_blocks(
+                compressed, mem, mem_stack = _compress_blocks(
                     turn=turn,
                     query=query,
                     research_blocks=research_blocks,
@@ -397,6 +456,8 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                     follow_up=next_follow_up,
                     include_research=include_research,
                     budget=secrets.memory_budget,
+                    mem0_block=mem0_block,
+                    mem0_count=mem0_recall.count,
                 )
                 last_memory = {
                     "original_tokens": mem.original_tokens,
@@ -404,6 +465,9 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                     "kv_savings_pct": mem.kv_savings_pct,
                     "policy": mem.policy_name,
                     "turn": turn,
+                    "mem0_recalled": mem_stack.get("mem0_recalled", 0),
+                    "mem0_enabled": mem_stack.get("mem0_enabled", False),
+                    "stack": "mem0+supercompress",
                 }
                 ctx.finish_phase(
                     f"compress-{turn}",
@@ -418,14 +482,81 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                     else _followup_agent_prompt(turn, next_follow_up, compressed, tracker.state, brand)
                 )
 
-                ctx.start_phase(f"agent-{turn}", agent_kind.title(), f"Building · turn {turn}", stage="loop")
-                ctx.emit({"type": "agent_turn", "turn": turn, "agent": agent_kind})
-                ctx.agent_line(f"─── Turn {turn} · {agent_kind} ───")
+                agent_label = agent_kind
+                turn_agent = agent_kind
+                use_parallel = secrets.parallel_agents and not demo
+                sec_kind = normalize_agent(secrets.secondary_agent or "claude")
+                if not demo:
+                    turn_agent, failover_from, usage_snap = resolve_agent_for_turn(agent_kind, secrets)
+                    ctx.emit(
+                        {
+                            "type": "agent_usage",
+                            "turn": turn,
+                            "agent": turn_agent,
+                            **usage_snap.to_dict(),
+                        }
+                    )
+                    if failover_from:
+                        ctx.emit(
+                            {
+                                "type": "agent_failover",
+                                "turn": turn,
+                                "from_agent": failover_from,
+                                "to_agent": turn_agent,
+                                "pct": usage_snap.pct,
+                                "reason": f"{failover_from} at {usage_snap.pct:.0f}% usage",
+                            }
+                        )
+                        ctx.agent_line(
+                            f"⚠ {failover_from} at {usage_snap.pct:.0f}% — failover to {turn_agent}"
+                        )
+                        runner = CodingAgentRunner(turn_agent, secrets)  # type: ignore[arg-type]
+                    agent_label = turn_agent
+                if use_parallel:
+                    agents_map = {a["id"]: a for a in available_agents()}
+                    if sec_kind == turn_agent or not agents_map.get(sec_kind, {}).get("available"):
+                        use_parallel = False
+                    elif not demo and should_skip_parallel_secondary(sec_kind, secrets):
+                        sec_snap = resolve_agent_for_turn(sec_kind, secrets)[2]
+                        ctx.emit(
+                            {
+                                "type": "agent_usage",
+                                "turn": turn,
+                                "agent": sec_kind,
+                                **sec_snap.to_dict(),
+                            }
+                        )
+                        ctx.agent_line(f"⚠ {sec_kind} usage high — parallel agent disabled")
+                        use_parallel = False
+                    else:
+                        agent_label = f"{turn_agent}+{sec_kind}"
+
+                ctx.start_phase(f"agent-{turn}", agent_label.title(), f"Building · turn {turn}", stage="loop")
+                ctx.emit({"type": "agent_turn", "turn": turn, "agent": agent_label, "parallel": use_parallel})
+                ctx.agent_line(f"─── Turn {turn} · {agent_label} ───")
 
                 if demo:
                     raise RunValidationError("Demo mode skips the coding agent.")
 
-                agent_result = runner.run(prompt, workdir, on_line=ctx.agent_line)
+                if use_parallel:
+                    agent_result = runner.run_parallel(prompt, workdir, sec_kind, on_line=ctx.agent_line)
+                else:
+                    agent_result = runner.run(prompt, workdir, on_line=ctx.agent_line)
+                if not demo:
+                    record_turn(turn_agent)
+                    if detect_rate_limit(agent_result.output):
+                        mark_exhausted(turn_agent)
+                        ctx.emit(
+                            {
+                                "type": "agent_usage",
+                                "turn": turn,
+                                "agent": turn_agent,
+                                "pct": 100.0,
+                                "status": "critical",
+                                "source": "rate_limit",
+                            }
+                        )
+                        ctx.agent_line(f"⚠ {turn_agent} hit rate limit — marked exhausted")
                 agent_ok = agent_ok and agent_result.success
                 ctx.finish_phase(
                     f"agent-{turn}",
@@ -528,6 +659,16 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                 qa_summary=qa_note,
                 follow_up=pending_plan.follow_up,
             )
+            mem0.store_turn(
+                project_id=project.id,
+                run_id=run.id,
+                turn=turn,
+                idea=idea,
+                reason=pending_plan.reason,
+                follow_up=pending_plan.follow_up,
+                qa_summary=qa_note,
+                agent_excerpt=ctx.agent_log[-800:] if ctx.agent_log else "",
+            )
             if pending_plan.done:
                 build_complete = True
                 break
@@ -537,13 +678,50 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             logger.warning("Safety cap %s reached", SAFETY_MAX_TURNS)
 
         completion: Dict[str, Any] = {}
+        deploy_info: Dict[str, Any] = {}
         if build_complete:
             ctx.emit({"type": "play_by_play", "message": "Sending completion email…", "kind": "composio"})
             completion = tracker.complete(
                 idea, turns_completed, plan, workdir=workdir, qa=last_qa
             )
+            if secrets.deploy_target != "none":
+                ctx.start_phase("deploy", "Deploy", "Vercel / Railway…", stage="loop")
+                deploy_result = deploy_project(
+                    workdir,
+                    target=secrets.deploy_target,
+                    demo=demo,
+                    vercel_token=secrets.vercel_token,
+                )
+                deploy_info = deploy_result.to_dict()
+                ctx.finish_phase(
+                    "deploy",
+                    deploy_result.url or deploy_result.message[:80],
+                    deploy_url=deploy_result.url,
+                    stage="loop",
+                )
+                ctx.emit({"type": "deploy", **deploy_info})
         else:
             completion = {"tracking": tracker.state.to_dict(), "stopped_reason": "incomplete"}
+
+        agent_list = [agent_kind]
+        if secrets.parallel_agents:
+            sec = normalize_agent(secrets.secondary_agent or "claude")
+            if sec != agent_kind:
+                agent_list.append(sec)
+
+        deploy_obj = DeployResult(**deploy_info) if deploy_info else None
+        ship_receipt = build_ship_receipt(
+            idea=idea,
+            product_name=brand.product_name,
+            tagline=brand.tagline,
+            turns=turns_completed,
+            build_complete=build_complete,
+            tracking=tracker.state.to_dict(),
+            completion=completion,
+            deploy=deploy_obj,
+            memory=last_memory,
+            agents=agent_list,
+        )
 
         update_project(project.id, status="built" if agent_ok and build_complete else "error")
         result = {
@@ -557,13 +735,16 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             "turns": turns_completed,
             "build_complete": build_complete,
             "memory": last_memory,
-            "agent": {"kind": agent_kind, "success": agent_ok},
+            "agent": {"kind": agent_kind, "success": agent_ok, "parallel": secrets.parallel_agents},
             "tracking": tracker.state.to_dict(),
             "completion": completion,
+            "deploy": deploy_info,
+            "ship_receipt": ship_receipt,
             "workdir": str(workdir),
         }
         status = "completed" if agent_ok else "failed"
         update_run(run.id, status=status, phases=ctx.phases, result=result, current_phase="", finished_at=_ts())
+        ctx.emit({"type": "ship_receipt", **ship_receipt})
         ctx.emit({"type": "complete", "status": status, "result": result})
         fire_webhook(
             secrets.webhook_url,
@@ -576,6 +757,8 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                 "turns": turns_completed,
                 "tracking": tracker.state.to_dict(),
                 "pr_url": completion.get("pr_url", ""),
+                "deploy_url": ship_receipt.get("deploy_url", ""),
+                "ship_receipt": ship_receipt,
             },
             secret=secrets.webhook_secret,
         )

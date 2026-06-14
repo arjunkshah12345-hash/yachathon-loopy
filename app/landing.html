@@ -3,37 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loopy</title>
+  <title>Loopy — Build software from one button</title>
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="/assets/css/style.css?v=2" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=3" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
-  <link rel="stylesheet" href="/assets/css/landing.css?v=3" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
-<body class="cr-landing">
-  <div class="cr-landing-bg" aria-hidden="true"></div>
-  <main class="cr-landing-main">
-    <div class="cr-landing-logo">
-      <svg viewBox="0 0 24 24" width="36" aria-hidden="true" class="cr-ring-icon">
-        <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
-        <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <span>loopy</span>
+<body class="df-site">
+  <div class="df-bg-top" aria-hidden="true"></div>
+  <header class="df-header">
+    <div class="df-header-inner">
+      <span class="df-logo">
+        <svg class="df-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="df-logo-word">loopy</span>
+      </span>
+      <div class="df-header-end">
+        <div class="df-cta-pill">
+          <a href="https://github.com/arjunkshah/loopy">GitHub</a>
+        </div>
+      </div>
     </div>
-    <h1>The full loop<br />from idea to shipped code.</h1>
-    <p class="cr-landing-lead">
-      Tavily finds the idea. Firecrawl researches. SuperCompress saves tokens.
-      Your coding agent builds. Composio ships it — all on your machine.
-    </p>
-    <div class="cr-landing-flow">
-      <span>Tavily</span><span>→</span><span>Firecrawl</span><span>→</span>
-      <span>SuperCompress</span><span>→</span><span>Agent</span><span>→</span><span>Composio</span>
-    </div>
-    <a href="/onboarding" class="btn btn-pear cr-landing-cta" id="open-loopy">Open Loopy</a>
-    <p class="cr-landing-foot">
-      Local · open source · your API keys ·
-      <a href="https://github.com/arjunkshah/loopy">GitHub</a>
-    </p>
+  </header>
+  <div class="df-header-spacer" aria-hidden="true"></div>
+
+  <main class="df-shell">
+    <section class="hero-df">
+      <div class="hero-df-inner">
+        <div class="hero-df-copy">
+          <h1 class="hero-df-title">The full loop from idea to live URL.</h1>
+          <p class="hero-df-lead">
+            Local, open source, your keys. Tavily finds the idea. Mem0 remembers. SuperCompress saves tokens.
+            Parallel agents build. Composio ships to GitHub and Linear. Vercel deploys — one loop on your machine.
+          </p>
+          <div class="hero-df-actions">
+            <a href="/onboarding" class="btn btn-pear" id="open-loopy">Open Loopy</a>
+            <a href="https://github.com/arjunkshah/loopy" class="btn btn-text-link">View on GitHub</a>
+          </div>
+          <div class="pipeline-flow" aria-hidden="true">
+            <span>Tavily</span><span class="arrow">→</span>
+            <span>Mem0</span><span class="arrow">→</span>
+            <span>SuperCompress</span><span class="arrow">→</span>
+            <span>Agents</span><span class="arrow">→</span>
+            <span>Composio</span><span class="arrow">→</span>
+            <span>Deploy</span>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

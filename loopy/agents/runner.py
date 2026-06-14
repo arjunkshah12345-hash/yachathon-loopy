@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import shutil
@@ -166,6 +167,53 @@ class CodingAgentRunner:
             line_mapper=mapper,
             timeout=self.spec.timeout,
             stdin_text=stdin_text,
+        )
+
+    def run_parallel(
+        self,
+        prompt: str,
+        workdir: Path,
+        secondary_kind: str,
+        on_line: Optional[LineCallback] = None,
+    ) -> AgentResult:
+        """Run primary + secondary agents in parallel — backend vs frontend focus."""
+        secondary = CodingAgentRunner(secondary_kind, self.secrets)
+        primary_label = self.spec.label
+        secondary_label = secondary.spec.label
+        backend_prompt = (
+            f"{prompt}\n\n## Parallel focus ({primary_label})\n"
+            "Own backend, APIs, data layer, CLI, and server tests."
+        )
+        frontend_prompt = (
+            f"{prompt}\n\n## Parallel focus ({secondary_label})\n"
+            "Own frontend, UI, styling, components, and client-side code."
+        )
+
+        def tagged(label: str, cb: Optional[LineCallback]) -> Optional[LineCallback]:
+            if not cb:
+                return None
+
+            def wrapper(line: str) -> None:
+                cb(f"[{label}] {line}")
+
+            return wrapper
+
+        results: List[AgentResult] = []
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [
+                pool.submit(self.run, backend_prompt, workdir, tagged(primary_label, on_line)),
+                pool.submit(secondary.run, frontend_prompt, workdir, tagged(secondary_label, on_line)),
+            ]
+            for fut in as_completed(futures):
+                results.append(fut.result())
+
+        combined = "\n\n".join(f"### {r.agent}\n{r.output[-4000:]}" for r in results)
+        sec = normalize_agent(secondary_kind)
+        return AgentResult(
+            agent=f"{self.kind}+{sec}",
+            success=all(r.success for r in results),
+            output=combined,
+            command=" | ".join(r.command for r in results),
         )
 
     def _env(self) -> Dict[str, str]:

@@ -42,6 +42,16 @@
   margin: 0 0 14px;
   line-height: 1.45;
 }
+.ob-fieldset-hint a { color: var(--loopy-accent, #4a90a4); }
+.ob-check {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.ob-check input { width: auto; margin: 0; }
 .ob-form-grid-2 { grid-template-columns: 1fr 1fr; }
 .ob-span-2 { grid-column: 1 / -1; }
 .ob-header {

@@ -15,12 +15,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from loopy.agents.runner import available_agents
+from loopy.agents.usage import summarize_all
 from loopy.composio_api import ensure_composio_ready, router as composio_router
 from loopy.validate import RunValidationError, validate_live_run
 from loopy.config import UserSecrets, ensure_dirs, get_settings, load_secrets, save_secrets
-from loopy.events import subscribe
+from loopy.events import publish, subscribe
+from loopy.manual_takeover import add_message, list_messages
 from loopy.orchestrator import PIPELINE, run_factory
 from loopy.store import (
+    count_running_runs,
     create_project,
     create_run,
     delete_project,
@@ -29,6 +32,7 @@ from loopy.store import (
     get_run,
     init_db,
     list_projects,
+    list_running_runs,
     list_runs,
     portfolio_summary,
     update_project,
@@ -53,6 +57,8 @@ class SecretsUpdate(BaseModel):
     composio_firecrawl_user_id: Optional[str] = None
     tavily_api_key: Optional[str] = None
     nebius_api_key: Optional[str] = None
+    mem0_api_key: Optional[str] = None
+    mem0_enabled: Optional[bool] = None
     openai_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
     default_agent: Optional[str] = None
@@ -67,6 +73,16 @@ class SecretsUpdate(BaseModel):
     schedule_enabled: Optional[bool] = None
     schedule_interval_hours: Optional[int] = None
     max_turn_budget: Optional[int] = None
+    parallel_agents: Optional[bool] = None
+    secondary_agent: Optional[str] = None
+    deploy_target: Optional[str] = None
+    vercel_token: Optional[str] = None
+    max_concurrent_runs: Optional[int] = None
+    agent_usage_warn_pct: Optional[float] = None
+    agent_usage_critical_pct: Optional[float] = None
+    agent_usage_failover_pct: Optional[float] = None
+    agent_failover_enabled: Optional[bool] = None
+    agent_fallback: Optional[str] = None
 
 
 class ProjectCreate(BaseModel):
@@ -88,6 +104,10 @@ class RunCreate(BaseModel):
 class SuggestRequest(BaseModel):
     seed: str = ""
     count: int = 3
+
+
+class ManualMessageCreate(BaseModel):
+    text: str
 
 
 def _run_dict(r) -> Dict[str, Any]:
@@ -125,12 +145,22 @@ def health() -> Dict[str, Any]:
         "agents": available_agents(),
         "pipeline": [{"id": p[0], "tool": p[1], "label": p[2]} for p in PIPELINE],
         "completion_mode": "linear",
-        "api_version": 9,
+        "api_version": 10,
         "orchestration": "smart_router",
+        "max_concurrent_runs": sec.max_concurrent_runs,
+        "running_count": count_running_runs(),
         "features": [
             "auth_config_connections",
             "autosuggest",
             "skills_memory",
+            "mem0_memory",
+            "supercompress",
+            "ship_receipt",
+            "one_click_deploy",
+            "parallel_agents",
+            "manual_takeover",
+            "concurrent_runs",
+            "agent_usage_failover",
             "smart_router",
             "mission_control",
             "pr_ship",
@@ -144,6 +174,7 @@ def health() -> Dict[str, Any]:
             "composio": bool(sec.composio_api_key and sec.composio_user_id and all(auth_configs.values())),
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
+            "mem0": bool(sec.mem0_enabled and (s.loopy_demo or sec.mem0_api_key)),
             "agent": _agent_ready(sec),
         },
         "keys_configured": {
@@ -152,6 +183,11 @@ def health() -> Dict[str, Any]:
             **auth_configs,
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
+            "mem0": bool(sec.mem0_api_key),
+        },
+        "memory_stack": {
+            "mem0": "persistent semantic recall across runs",
+            "supercompress": "in-turn token eviction before agent calls",
         },
     }
 
@@ -172,14 +208,51 @@ def put_secrets(body: SecretsUpdate) -> Dict[str, str]:
     for k, v in body.model_dump(exclude_none=True).items():
         if k == "schedule_enabled" and isinstance(v, str):
             v = v.lower() == "true"
+        if k == "mem0_enabled" and isinstance(v, str):
+            v = v.lower() == "true"
+        if k == "parallel_agents" and isinstance(v, str):
+            v = v.lower() == "true"
+        if k == "agent_failover_enabled" and isinstance(v, str):
+            v = v.lower() == "true"
         setattr(sec, k, v)
     save_secrets(sec)
     return {"status": "saved"}
 
 
+@app.get("/api/agents/usage")
+def api_agents_usage() -> Dict[str, Any]:
+    sec = load_secrets()
+    agents = summarize_all(sec)
+    return {
+        "agents": [a.to_dict() for a in agents],
+        "failover_enabled": sec.agent_failover_enabled,
+        "failover_pct": sec.agent_usage_failover_pct,
+        "fallback": sec.agent_fallback,
+    }
+
+
+@app.get("/api/runs/active")
+def api_active_runs() -> Dict[str, Any]:
+    sec = load_secrets()
+    runs = list_running_runs()
+    return {
+        "runs": runs,
+        "count": len(runs),
+        "max_concurrent_runs": sec.max_concurrent_runs,
+    }
+
+
 @app.get("/api/projects")
 def api_list_projects() -> List[Dict[str, Any]]:
-    return [p.__dict__ for p in list_projects()]
+    running = {r["project_id"]: r for r in list_running_runs()}
+    out = []
+    for p in list_projects():
+        d = p.__dict__
+        if p.id in running:
+            d["running_run_id"] = running[p.id]["run_id"]
+            d["run_status"] = "running"
+        out.append(d)
+    return out
 
 
 @app.post("/api/projects")
@@ -348,6 +421,12 @@ def api_run_factory(pid: str, body: RunCreate, bg: BackgroundTasks) -> Dict[str,
     secrets = load_secrets()
     settings = get_settings()
     if not settings.loopy_demo:
+        max_runs = max(secrets.max_concurrent_runs, 1)
+        if count_running_runs() >= max_runs:
+            raise HTTPException(
+                429,
+                f"Max {max_runs} concurrent builds running — wait for one to finish or raise max_concurrent_runs in settings",
+            )
         try:
             validate_live_run(secrets, p.agent)  # type: ignore[arg-type]
         except RunValidationError as e:
@@ -376,7 +455,31 @@ def api_get_run(rid: str) -> Dict[str, Any]:
     r = get_run(rid)
     if not r:
         raise HTTPException(404, "run not found")
-    return _run_dict(r)
+    out = _run_dict(r)
+    out["manual_messages"] = list_messages(rid)
+    return out
+
+
+@app.get("/api/runs/{rid}/messages")
+def api_list_run_messages(rid: str) -> List[Dict[str, Any]]:
+    if not get_run(rid):
+        raise HTTPException(404, "run not found")
+    return list_messages(rid)
+
+
+@app.post("/api/runs/{rid}/messages")
+def api_post_run_message(rid: str, body: ManualMessageCreate) -> Dict[str, Any]:
+    r = get_run(rid)
+    if not r:
+        raise HTTPException(404, "run not found")
+    if r.status != "running":
+        raise HTTPException(400, "Manual takeover is only available while a run is active")
+    try:
+        msg = add_message(rid, body.text)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    publish(rid, {"type": "manual_message", **msg})
+    return msg
 
 
 @app.get("/api/runs/{rid}/stream")

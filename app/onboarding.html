@@ -7,7 +7,7 @@
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="/assets/css/style.css?v=2" />
   <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
-  <link rel="stylesheet" href="/assets/css/onboarding.css?v=3" />
+  <link rel="stylesheet" href="/assets/css/onboarding.css?v=4" />
 </head>
 <body class="ob-page">
   <div class="ob-bg" aria-hidden="true"></div>
@@ -23,8 +23,10 @@
       <p class="ob-lead">Loopy researches, builds, tests, and ships through GitHub, Linear, Firecrawl, and Gmail — all on your machine.</p>
       <ul class="ob-flow">
         <li><strong>Tavily</strong> researches the opportunity</li>
+        <li><strong>Mem0</strong> remembers context across runs</li>
+        <li><strong>SuperCompress</strong> trims tokens each turn</li>
         <li><strong>Nebius</strong> plans and routes each turn</li>
-        <li><strong>Codex / Claude</strong> build locally</li>
+        <li><strong>Codex / Claude / Cursor</strong> build locally</li>
         <li><strong>Composio</strong> connects and ships</li>
       </ul>
       <button type="button" class="btn btn-pear ob-next">Get started</button>
@@ -42,6 +44,14 @@
             <label><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" required /></label>
             <label><span>Composio API key</span><input name="composio_api_key" type="password" autocomplete="off" required placeholder="from dashboard.composio.dev" /></label>
             <label><span>Composio user ID</span><input name="composio_user_id" type="text" required placeholder="your stable user ID" /></label>
+          </div>
+        </fieldset>
+        <fieldset class="ob-fieldset">
+          <legend>Mem0 · persistent memory</legend>
+          <p class="ob-fieldset-hint">Mem0 recalls facts from past runs before SuperCompress trims each turn. Get a key at <a href="https://app.mem0.ai" target="_blank" rel="noopener">app.mem0.ai</a> — optional but recommended for hackathon demos.</p>
+          <div class="ob-form-grid ob-form-grid-2">
+            <label class="ob-span-2"><span>Mem0 API key</span><input name="mem0_api_key" type="password" autocomplete="off" placeholder="m0-…" /></label>
+            <label class="ob-span-2 ob-check"><input name="mem0_enabled" type="checkbox" checked /><span>Enable Mem0 recall on every build turn</span></label>
           </div>
         </fieldset>
         <fieldset class="ob-fieldset">
@@ -103,7 +113,7 @@
       <ol class="ob-how">
         <li><span>1</span><div><strong>Prompt</strong> — describe what to build or leave it blank for market research.</div></li>
         <li><span>2</span><div><strong>Folder</strong> — choose where the project should live locally.</div></li>
-        <li><span>3</span><div><strong>Send</strong> — Loopy researches, builds, runs QA, syncs Linear and GitHub, and emails updates.</div></li>
+        <li><span>3</span><div><strong>Send</strong> — Loopy researches, Mem0 recalls, SuperCompress compresses, agents build, QA runs, and Composio syncs Linear, GitHub, and Gmail.</div></li>
       </ol>
       <div class="ob-actions">
         <button type="button" class="btn btn-ghost ob-back">Back</button>
@@ -114,10 +124,10 @@
     <section class="ob-panel hidden" data-step="4">
       <p class="ob-eyebrow">Ready</p>
       <h1>Let’s Build.</h1>
-      <p class="ob-lead">Your APIs and all four Composio integrations are connected.</p>
+      <p class="ob-lead">Your APIs, Mem0 memory, and all four Composio integrations are connected.</p>
       <a href="/dashboard" class="btn btn-pear ob-finish" id="ob-finish" onclick="localStorage.setItem('loopy-onboarded','1')">Open Loopy</a>
     </section>
   </main>
-  <script src="/assets/js/onboarding.js?v=4"></script>
+  <script src="/assets/js/onboarding.js?v=5"></script>
 </body>
 </html>

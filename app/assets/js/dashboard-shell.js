@@ -193,7 +193,9 @@
   });
 
   document.querySelector("#secrets-form")?.addEventListener("submit", prepareConnectionsUI, true);
-  document.querySelector("#loop-btn")?.addEventListener("click", () => runWorkspace?.classList.remove("hidden"));
+  document.querySelector("#loop-btn")?.addEventListener("click", () => {
+    unlockPage("mission");
+  });
   prepareFolderPicker();
   prepareConnectionsUI();
 })();

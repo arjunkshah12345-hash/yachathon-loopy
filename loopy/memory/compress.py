@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Set
+from typing import List, Optional, Set, Dict, Any
 
 import torch
 
@@ -130,8 +130,44 @@ def compress_for_turn(
     context_blocks: List[str],
     user_query: str,
     budget_ratio: float = 0.35,
+    *,
+    mem0_block: str = "",
 ) -> tuple[str, CompressResult]:
-    """Merge context blocks (Tavily + Composio outputs) then compress."""
-    merged = "\n\n---\n\n".join(b for b in context_blocks if b.strip())
+    """Merge context blocks then SuperCompress.
+
+    When ``mem0_block`` is provided, Mem0 recall is prepended so SuperCompress
+    trims the combined window — persistent facts survive via Mem0, noise via eviction.
+    """
+    ordered: List[str] = []
+    if mem0_block.strip():
+        ordered.append(mem0_block.strip())
+    ordered.extend(b for b in context_blocks if b.strip())
+    merged = "\n\n---\n\n".join(ordered)
     result = compress_context(merged, user_query, budget_ratio=budget_ratio)
     return result.compressed_text, result
+
+
+def compress_with_memory_stack(
+    context_blocks: List[str],
+    user_query: str,
+    budget_ratio: float,
+    mem0_recall_block: str,
+    *,
+    mem0_count: int = 0,
+) -> tuple[str, CompressResult, Dict[str, Any]]:
+    """Two-layer memory: Mem0 recall → SuperCompress token eviction."""
+    text, result = compress_for_turn(
+        context_blocks,
+        user_query,
+        budget_ratio,
+        mem0_block=mem0_recall_block,
+    )
+    stats: Dict[str, Any] = {
+        "mem0_recalled": mem0_count,
+        "mem0_enabled": bool(mem0_recall_block.strip()),
+        "supercompress_policy": result.policy_name,
+        "original_tokens": result.original_tokens,
+        "kept_tokens": result.kept_tokens,
+        "kv_savings_pct": result.kv_savings_pct,
+    }
+    return text, result, stats

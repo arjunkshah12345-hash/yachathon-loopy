@@ -78,9 +78,15 @@ def onboarding_status() -> Dict[str, object]:
     if all(core.values()) and all(auth_configs.values()):
         connections = ComposioConnectionManager(secrets).status()
     complete = all(core.values()) and all(auth_configs.values()) and bool(connections.get("ready"))
+    mem0 = {
+        "enabled": bool(secrets.mem0_enabled),
+        "configured": bool(secrets.mem0_api_key.strip()),
+        "ready": bool(secrets.mem0_enabled and secrets.mem0_api_key.strip()),
+    }
     return {
         "complete": complete,
         "core": core,
+        "mem0": mem0,
         "auth_configs": auth_configs,
         "connections": connections.get("connections", {}),
     }

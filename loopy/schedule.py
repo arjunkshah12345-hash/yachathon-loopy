@@ -10,7 +10,7 @@ from typing import Optional
 
 from loopy.config import load_secrets
 from loopy.orchestrator import run_factory
-from loopy.store import create_run, dequeue_next_queued, get_running_project_id, list_queue, peek_queue
+from loopy.store import count_running_runs, create_run, dequeue_next_queued, list_queue, list_running_runs, peek_queue
 
 logger = logging.getLogger(__name__)
 
@@ -23,13 +23,13 @@ def _now() -> str:
 
 
 def run_next_queued() -> Optional[str]:
-    """Start the next queued project if nothing is running. Returns run_id."""
-    if get_running_project_id():
+    """Start the next queued project if under concurrent run cap. Returns run_id."""
+    secrets = load_secrets()
+    if count_running_runs() >= max(secrets.max_concurrent_runs, 1):
         return None
     item = dequeue_next_queued()
     if not item:
         return None
-    secrets = load_secrets()
     run = create_run(item["project_id"])
     try:
         run_factory(run, secrets, item.get("seed") or "")
@@ -43,7 +43,7 @@ def tick() -> None:
     secrets = load_secrets()
     if not secrets.schedule_enabled:
         return
-    if get_running_project_id():
+    if count_running_runs() >= max(secrets.max_concurrent_runs, 1):
         return
     # Simple interval: schedule_interval_hours (0 = disabled via schedule_enabled)
     last_path = secrets.schedule_state_file()
@@ -91,9 +91,14 @@ def stop_scheduler() -> None:
 
 
 def queue_status() -> dict:
+    sec = load_secrets()
+    running = list_running_runs()
     return {
-        "enabled": load_secrets().schedule_enabled,
-        "interval_hours": load_secrets().schedule_interval_hours,
-        "running_project": get_running_project_id(),
+        "enabled": sec.schedule_enabled,
+        "interval_hours": sec.schedule_interval_hours,
+        "max_concurrent_runs": sec.max_concurrent_runs,
+        "running_count": len(running),
+        "running_project": running[0]["project_id"] if running else None,
+        "running_runs": running,
         "queue": list_queue(),
     }

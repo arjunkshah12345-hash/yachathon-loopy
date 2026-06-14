@@ -70,6 +70,7 @@ def doctor() -> None:
         ("Firecrawl Auth Config", bool(sec.composio_firecrawl_auth_config_id)),
         ("Tavily", bool(sec.tavily_api_key)),
         ("Nebius", bool(sec.nebius_api_key)),
+        ("Mem0", bool(sec.mem0_api_key) or sec.mem0_enabled),
     ]:
         table.add_row(label, "✓" if ok else "—")
     if sec.composio_api_key and sec.composio_user_id:
