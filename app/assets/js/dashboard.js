@@ -20,6 +20,7 @@ const runStreams = new Map();
 let usagePollTimer = null;
 let pipeline = [];
 let currentTurn = 0;
+let currentMaxTurns = 0;
 let setupCollapsed = false;
 
 const SETUP_PHASES = new Set([
@@ -447,8 +448,9 @@ function buildTimeline() {
   updateTurnBadge(0);
 }
 
-function updateTurnBadge(turn) {
+function updateTurnBadge(turn, maxTurns = currentMaxTurns) {
   currentTurn = turn;
+  if (maxTurns) currentMaxTurns = maxTurns;
   const badge = $("#turn-badge");
   const loopLabel = $("#loop-turn-label");
   if (!turn) {
@@ -458,8 +460,9 @@ function updateTurnBadge(turn) {
     return;
   }
   badge.classList.remove("hidden");
-  badge.textContent = `Turn ${turn}`;
-  if (loopLabel) loopLabel.textContent = `turn ${turn}`;
+  const cap = currentMaxTurns ? ` / ${currentMaxTurns}` : "";
+  badge.textContent = `Turn ${turn}${cap}`;
+  if (loopLabel) loopLabel.textContent = currentMaxTurns ? `turn ${turn} of ${currentMaxTurns}` : `turn ${turn}`;
 }
 
 function collapseSetup() {
@@ -629,11 +632,15 @@ function handleEvent(data) {
     showMissionStrip(true);
     showManualPanel(true);
     loadManualMessages([]);
+    if (data.max_turns) {
+      currentMaxTurns = data.max_turns;
+      updateTurnBadge(0, data.max_turns);
+    }
     setMissionChip("#mission-research", "Research once at kickoff", false);
-    const orch = data.orchestration === "smart_router" ? " · smart routing" : "";
-    const mode = data.completion_mode === "linear" ? " · until done" : "";
-    setLiveStatus(`Running${mode}${orch}…`, true);
-    showAgentPanel("Setup runs once — then Nebius routes each build turn");
+    const orch = data.orchestration === "smart_router" ? " · Nebius routing" : "";
+    const budget = data.max_turns ? ` · ${data.max_turns} turn budget` : "";
+    setLiveStatus(`Agent company running${budget}${orch}…`, true);
+    showAgentPanel("Nebius plans within your turn budget — agents build around the clock");
     loopBtn().disabled = true;
     loopBtn().classList.add("running");
     return;
@@ -653,9 +660,10 @@ function handleEvent(data) {
     return;
   }
   if (data.type === "turn_started") {
-    updateTurnBadge(data.turn);
+    updateTurnBadge(data.turn, data.max_turns || currentMaxTurns);
     revealLoop();
-    setRunProgress(28 + Math.min(60, data.turn * 6));
+    const pct = currentMaxTurns ? Math.min(88, 28 + (data.turn / currentMaxTurns) * 60) : 28 + Math.min(60, data.turn * 6);
+    setRunProgress(pct);
     return;
   }
   if (data.type === "qa_output") {
@@ -815,7 +823,7 @@ function applyRun(run) {
     const m = String(ph.phase).match(/^(?:agent|route|qa|compress)-(\d+)/);
     if (m) maxTurn = Math.max(maxTurn, parseInt(m[1], 10));
   });
-  if (maxTurn) updateTurnBadge(maxTurn);
+  if (maxTurn) updateTurnBadge(maxTurn, run.result?.max_turns || currentMaxTurns);
   if ((run.phases || []).some((p) => p.phase === "composio-setup" && p.status === "done")) collapseSetup();
   if (run.agent_log) {
     syncAgentLog(run.agent_log, run.status === "running");
@@ -1006,6 +1014,8 @@ async function selectProject(id) {
   $("#loop-prompt").value = p.idea || "";
   $("#loop-folder").value = p.workdir || "";
   $("#project-agent").value = p.agent || "codex";
+  const maxEl = $("#project-max-turns");
+  if (maxEl) maxEl.value = p.max_turn_budget ?? "";
   resetTimeline();
   if (p.runs?.[0]) {
     const run = p.runs[0];
@@ -1070,7 +1080,9 @@ async function startLoop() {
   const agent = $("#project-agent").value;
   const template_id = $("#project-template")?.value || "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
-  const payload = { name, idea: prompt, agent, workdir: folder, template_id };
+  const maxTurnRaw = $("#project-max-turns")?.value?.trim();
+  const max_turn_budget = maxTurnRaw ? parseInt(maxTurnRaw, 10) : null;
+  const payload = { name, idea: prompt, agent, workdir: folder, template_id, max_turn_budget };
 
   try {
     await api("/secrets", {
@@ -1114,7 +1126,7 @@ async function startLoop() {
   try {
     const { run_id } = await api(`/projects/${pid}/run`, {
       method: "POST",
-      body: JSON.stringify({ seed: prompt }),
+      body: JSON.stringify({ seed: prompt, max_turn_budget }),
     });
     showMissionPanes();
     unlockPage("mission");
@@ -1147,6 +1159,10 @@ async function loadSecrets() {
   const parallelUi = $("#parallel-agents");
   if (parallelUi && s.parallel_agents !== undefined) parallelUi.checked = !!s.parallel_agents;
   if ($("#secondary-agent") && s.secondary_agent) $("#secondary-agent").value = s.secondary_agent;
+  const maxTurnsEl = $("#project-max-turns");
+  if (maxTurnsEl && !maxTurnsEl.value && s.max_turn_budget) {
+    maxTurnsEl.placeholder = String(s.max_turn_budget);
+  }
   const failoverToggle = form.elements.namedItem("agent_failover_enabled");
   if (failoverToggle && s.agent_failover_enabled !== undefined) failoverToggle.checked = !!s.agent_failover_enabled;
   refreshAgentUsage();

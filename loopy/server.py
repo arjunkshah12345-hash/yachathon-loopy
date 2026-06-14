@@ -91,6 +91,7 @@ class ProjectCreate(BaseModel):
     agent: str = "codex"
     template_id: str = "greenfield"
     workdir: str = ""
+    max_turn_budget: Optional[int] = None
 
 
 class QueueCreate(BaseModel):
@@ -99,6 +100,7 @@ class QueueCreate(BaseModel):
 
 class RunCreate(BaseModel):
     seed: str = ""
+    max_turn_budget: Optional[int] = None
 
 
 class SuggestRequest(BaseModel):
@@ -260,7 +262,14 @@ def api_create_project(body: ProjectCreate) -> Dict[str, Any]:
     sec = load_secrets()
     agent = body.agent or sec.default_agent
     wd = body.workdir.strip() or None
-    p = create_project(body.name, body.idea, agent, template_id=body.template_id or "greenfield", workdir=wd)
+    p = create_project(
+        body.name,
+        body.idea,
+        agent,
+        template_id=body.template_id or "greenfield",
+        workdir=wd,
+        max_turn_budget=body.max_turn_budget,
+    )
     return p.__dict__
 
 
@@ -282,6 +291,7 @@ def api_patch_project(pid: str, body: ProjectCreate) -> Dict[str, Any]:
         agent=body.agent,
         template_id=body.template_id or "greenfield",
         workdir=wd,
+        max_turn_budget=body.max_turn_budget,
     )
     if not p:
         raise HTTPException(404, "project not found")
@@ -438,7 +448,7 @@ def api_run_factory(pid: str, body: RunCreate, bg: BackgroundTasks) -> Dict[str,
         from loopy.store import update_run as ur
 
         try:
-            run_factory(run, secrets, body.seed)
+            run_factory(run, secrets, body.seed, max_turn_budget=body.max_turn_budget)
         except Exception as e:
             logger.exception("loopy run failed")
             ur(run.id, status="failed", error=str(e), finished_at=datetime.now(timezone.utc).isoformat())

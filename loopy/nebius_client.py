@@ -12,9 +12,13 @@ from loopy.config import UserSecrets
 
 logger = logging.getLogger(__name__)
 
-PLAN_SYSTEM = """You are a senior product engineer orchestrating an autonomous software factory.
-Output a numbered build plan (5-8 steps) for the coding agent. Be specific and shippable in one session.
-Branding/naming is handled separately — focus on engineering steps only."""
+PLAN_SYSTEM = """You are the lead planner for an autonomous agent company building software around the clock.
+You receive a hard turn budget — the build MUST reach a shippable MVP within that many loop turns.
+Output a numbered build plan (5-8 steps) sized to the turn budget:
+- ≤5 turns: ruthlessly minimal MVP (core path only, defer polish)
+- 6-15 turns: focused MVP with tests and one differentiator
+- 16+ turns: fuller MVP with QA-ready polish
+Be specific. Branding/naming is handled separately — focus on engineering steps only."""
 
 
 BRAND_SYSTEM = """You name and brand new software products for an autonomous factory.
@@ -60,13 +64,17 @@ Rules:
 - board_summary is shown on the Linear project updates feed."""
 
 
-FOLLOWUP_SYSTEM = """You orchestrate a multi-turn autonomous software build. There is no turn limit — you decide when the build is finished.
+FOLLOWUP_SYSTEM = """You orchestrate a multi-turn autonomous software build with a fixed turn budget.
+You know the current turn, max turns, and turns remaining — plan accordingly.
 
-Signals (in order): Linear kanban plan-step states, test run results, browser QA review, workdir files, coding agent output.
+Signals (in order): turn budget pressure, Linear kanban plan-step states, test run results, browser QA review, workdir files, coding agent output.
 You have browser QA context — treat UI/console errors as blocking until fixed.
 
 When ALL plan-step issues are Done AND tests pass AND browser QA has no error-severity findings AND the MVP is shippable, respond with exactly:
 DONE
+
+If turns remaining ≤ 2 and MVP is close, prefer DONE over perfection when core flows work.
+If turns remaining ≤ 1, ship the best MVP possible — no new scope.
 
 Otherwise respond with exactly one line starting with:
 FOLLOW_UP: <specific instruction — cite failing tests, QA URLs, or open plan steps>
@@ -242,7 +250,8 @@ def _fallback_email(
     return "\n".join(lines)
 
 
-TURN_PLAN_SYSTEM = """You route each autonomous build turn. Tavily + Firecrawl research already ran once at kickoff.
+TURN_PLAN_SYSTEM = """You route each autonomous build turn for an agent company. Tavily + Firecrawl research already ran once at kickoff.
+You always know the turn budget — plan to finish inside max_turns.
 
 Output JSON only:
 {
@@ -255,6 +264,8 @@ Output JSON only:
 }
 
 Rules:
+- turns_remaining ≤ 3: cut scope, fix blockers only, prioritize ship.
+- turns_remaining ≤ 1: done=true if MVP works at all; else one minimal fix follow_up.
 - refresh_research: true ONLY when blocked on external APIs, new libraries, or a major product pivot. Default false.
 - run_qa: true when code changed or tests might fail; false only for rare metadata-only turns with no code edits expected.
 - run_agent: false only if done is true.
@@ -285,12 +296,14 @@ def generate_turn_plan(
     idea: str,
     plan: str,
     turn: int,
+    max_turns: int = 200,
     linear_context: str,
     workdir_summary: str,
     qa_context: str = "",
     last_follow_up: str = "",
 ) -> TurnPlan:
     client = _client(secrets)
+    remaining = max(max_turns - turn, 0)
     resp = client.chat.completions.create(
         model=secrets.nebius_model,
         messages=[
@@ -298,7 +311,7 @@ def generate_turn_plan(
             {
                 "role": "user",
                 "content": (
-                    f"Turn {turn}\nIdea: {idea}\n\nPlan:\n{plan[:2500]}\n\n"
+                    f"Turn {turn} of {max_turns} ({remaining} remaining)\nIdea: {idea}\n\nPlan:\n{plan[:2500]}\n\n"
                     f"Last follow-up: {last_follow_up[:800]}\n\n"
                     f"Linear:\n{linear_context[:3500]}\n\n"
                     f"Workdir:\n{workdir_summary[:2500]}\n\n"
@@ -319,14 +332,20 @@ def generate_turn_plan(
     )
 
 
-def generate_plan(secrets: UserSecrets, idea: str, context_blocks: list[str]) -> str:
+def generate_plan(secrets: UserSecrets, idea: str, context_blocks: list[str], *, max_turns: int = 200) -> str:
     merged = "\n\n".join(context_blocks)[:14000]
     client = _client(secrets)
     resp = client.chat.completions.create(
         model=secrets.nebius_model,
         messages=[
             {"role": "system", "content": PLAN_SYSTEM},
-            {"role": "user", "content": f"Idea: {idea}\n\nResearch:\n{merged}"},
+            {
+                "role": "user",
+                "content": (
+                    f"Turn budget: {max_turns} loop turns total (plan must fit this budget).\n"
+                    f"Idea: {idea}\n\nResearch:\n{merged}"
+                ),
+            },
         ],
         max_tokens=900,
     )
@@ -385,6 +404,7 @@ def generate_follow_up(
     idea: str,
     plan: str,
     turn: int,
+    max_turns: int = 200,
     compressed_context: str,
     workdir_summary: str,
     agent_output: str,
@@ -393,6 +413,7 @@ def generate_follow_up(
 ) -> Tuple[str, bool]:
     """Return (follow_up_prompt, is_done)."""
     client = _client(secrets)
+    remaining = max(max_turns - turn, 0)
     tracking_block = f"\n\nLinear / GitHub tracking:\n{project_tracking[:6000]}\n" if project_tracking else ""
     qa_block = f"\n\nTests + browser QA:\n{qa_context[:4000]}\n" if qa_context else ""
     resp = client.chat.completions.create(
@@ -402,7 +423,7 @@ def generate_follow_up(
             {
                 "role": "user",
                 "content": (
-                    f"Turn {turn}\nIdea: {idea}\n\nPlan:\n{plan}\n\n"
+                    f"Turn {turn} of {max_turns} ({remaining} remaining)\nIdea: {idea}\n\nPlan:\n{plan}\n\n"
                     f"Compressed context:\n{compressed_context[:8000]}\n\n"
                     f"Workdir:\n{workdir_summary[:6000]}\n\n"
                     f"Last agent output:\n{agent_output[-5000:]}"

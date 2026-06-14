@@ -52,6 +52,15 @@ logger = logging.getLogger(__name__)
 
 SAFETY_MAX_TURNS = 200
 
+
+def resolve_max_turns(secrets: UserSecrets, project, override: int | None = None) -> int:
+    raw = override
+    if raw is None:
+        raw = getattr(project, "max_turn_budget", None)
+    if raw is None:
+        raw = secrets.max_turn_budget
+    return min(SAFETY_MAX_TURNS, max(int(raw or 1), 1))
+
 PIPELINE = [
     ("tavily", "Tavily", "Web research (once)"),
     ("firecrawl", "Firecrawl", "Deep scrape (once)"),
@@ -271,7 +280,7 @@ def _maybe_refresh_research(
     return research_blocks
 
 
-def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any]:
+def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budget: int | None = None) -> Dict[str, Any]:
     settings = get_settings()
     demo = settings.loopy_demo
     ctx = RunContext(run, list(run.phases))
@@ -290,6 +299,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
     if template_hint:
         (workdir / "TEMPLATE.md").write_text(template_hint, encoding="utf-8")
     update_run(run.id, status="running", agent_log="")
+    max_turns = resolve_max_turns(secrets, project, max_turn_budget)
     ctx.emit(
         {
             "type": "started",
@@ -297,6 +307,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             "agent": agent_kind,
             "completion_mode": "linear",
             "orchestration": "smart_router",
+            "max_turns": max_turns,
         }
     )
 
@@ -345,7 +356,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
         plan = (
             f"1. Scaffold MVP for: {idea}\n2. README + tests\n3. Core feature\n4. Polish"
             if demo
-            else generate_plan(secrets, idea, research_blocks)
+            else generate_plan(secrets, idea, research_blocks, max_turns=max_turns)
         )
         (workdir / "BUILD_PLAN.md").write_text(plan)
         ctx.finish_phase("plan", "Plan ready", stage="setup")
@@ -386,12 +397,11 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
         last_qa = QABundle()
         pending_plan: Optional[TurnPlan] = None
 
-        max_turns = min(SAFETY_MAX_TURNS, max(secrets.max_turn_budget, 1))
         turn = 0
         while turn < max_turns:
             turn += 1
             turns_completed = turn
-            ctx.emit({"type": "turn_started", "turn": turn})
+            ctx.emit({"type": "turn_started", "turn": turn, "max_turns": max_turns})
 
             steering_msgs = drain_for_turn(run.id, turn)
             if steering_msgs:
@@ -621,6 +631,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                     idea=idea,
                     plan=plan,
                     turn=turn,
+                    max_turns=max_turns,
                     linear_context=tracking_ctx,
                     workdir_summary=workdir_summary(workdir, 25),
                     qa_context=last_qa.to_context_block(),
@@ -675,8 +686,8 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                 break
             next_follow_up = pending_plan.follow_up or next_follow_up
 
-        if turn >= SAFETY_MAX_TURNS and not build_complete:
-            logger.warning("Safety cap %s reached", SAFETY_MAX_TURNS)
+        if turn >= max_turns and not build_complete:
+            logger.warning("Turn budget %s reached without completion", max_turns)
 
         completion: Dict[str, Any] = {}
         deploy_info: Dict[str, Any] = {}
@@ -740,6 +751,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
                 "tagline": brand.tagline,
             },
             "turns": turns_completed,
+            "max_turns": max_turns,
             "build_complete": build_complete,
             "memory": last_memory,
             "agent": {"kind": agent_kind, "success": agent_ok, "parallel": secrets.parallel_agents},

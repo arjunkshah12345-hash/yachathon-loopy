@@ -57,7 +57,7 @@ def init_db() -> None:
                 c.execute(f"ALTER TABLE runs ADD COLUMN {col} {typ}")
             except sqlite3.OperationalError:
                 pass
-        for col, typ in [("template_id", "TEXT DEFAULT 'greenfield'")]:
+        for col, typ in [("template_id", "TEXT DEFAULT 'greenfield'"), ("max_turn_budget", "INTEGER")]:
             try:
                 c.execute(f"ALTER TABLE projects ADD COLUMN {col} {typ}")
             except sqlite3.OperationalError:
@@ -85,6 +85,7 @@ class Project:
     workdir: str = ""
     agent: str = "codex"
     template_id: str = "greenfield"
+    max_turn_budget: Optional[int] = None
     created_at: str = ""
     updated_at: str = ""
 
@@ -128,6 +129,7 @@ def create_project(
     agent: str = "codex",
     template_id: str = "greenfield",
     workdir: str | None = None,
+    max_turn_budget: int | None = None,
 ) -> Project:
     init_db()
     pid = uuid.uuid4().hex[:12]
@@ -139,8 +141,8 @@ def create_project(
     ts = _now()
     with _conn() as c:
         c.execute(
-            "INSERT INTO projects (id,name,idea,status,workdir,agent,template_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
-            (pid, name, idea, "draft", workdir, agent, template_id, ts, ts),
+            "INSERT INTO projects (id,name,idea,status,workdir,agent,template_id,max_turn_budget,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (pid, name, idea, "draft", workdir, agent, template_id, max_turn_budget, ts, ts),
         )
     return Project(
         id=pid,
@@ -149,6 +151,7 @@ def create_project(
         workdir=workdir,
         agent=agent,
         template_id=template_id,
+        max_turn_budget=max_turn_budget,
         created_at=ts,
         updated_at=ts,
     )
@@ -197,8 +200,8 @@ def update_project(pid: str, **kwargs: Any) -> Optional[Project]:
     p.updated_at = _now()
     with _conn() as c:
         c.execute(
-            "UPDATE projects SET name=?, idea=?, status=?, agent=?, template_id=?, workdir=?, updated_at=? WHERE id=?",
-            (p.name, p.idea, p.status, p.agent, p.template_id, p.workdir, p.updated_at, pid),
+            "UPDATE projects SET name=?, idea=?, status=?, agent=?, template_id=?, workdir=?, max_turn_budget=?, updated_at=? WHERE id=?",
+            (p.name, p.idea, p.status, p.agent, p.template_id, p.workdir, p.max_turn_budget, p.updated_at, pid),
         )
     return p
 
@@ -353,6 +356,7 @@ def list_runs(project_id: str) -> List[Run]:
 def _row_project(r: sqlite3.Row) -> Project:
     d = dict(r)
     d.setdefault("template_id", "greenfield")
+    d.setdefault("max_turn_budget", None)
     return Project(**{k: v for k, v in d.items() if k in Project.__dataclass_fields__})
 
 

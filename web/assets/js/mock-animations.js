@@ -2,10 +2,12 @@
 
 (function () {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const PROMPT = "Build a CLI that syncs Linear tickets to markdown — research with Tavily first.";
+  const PROMPT = "Build a CLI that syncs Linear tickets to markdown — 12 turns max, ship an MVP.";
+  const TURN_BUDGET = 12;
 
   const PHASES = [
-    { id: "tavily", logo: "tavily", label: "Tavily", detail: "Searching market + competitor docs…" },
+    { id: "nebius", logo: "nebius", label: "Nebius", detail: "Planning 12-turn MVP scope…" },
+    { id: "tavily", logo: "tavily", label: "Tavily", detail: "Researching markets + competitors…" },
     { id: "firecrawl", logo: "firecrawl", label: "Firecrawl", detail: "Scraped 6 pages into build context" },
     { id: "mem0", logo: "mem0", label: "Mem0", detail: "Recalled 3 preferences from past runs" },
     { id: "compress", logo: "supercompress", label: "SuperCompress", detail: "Trimmed research context by 61%" },
@@ -19,7 +21,9 @@
   }
 
   function logoImg(name, size) {
-    return `<img src="assets/images/logos/${name}.svg" alt="" width="${size}" height="${size}" class="logo-img">`;
+    const ext = name === "motherduck" ? "png" : "svg";
+    const file = name === "motherduck" ? "motherduck-icon" : name;
+    return `<img src="assets/images/logos/${file}.${ext}" alt="" width="${size}" height="${size}" class="logo-img">`;
   }
 
   async function typePrompt(el) {
