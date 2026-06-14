@@ -3,346 +3,250 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loopy — Build software from one button</title>
-  <meta name="description" content="Loopy — local open-source loop from idea to shipped code. Tavily, Mem0, SuperCompress, Codex/Claude/Cursor, Composio." />
+  <title>Loopy — Kick back, relax, and watch it ship</title>
+  <meta name="description" content="Kick back, relax, and watch Loopy do its thing. Local open-source loop from idea to shipped code — Tavily, Mem0, SuperCompress, your coding agent, Composio." />
   <meta property="og:title" content="Loopy" />
-  <meta property="og:description" content="One button. Tavily → Mem0 → SuperCompress → your coding agent → Composio. Fully local." />
+  <meta property="og:description" content="Kick back, relax, and watch Loopy do its thing. One button from idea to shipped repo — fully local." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://loopy.yachts/" />
   <link rel="canonical" href="https://loopy.yachts/" />
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo.mp4" />
   <meta property="og:video:type" content="video/mp4" />
-  <link rel="video" href="assets/video/loopy-demo.mp4" />
-  <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/style.css?v=2" />
-  <link rel="stylesheet" href="assets/css/loopy.css?v=3" />
-  <link rel="stylesheet" href="assets/css/animations.css?v=1" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
+  <meta name="theme-color" content="#050505" />
+  <link rel="stylesheet" href="assets/css/firecrawl.css?v=1" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23ff4c00' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23ff4c00' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
-<body class="df-site">
-  <div class="df-bg-top" aria-hidden="true"></div>
+<body class="fc-site">
+  <div class="fc-grid-bg" aria-hidden="true"></div>
 
-  <header class="df-header">
-    <div class="df-header-inner">
-      <a href="index.html" class="df-logo">
-        <svg class="df-logo-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
-          <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <span class="df-logo-word">loopy</span>
-      </a>
-      <div class="df-header-end">
-        <nav class="df-nav-pill" aria-label="Main">
+  <div class="fc-shell">
+    <header class="fc-nav">
+      <div class="fc-nav-inner">
+        <a href="/" class="fc-logo">
+          <svg class="fc-logo-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#ff4c00" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#ff4c00" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          loopy
+        </a>
+        <nav class="fc-nav-links" aria-label="Main">
+          <a href="#features">Features</a>
           <a href="#how">How it works</a>
-          <a href="#integrations">Integrations</a>
-          <a href="#agents">Agents</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <div class="df-cta-pill">
-          <a href="https://github.com/arjunkshah/loopy">GitHub</a>
+        <div class="fc-nav-actions">
+          <a href="https://github.com/arjunkshah/loopy" class="fc-btn fc-btn-ghost">GitHub</a>
+          <a href="#quickstart" class="fc-btn fc-btn-primary">Get started</a>
         </div>
+        <button type="button" class="fc-menu-btn" id="fc-menu-btn" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
       </div>
-      <button type="button" class="df-menu-btn" id="df-menu-btn" aria-label="Open menu" aria-expanded="false">
-        <span></span><span></span>
-      </button>
-    </div>
-    <div class="df-mobile-nav hidden" id="df-mobile-nav">
-      <a href="#how">How it works</a>
-      <a href="#integrations">Integrations</a>
-      <a href="#agents">Agents</a>
-      <a href="#quickstart">Quickstart</a>
-      <a href="#faq">FAQ</a>
-      <a href="https://github.com/arjunkshah/loopy">GitHub</a>
-    </div>
-  </header>
-  <div class="df-header-spacer" aria-hidden="true"></div>
+      <nav class="fc-mobile-nav hidden" id="fc-mobile-nav" aria-label="Mobile">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/arjunkshah/loopy">GitHub</a>
+      </nav>
+    </header>
 
-  <div class="df-shell">
     <main>
-      <section class="hero-df">
-        <div class="hero-df-inner">
-          <div class="hero-df-copy">
-            <h1 class="hero-df-title">The agent loop for solo founders who ship alone.</h1>
-            <p class="hero-df-lead">
-              One prompt → researched plan → built repo → Linear + GitHub + Gmail → live URL. Local, open source, your keys.
-              Tavily · Mem0 · Nebius Token Factory · SuperCompress · Composio — wired deep, not bolted on.
-            </p>
-            <div class="hero-df-actions">
-              <a href="#quickstart" class="btn btn-pear">Get started</a>
-              <a href="https://github.com/arjunkshah/loopy" class="btn btn-ghost">GitHub</a>
+      <section class="fc-hero fc-wrap">
+        <p class="fc-hero-badge"><strong>Local · open source</strong> your keys, your machine</p>
+        <h1>Kick back, relax, and watch Loopy do its thing.</h1>
+        <p class="fc-hero-lead">
+          One prompt → researched plan → built repo → Linear + GitHub + Gmail → live URL.
+          Tavily, Mem0, Nebius Token Factory, SuperCompress, and Composio — wired into one loop.
+        </p>
+        <div class="fc-hero-actions">
+          <a href="#quickstart" class="fc-btn fc-btn-primary">Start building</a>
+          <a href="https://github.com/arjunkshah/loopy" class="fc-btn fc-btn-ghost">View on GitHub</a>
+        </div>
+      </section>
+
+      <section class="fc-demo-section" id="demo" aria-label="Product demo">
+        <div class="fc-demo-wrap">
+          <div class="fc-demo-shell">
+            <div class="fc-demo-chrome">
+              <div class="fc-demo-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span class="fc-demo-title">loopy serve · mission control</span>
+              <span class="fc-demo-playhint">Click to unmute</span>
             </div>
-            <div class="pipeline-flow" aria-hidden="true">
-              <span>Tavily</span><span class="arrow">→</span>
-              <span>Mem0</span><span class="arrow">→</span>
-              <span>SuperCompress</span><span class="arrow">→</span>
-              <span>Agent</span><span class="arrow">→</span>
-              <span>Composio</span>
-            </div>
-          </div>
-          <div class="hero-df-visual">
-            <div class="product-mock hero-demo-frame" id="hero-demo-frame">
-              <div class="mock-toolbar">
-                <div class="mock-dots"><span></span><span></span><span></span></div>
-                <span class="mock-title">Loopy · demo</span>
-                <span class="mock-badge">local · your keys</span>
-              </div>
-              <video
-                class="hero-demo-video"
-                src="assets/video/loopy-demo.mp4"
-                autoplay
-                muted
-                loop
-                playsinline
-                preload="auto"
-                aria-label="Loopy product demo — idea to shipped code"
-              ></video>
-            </div>
+            <video
+              id="loopy-demo-video"
+              class="fc-demo-video"
+              src="assets/video/loopy-demo.mp4"
+              controls
+              playsinline
+              preload="auto"
+              muted
+              loop
+              autoplay
+              aria-label="Loopy demo — idea to shipped code"
+            ></video>
           </div>
         </div>
       </section>
 
-      <section class="section wrap" id="features">
-        <h2 class="section-title-lg">From idea to shipped repo — without leaving your machine.</h2>
-      </section>
+      <div class="fc-pipeline" aria-hidden="true">
+        <span>Tavily</span><span class="arr">→</span>
+        <span>Mem0</span><span class="arr">→</span>
+        <span>SuperCompress</span><span class="arr">→</span>
+        <span>Agent</span><span class="arr">→</span>
+        <span>Composio</span><span class="arr">→</span>
+        <span>Deploy</span>
+      </div>
 
-      <section class="df-features">
-        <div class="df-features-inner">
-          <article class="df-feature-card">
-            <div class="df-feature-visual df-feature-visual--blue">
-              <div class="df-feature-inner">
-                <ul class="feat-stack">
-                  <li>Tavily search</li>
-                  <li>Firecrawl scrape</li>
-                  <li class="feat-stack--active">SuperCompress</li>
-                  <li>Codex build</li>
-                </ul>
-                <p class="feat-stat">65%<span>KV saved per run</span></p>
-              </div>
-            </div>
-            <div class="df-feature-copy">
-              <h3>Research without context blow-up.</h3>
-              <p>Long Tavily + Firecrawl dumps get compressed before your coding agent ever sees them.</p>
-            </div>
+      <section class="fc-section fc-wrap" id="features">
+        <p class="fc-section-meta">[ 01 / 03 ] · <em>//</em> Main features</p>
+        <h2>Start shipping today</h2>
+        <p class="fc-section-desc">The local infrastructure layer that helps your coding agent research, build, test, and ship — without leaving your laptop.</p>
+        <div class="fc-features">
+          <article class="fc-feature-card">
+            <h3>Research without context blow-up</h3>
+            <p>Tavily + Firecrawl research gets compressed by SuperCompress before your agent ever sees it. Mem0 recalls what mattered last run.</p>
           </article>
-
-          <article class="df-feature-card">
-            <div class="df-feature-visual df-feature-visual--pear">
-              <div class="df-feature-inner">
-                <ul class="feat-int-list">
-                  <li><strong>Codex</strong><span class="feat-int-ok">CLI</span></li>
-                  <li><strong>Claude Code</strong><span class="feat-int-ok">CLI</span></li>
-                  <li><strong>OpenCode</strong><span class="feat-int-pending">CLI</span></li>
-                  <li><strong>Cursor</strong><span class="feat-int-pending">Agent</span></li>
-                </ul>
-              </div>
-            </div>
-            <div class="df-feature-copy">
-              <h3>Pick your coding agent.</h3>
-              <p>Same loop — whichever local CLI you already use. Codex and Claude Code authenticate locally.</p>
-            </div>
+          <article class="fc-feature-card">
+            <h3>Any coding agent you already use</h3>
+            <p>Codex, Claude Code, OpenCode, Cursor — same loop. Parallel agents, usage failover, and manual takeover when you want to steer.</p>
           </article>
-
-          <article class="df-feature-card">
-            <div class="df-feature-visual df-feature-visual--warm">
-              <div class="df-feature-inner">
-                <ul class="feat-int-list">
-                  <li><strong>GitHub</strong><span class="feat-int-ok">Composio</span></li>
-                  <li><strong>Linear</strong><span class="feat-int-ok">Composio</span></li>
-                  <li><strong>Firecrawl</strong><span class="feat-int-ok">Composio</span></li>
-                  <li><strong>Gmail</strong><span class="feat-int-ok">Composio</span></li>
-                </ul>
-              </div>
-            </div>
-            <div class="df-feature-copy">
-              <h3>Ops when the build finishes.</h3>
-              <p>Repo updates, tickets, deep research, and email summaries — automated after every run.</p>
-            </div>
+          <article class="fc-feature-card">
+            <h3>Ops when the build finishes</h3>
+            <p>GitHub, Linear, Gmail, and deploy through Composio. Ship receipt with live URL, PR, and partner integrations on every run.</p>
           </article>
         </div>
       </section>
 
-      <section class="editorial">
-        <div class="wrap">
-          <h2 class="editorial-quote">The best software teams don't just write code — they research, compress, ship, and communicate in one loop. Loopy runs that loop on your laptop. No hosted keys. No vendor lock-in. One button from market signal to merged PR.</h2>
-        </div>
-      </section>
-
-      <section class="section wrap" id="how">
-        <h2 class="section-title">How it works</h2>
-        <div class="trust-grid" style="margin-top:32px">
-          <article class="trust-card">
-            <p class="trust-label">1 · Ideate</p>
-            <h3>Tavily finds the best idea</h3>
-            <p>Web search + synthesis. Optional seed topic — or let Loopy pick from market signals.</p>
+      <section class="fc-section fc-wrap" id="how">
+        <p class="fc-section-meta">[ 02 / 03 ] · <em>//</em> How it works</p>
+        <h2>One button. Full loop.</h2>
+        <p class="fc-section-desc">Setup runs once — then Nebius routes each build turn until QA is clean and Linear is done.</p>
+        <div class="fc-steps">
+          <article class="fc-step">
+            <p class="fc-step-num">01 · Ideate</p>
+            <h3>Tavily finds the idea</h3>
+            <p>Autosuggest ranked products or bring your own seed. Market research + synthesis before a single line of code.</p>
           </article>
-          <article class="trust-card">
-            <p class="trust-label">2 · Research</p>
-            <h3>Firecrawl scrapes specs</h3>
-            <p>Top URLs become build context — docs, competitors, references.</p>
-          </article>
-          <article class="trust-card">
-            <p class="trust-label">3 · Remember</p>
-            <h3>Mem0 recalls context</h3>
-            <p>Persistent memory across runs — preferences and decisions survive before SuperCompress trims each turn.</p>
-          </article>
-          <article class="trust-card">
-            <p class="trust-label">4 · Compress</p>
-            <h3>SuperCompress trims context</h3>
-            <p>Learned eviction keeps token usage stable so Codex sessions stay affordable.</p>
-          </article>
-          <article class="trust-card">
-            <p class="trust-label">5 · Build</p>
+          <article class="fc-step">
+            <p class="fc-step-num">02 · Build</p>
             <h3>Your agent writes code</h3>
-            <p>Local CLI — Codex and Claude Code use their own login; OpenCode and Cursor when installed.</p>
+            <p>Local CLI turns with compressed context, live SSE mission control, diffs, and QA after every turn.</p>
           </article>
-          <article class="trust-card">
-            <p class="trust-label">6 · Operate</p>
+          <article class="fc-step">
+            <p class="fc-step-num">03 · Ship</p>
             <h3>Composio ships it</h3>
-            <p>GitHub, Linear, Firecrawl, Gmail — updated after every run.</p>
-          </article>
-          <article class="trust-card">
-            <p class="trust-label">Local UI</p>
-            <h3>Manage projects locally</h3>
-            <p><code>loopy serve</code> at localhost — keys in <code>~/.loopy/</code> only.</p>
+            <p>Repo updates, Linear tickets, email summary, and optional Vercel/Railway deploy when the loop completes.</p>
           </article>
         </div>
       </section>
 
-      <section class="section wrap" id="integrations">
-        <h2 class="section-title">Integrations</h2>
-        <p class="section-desc" style="margin-top:12px;color:var(--text-secondary);max-width:640px">Research, memory, routing, and ops wired into one loop — not a single API call bolted on.</p>
-        <div class="bs-partner-grid" style="margin-top:32px">
-          <div class="bs-partner"><strong>Tavily</strong><span>Research</span></div>
-          <div class="bs-partner"><strong>Mem0</strong><span>Memory</span></div>
-          <div class="bs-partner"><strong>Nebius</strong><span>Token Factory</span></div>
-          <div class="bs-partner"><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div>
-          <div class="bs-partner"><strong>Firecrawl</strong><span>Deep scrape</span></div>
-          <div class="bs-partner"><strong>SuperCompress</strong><span>Context trim</span></div>
-          <div class="bs-partner"><strong>Stripe</strong><span>Template</span></div>
-          <div class="bs-partner"><strong>Qdrant</strong><span>Template</span></div>
-          <div class="bs-partner"><strong>MotherDuck</strong><span>Template</span></div>
-        </div>
-      </section>
-
-      <section class="section wrap" id="agents">
-        <h2 class="section-title">Supported coding agents</h2>
-        <p class="section-desc" style="margin-top:12px;color:var(--text-secondary);max-width:560px">Install any CLI on your PATH. Pick per project in the local dashboard.</p>
-        <div class="agent-grid">
-          <article class="agent-card">
-            <h3>Codex</h3>
-            <p>OpenAI Codex CLI — <code>codex exec --full-auto</code>. Authenticates via the local Codex login.</p>
-          </article>
-          <article class="agent-card">
-            <h3>Claude Code</h3>
-            <p>Anthropic's agent CLI. Authenticates via the local Claude Code login.</p>
-          </article>
-          <article class="agent-card">
-            <h3>OpenCode</h3>
-            <p>Open-source coding agent. Runs from a generated prompt file in your project dir.</p>
-          </article>
-          <article class="agent-card">
-            <h3>Cursor Agent</h3>
-            <p>Cursor's local agent CLI when installed — same loop, your subscription.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section wrap" id="quickstart">
-        <h2 class="section-title">Quickstart</h2>
-        <div class="quickstart-block">
-          <p>Clone, install, onboard, loop.</p>
+      <section class="fc-section fc-wrap" id="quickstart">
+        <p class="fc-section-meta">[ 03 / 03 ] · <em>//</em> Quickstart</p>
+        <h2>Run Loopy locally</h2>
+        <p class="fc-section-desc">Clone, install, onboard once, then loop. Keys stay in <code>~/.loopy/config.json</code>.</p>
+        <div class="fc-code-block">
           <pre><span class="cm"># Install</span>
-git clone https://github.com/arjunkshah/loopy.git
-cd loopy
+<span class="kw">git clone</span> https://github.com/arjunkshah/loopy.git
+<span class="kw">cd</span> loopy
 ./bootstrap.sh
-source .venv/bin/activate
+<span class="kw">source</span> .venv/bin/activate
 loopy serve
-<span class="cm"># → http://127.0.0.1:8787 → Open Loopy → onboard → Loop</span>
+<span class="cm"># → http://127.0.0.1:8787</span>
 
 <span class="cm"># Headless</span>
-loopy run --idea <span class="str">"CLI that syncs Linear to markdown"</span> --agent claude
-loopy run --demo
+loopy run --idea <span class="str">"CLI that syncs Linear to markdown"</span> --agent codex
 loopy doctor</pre>
         </div>
-        <div class="sponsor-row" id="stack">
-          <span class="sponsor-pill">Tavily</span>
-          <span class="sponsor-pill">Mem0</span>
-          <span class="sponsor-pill">Nebius Token Factory</span>
-          <span class="sponsor-pill">Firecrawl</span>
-          <span class="sponsor-pill">SuperCompress</span>
-          <span class="sponsor-pill">Composio</span>
-          <span class="sponsor-pill">Stripe SDK</span>
-          <span class="sponsor-pill">Qdrant SDK</span>
-          <span class="sponsor-pill">MotherDuck SDK</span>
+        <div class="fc-pills">
+          <span class="fc-pill">Tavily</span>
+          <span class="fc-pill">Mem0</span>
+          <span class="fc-pill">Nebius</span>
+          <span class="fc-pill">Firecrawl</span>
+          <span class="fc-pill">SuperCompress</span>
+          <span class="fc-pill">Composio</span>
         </div>
       </section>
 
-      <section class="section wrap" id="faq">
-        <h2 class="section-title">FAQ</h2>
-        <div class="faq-list">
-          <details class="faq-item">
-            <summary>Is this hosted?</summary>
-            <p>No. Loopy runs entirely on your machine. This website is documentation and overview only.</p>
+      <section class="fc-section fc-wrap" id="faq">
+        <p class="fc-section-meta">[ FAQ ] · <em>//</em> Common questions</p>
+        <h2>Frequently asked questions</h2>
+        <div class="fc-faq" style="margin-top:32px">
+          <details class="fc-faq-item" open>
+            <summary>Is Loopy hosted?</summary>
+            <p>No. Loopy runs entirely on your machine. This site is overview only — the product is <code>loopy serve</code> at localhost.</p>
           </details>
-          <details class="faq-item">
+          <details class="fc-faq-item">
             <summary>Where do API keys go?</summary>
-            <p><code>~/.loopy/config.json</code> — never uploaded anywhere. Configure via the local UI at <code>loopy serve</code>.</p>
+            <p><code>~/.loopy/config.json</code> on your machine. Never uploaded. Configure via onboarding or the local dashboard.</p>
           </details>
-          <details class="faq-item">
-            <summary>What is SuperCompress?</summary>
-            <p>A learned memory layer that compresses research context before your coding agent runs. Vendored from the <a href="https://github.com/arjunkshah/supercompress">SuperCompress</a> project.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Can I try without API keys?</summary>
+          <details class="fc-faq-item">
+            <summary>Can I try without keys?</summary>
             <p>Yes — <code>loopy run --demo</code> runs the full pipeline in demo mode with scaffold output.</p>
           </details>
+          <details class="fc-faq-item">
+            <summary>What agents are supported?</summary>
+            <p>Codex, Claude Code, OpenCode, Cursor Agent, and 40+ other CLIs if installed on your PATH.</p>
+          </details>
         </div>
       </section>
 
-      <section class="cta-df">
-        <div class="wrap cta-df-inner">
-          <h2>Run Loopy.</h2>
-          <p>Open source · MIT · fully local</p>
-          <a href="https://github.com/arjunkshah/loopy" class="btn btn-pear">Clone on GitHub</a>
-        </div>
+      <section class="fc-cta fc-wrap">
+        <h2>Kick back. Hit start.</h2>
+        <p>Open source · MIT · fully local</p>
+        <a href="https://github.com/arjunkshah/loopy" class="fc-btn fc-btn-primary">Clone on GitHub</a>
       </section>
     </main>
 
-    <footer class="df-footer">
-      <div class="df-footer-inner">
-        <div class="df-footer-grid">
-          <div class="df-footer-brand-col">
-            <p class="df-footer-brand">loopy</p>
-            <p class="df-footer-tagline">Local autonomous builder — your keys, your machine.</p>
-          </div>
-          <div class="df-footer-links">
-            <div>
-              <p class="df-footer-heading">Links</p>
-              <ul>
-                <li><a href="https://github.com/arjunkshah/loopy">GitHub</a></li>
-                <li><a href="https://loopy.yachts">Website</a></li>
-                <li><a href="#quickstart">Quickstart</a></li>
-                <li><a href="https://github.com/arjunkshah/supercompress">SuperCompress</a></li>
-              </ul>
-            </div>
-          </div>
+    <footer class="fc-footer fc-wrap">
+      <div class="fc-footer-inner">
+        <div>
+          <p class="fc-footer-brand">loopy</p>
+          <p class="fc-footer-tagline">Kick back, relax, and watch Loopy do its thing.</p>
         </div>
-        <p class="df-footer-copy">© 2026 Loopy · MIT</p>
+        <div class="fc-footer-links">
+          <a href="https://github.com/arjunkshah/loopy">GitHub</a>
+          <a href="https://loopy.yachts">Website</a>
+          <a href="#quickstart">Quickstart</a>
+        </div>
+        <p class="fc-footer-copy">© 2026 Loopy · MIT</p>
       </div>
     </footer>
   </div>
 
   <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    (function () {
+      const btn = document.getElementById("fc-menu-btn");
+      const menu = document.getElementById("fc-mobile-nav");
+      if (btn && menu) {
+        btn.addEventListener("click", () => {
+          const open = menu.classList.toggle("hidden");
+          btn.setAttribute("aria-expanded", open ? "false" : "true");
+        });
+        menu.querySelectorAll("a").forEach((a) => {
+          a.addEventListener("click", () => menu.classList.add("hidden"));
+        });
+      }
+
+      const video = document.getElementById("loopy-demo-video");
+      if (!video) return;
+
+      video.muted = true;
+      const play = () => video.play().catch(() => {});
+      if (document.readyState === "complete") play();
+      else window.addEventListener("load", play);
+
+      video.addEventListener("click", () => {
+        if (video.muted) video.muted = false;
+      });
+      video.addEventListener("play", () => {
+        const hint = document.querySelector(".fc-demo-playhint");
+        if (hint && !video.muted) hint.textContent = "Playing with sound";
+      });
+    })();
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script>
-    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-  </script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
-  <script src="assets/js/animations.js?v=1"></script>
-  <script src="assets/js/site.js?v=4"></script>
-  <script src="assets/js/analytics.js?v=1"></script>
 </body>
 </html>
