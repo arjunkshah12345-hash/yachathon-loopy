@@ -9,7 +9,7 @@ The full agent loop from idea → researched plan → built repo → Linear + Gi
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![CI](https://img.shields.io/badge/CI-pytest-green.svg)](.github/workflows/ci.yml)
 
-**Live demo:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy) · **Pitch script:** [HACKATHON.md](HACKATHON.md)
+**Live demo:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
 ---
 
@@ -22,8 +22,6 @@ Loopy is built for the **BuilderShip** rubric: **speed of demo · soundness · p
 | Speed | One-click **Pitch demo** in dashboard · `loopy pitch` CLI |
 | Soundness | 71 pytest tests · CI · Nebius turn routing · SuperCompress |
 | Partners | Tavily · Firecrawl · Mem0 · SuperCompress · Nebius · Composio · OpenClaw · Stripe/Qdrant/MotherDuck SDK templates |
-
-See [HACKATHON.md](HACKATHON.md) for the 90-second judge demo script.
 
 ---
 
