@@ -270,7 +270,7 @@ const Finale: React.FC = () => {
             boxShadow: '0 20px 60px rgba(255,110,176,0.55)',
           }}
         >
-          tryloopy.vercel.app
+          loopy.yachts
         </span>
       </div>
     </SceneShell>

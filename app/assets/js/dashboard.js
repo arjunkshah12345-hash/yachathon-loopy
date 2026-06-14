@@ -273,6 +273,7 @@ function copyShipReceipt() {
     "## Partner integrations",
     sponsors || "—",
     "",
+    "Website: https://loopy.yachts",
     "Repo: https://github.com/arjunkshah/loopy",
   ].join("\n");
   navigator.clipboard?.writeText(text).then(

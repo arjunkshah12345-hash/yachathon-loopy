@@ -2,13 +2,13 @@
 
 **The full loop from idea to shipped code — on your machine, with your keys.**
 
-[![Website](https://img.shields.io/badge/website-tryloopy.vercel.app-4a90a4)](https://tryloopy.vercel.app)
+[![Website](https://img.shields.io/badge/website-loopy.yachts-4a90a4)](https://loopy.yachts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 
 Loopy is a local, open-source agentic builder that researches an idea, compresses context, routes coding-agent turns, runs QA, and ships through GitHub, Linear, Firecrawl, and Gmail.
 
-**Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+**Live site:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
 ## Quickstart
 

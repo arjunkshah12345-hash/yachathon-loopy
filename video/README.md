@@ -52,4 +52,4 @@ Reference Lottie JSON specs live in `src/lottie/` if you want to import into Aft
 9. Local-first message
 10. Token stats + recap
 11. Rapid pipeline flash
-12. CTA — tryloopy.vercel.app
+12. CTA — loopy.yachts
