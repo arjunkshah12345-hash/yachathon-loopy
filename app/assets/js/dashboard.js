@@ -25,6 +25,8 @@ let setupCollapsed = false;
 let defaultAgent = "codex";
 let defaultMaxTurns = 200;
 
+document.body.classList.add("is-gating");
+
 const SETUP_PHASES = new Set([
   "tavily",
   "firecrawl",
@@ -1339,6 +1341,7 @@ async function bootDashboard() {
     loadTemplates();
   });
   showPage("compose");
+  document.body.classList.remove("is-gating");
 }
 
 async function gateOnboarding() {

@@ -61,6 +61,11 @@
 }
 .lp-page.active { display: block; }
 
+.is-gating .lp-page {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @keyframes lp-fade-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
