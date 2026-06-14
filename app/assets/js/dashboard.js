@@ -359,6 +359,13 @@ function loopBtn() {
   return $("#loop-btn");
 }
 
+function setLoopBtnRunning(running) {
+  const btn = loopBtn();
+  if (!btn) return;
+  btn.disabled = running;
+  btn.classList.toggle("running", running);
+}
+
 function switchMissionPane(name) {
   $$(".sf-mtab").forEach((t) => t.classList.toggle("active", t.dataset.pane === name));
   $$(".sf-mpane").forEach((p) => p.classList.add("hidden"));
@@ -506,30 +513,11 @@ function setStep(phaseId, status, detail) {
   if (detail) step.querySelector(".sf-step-detail").textContent = detail;
 }
 
-function showMissionStrip(on = true) {
-  $("#mission-strip")?.classList.toggle("hidden", !on);
-}
-
-function setMissionChip(id, text, on = false) {
-  const el = $(id);
-  if (!el) return;
-  el.textContent = text;
-  el.classList.toggle("is-on", on);
-}
-
-function resetMissionStrip() {
-  showMissionStrip(false);
-  setMissionChip("#mission-research", "Research once", false);
-  setMissionChip("#mission-skills", "Skills", false);
-  setMissionChip("#mission-route", "Routing…", false);
-}
-
 function resetTimeline() {
   buildTimeline();
   currentTurn = 0;
   setupCollapsed = false;
   setRunProgress(0);
-  resetMissionStrip();
   $("#mission-panes")?.classList.add("hidden");
   $("#nebius-panel")?.classList.add("hidden");
   $("#playbook-panel")?.classList.add("hidden");
@@ -667,33 +655,28 @@ function handleEvent(data) {
   if (data.type === "started") {
     resetTimeline();
     setRunProgress(8);
-    showMissionStrip(true);
     showManualPanel(true);
     loadManualMessages([]);
     if (data.max_turns) {
       currentMaxTurns = data.max_turns;
       updateTurnBadge(0, data.max_turns);
     }
-    setMissionChip("#mission-research", "Research once at kickoff", false);
     const orch = data.orchestration === "smart_router" ? " · Nebius routing" : "";
     const budget = data.max_turns ? ` · ${data.max_turns} turn budget` : "";
     setLiveStatus(`Agent company running${budget}${orch}…`, true);
     showAgentPanel("Nebius plans within your turn budget — agents build around the clock");
-    loopBtn().disabled = true;
-    loopBtn().classList.add("running");
+    setLoopBtnRunning(true);
     return;
   }
   if (data.type === "skills_loaded") {
-    showMissionStrip(true);
     const n = data.lesson_count || 0;
-    setMissionChip("#mission-skills", n ? `Skills · ${n} lessons` : "Skills loaded", true);
+    appendPlay({ message: n ? `Skills loaded · ${n} lessons` : "Skills loaded", kind: "info" });
     return;
   }
   if (data.type === "setup_complete") {
     collapseSetup();
     revealLoop();
     setRunProgress(28);
-    setMissionChip("#mission-research", "Research done ✓", true);
     appendPlay({ message: "Setup complete — build loop started", kind: "info" });
     return;
   }
@@ -733,7 +716,6 @@ function handleEvent(data) {
     if (!data.run_agent) skips.push("agent");
     if (!data.run_qa) skips.push("QA");
     const hint = data.refresh_research ? " · research refresh next turn" : "";
-    setMissionChip("#mission-route", data.reason || "Continue build", true);
     appendPlay({
       message: `Turn ${data.turn} route: ${data.reason || "continue"}${hint}${skips.length ? ` (skip: ${skips.join(", ")})` : ""}`,
       kind: "route",
@@ -825,10 +807,7 @@ function handleEvent(data) {
     setRunProgress(data.status === "completed" ? 100 : runProgressPct);
     setLiveStatus(data.status === "completed" ? "Complete ✓" : "Finished with errors", false);
     showToast(data.status === "completed" ? "Build complete" : "Run finished with errors");
-    if (activeProjectId) {
-      loopBtn().disabled = false;
-      loopBtn().classList.remove("running");
-    }
+    if (activeProjectId) setLoopBtnRunning(false);
     if (data.result?.memory) showMemory(data.result.memory);
     if (data.result?.ship_receipt) renderShipReceipt(data.result.ship_receipt);
     loadProjects();
@@ -841,10 +820,7 @@ function handleEvent(data) {
     setAgentLive(false);
     showManualPanel(false);
     setLiveStatus(`Error: ${data.message}`, false);
-    if (activeProjectId) {
-      loopBtn().disabled = false;
-      loopBtn().classList.remove("running");
-    }
+    if (activeProjectId) setLoopBtnRunning(false);
     loadProjects();
   }
 }
@@ -886,18 +862,10 @@ function applyRun(run) {
       showManualPanel(true);
       if (run.manual_messages) loadManualMessages(run.manual_messages);
       setLiveStatus("Running…", true);
-      const btn = loopBtn();
-      if (btn) {
-        btn.disabled = true;
-        btn.classList.add("running");
-      }
+      setLoopBtnRunning(true);
     }
   } else if (activeProjectId === run.project_id) {
-    const btn = loopBtn();
-    if (btn) {
-      btn.disabled = false;
-      btn.classList.remove("running");
-    }
+    setLoopBtnRunning(false);
   }
 }
 
@@ -1062,11 +1030,7 @@ function newProject() {
   resetTimeline();
   showPage("compose");
   $("#view-settings")?.classList.add("hidden");
-  const btn = loopBtn();
-  if (btn) {
-    btn.disabled = false;
-    btn.classList.remove("running");
-  }
+  setLoopBtnRunning(false);
   loadProjects();
 }
 
@@ -1119,27 +1083,15 @@ async function selectProject(id) {
         connectStream(latestRun.id, id);
         setLiveStatus("Running…", true);
         showManualPanel(true);
-        const btn = loopBtn();
-        if (btn) {
-          btn.disabled = true;
-          btn.classList.add("running");
-        }
+        setLoopBtnRunning(true);
       } else {
         setLiveStatus(latestRun?.status === "error" ? "Error" : "Complete", false);
-        const btn = loopBtn();
-        if (btn) {
-          btn.disabled = false;
-          btn.classList.remove("running");
-        }
+        setLoopBtnRunning(false);
       }
     }
   } else {
     setLiveStatus("Idle", false);
-    const btn = loopBtn();
-    if (btn) {
-      btn.disabled = false;
-      btn.classList.remove("running");
-    }
+    setLoopBtnRunning(false);
   }
 
   showPage(page);
@@ -1186,12 +1138,41 @@ async function deleteProject(id, e) {
   await loadProjects();
 }
 
-async function startLoop() {
-  const prompt = $("#loop-prompt").value.trim();
+async function resolveLoopPrompt() {
+  const input = $("#loop-prompt");
+  let prompt = input?.value?.trim() || "";
+  if (prompt) return prompt;
+  try {
+    const data = await api("/suggest", {
+      method: "POST",
+      body: JSON.stringify({ seed: "", count: 1 }),
+    });
+    const pick = data.suggestions?.[0];
+    prompt = (pick?.idea || pick?.title || "").trim();
+    if (prompt && input) input.value = prompt;
+  } catch (_) {}
   if (!prompt) {
-    showToast("Describe what you want to build");
-    return;
+    prompt = "Greenfield MVP — research a real gap and ship a small useful product";
+    if (input) input.value = prompt;
   }
+  return prompt;
+}
+
+async function startLoop() {
+  const btn = loopBtn();
+  if (btn?.classList.contains("running")) return;
+
+  let prompt = $("#loop-prompt")?.value?.trim() || "";
+  if (!prompt) {
+    setLiveStatus("Ideating…", true);
+    if (btn) btn.disabled = true;
+    try {
+      prompt = await resolveLoopPrompt();
+    } finally {
+      if (btn && !activeRunId) btn.disabled = false;
+    }
+  }
+  if (!prompt) return;
   const agent = defaultAgent || "codex";
   const template_id = "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
@@ -1229,11 +1210,7 @@ async function startLoop() {
 
   resetTimeline();
   setLiveStatus("Starting…", true);
-  const btn = loopBtn();
-  if (btn) {
-    btn.disabled = true;
-    btn.classList.add("running");
-  }
+  setLoopBtnRunning(true);
   try {
     const { run_id } = await api(`/projects/${pid}/run`, {
       method: "POST",
@@ -1246,10 +1223,7 @@ async function startLoop() {
     const msg = e?.message || "Failed to start";
     setLiveStatus(msg, false);
     appendPlay({ message: msg, kind: "error" });
-    if (btn) {
-      btn.disabled = false;
-      btn.classList.remove("running");
-    }
+    setLoopBtnRunning(false);
   }
 }
 
