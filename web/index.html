@@ -13,7 +13,7 @@
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=2" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=3" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
@@ -70,24 +70,45 @@
             </div>
           </div>
           <div class="hero-visual">
-            <div class="hero-frame">
+            <div class="hero-frame" id="hero-mock">
               <div class="hero-frame-bar">
                 <div class="frame-dots"><span></span><span></span><span></span></div>
-                <span class="frame-title">Loopy · demo</span>
+                <span class="frame-title">Loopy · loop</span>
                 <span class="frame-badge">local · your keys</span>
               </div>
-              <video
-                class="hero-video"
-                src="assets/video/loopy-demo-web.mp4"
-                poster="assets/video/loopy-demo-poster.jpg"
-                autoplay
-                muted
-                loop
-                playsinline
-                controls
-                preload="metadata"
-                aria-label="Loopy product demo"
-              ></video>
+              <div class="mock-chat" aria-label="Loopy product mock — agent loop in action">
+                <div class="mock-msg mock-msg--user mock-step" data-delay="500">
+                  <p>Build a CLI that syncs <span class="mock-chip">Linear</span> tickets to markdown — run <span class="mock-chip">Tavily</span> research first.</p>
+                </div>
+                <div class="mock-sources mock-step" data-delay="400">
+                  <div class="source-orbs" aria-hidden="true">
+                    <span class="orb" title="Tavily">T</span>
+                    <span class="orb" title="Firecrawl">F</span>
+                    <span class="orb" title="GitHub">G</span>
+                    <span class="orb" title="Linear">L</span>
+                    <span class="orb" title="Gmail">M</span>
+                    <span class="orb" title="Mem0">0</span>
+                  </div>
+                  <span class="mock-sources-label">Reviewed 8 sources</span>
+                </div>
+                <p class="mock-msg mock-msg--agent mock-step" data-delay="700">
+                  Mem0 recalled 3 preferences. SuperCompress trimmed research by <strong>61%</strong>. Routing turn 2 to Codex with compressed build spec.
+                </p>
+                <div class="mock-card mock-step" data-delay="550">
+                  <div class="mock-card-label">Loop status</div>
+                  <div class="mock-pipeline">
+                    <span class="mock-phase done">Tavily</span>
+                    <span class="mock-phase done">Mem0</span>
+                    <span class="mock-phase done">Compress</span>
+                    <span class="mock-phase active">Codex</span>
+                    <span class="mock-phase">Composio</span>
+                  </div>
+                  <div class="mock-card-foot">
+                    <span class="mock-stat-dot"></span>
+                    GitHub PR draft ready · Linear LOO-12 updated
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -101,16 +122,24 @@
           <div class="features-grid">
             <article class="feature-card reveal">
               <div class="feature-visual feature-visual--blue">
-                <div class="feature-ui">
-                  <div class="feature-ui-bar">Research pipeline</div>
-                  <div class="feature-ui-body">
-                    <ul class="stack-list">
-                      <li>Tavily search</li>
-                      <li>Firecrawl scrape</li>
-                      <li class="active">SuperCompress</li>
-                      <li>Agent build</li>
-                    </ul>
-                    <p class="feature-stat">65%<span>KV saved per run</span></p>
+                <div class="feature-ui feature-ui--req">
+                  <div class="feature-ui-bar">
+                    <span>Build spec</span>
+                    <span class="req-count">12 reqs</span>
+                  </div>
+                  <div class="req-scroll-wrap">
+                    <div class="req-scroll-track" id="req-scroll">
+                      <div class="req-row"><span class="req-id">REQ-001</span><span class="req-tag ok">Ready</span><span class="req-text">Tavily market search + idea synthesis</span></div>
+                      <div class="req-row"><span class="req-id">REQ-002</span><span class="req-tag ok">Ready</span><span class="req-text">Firecrawl scrape top competitor docs</span></div>
+                      <div class="req-row"><span class="req-id">REQ-003</span><span class="req-tag warn">Compress</span><span class="req-text">SuperCompress research before agent</span></div>
+                      <div class="req-row"><span class="req-id">REQ-004</span><span class="req-tag">Pending</span><span class="req-text">Mem0 recall user preferences</span></div>
+                      <div class="req-row"><span class="req-id">REQ-005</span><span class="req-tag">Pending</span><span class="req-text">Codex scaffold CLI + pytest suite</span></div>
+                      <div class="req-row"><span class="req-id">REQ-006</span><span class="req-tag">Pending</span><span class="req-text">Browser QA on localhost preview</span></div>
+                      <div class="req-row"><span class="req-id">REQ-007</span><span class="req-tag">Pending</span><span class="req-text">GitHub push + Linear ticket sync</span></div>
+                      <div class="req-row"><span class="req-id">REQ-008</span><span class="req-tag">Pending</span><span class="req-text">Gmail ship summary to founder</span></div>
+                      <div class="req-row"><span class="req-id">REQ-009</span><span class="req-tag">Pending</span><span class="req-text">Vercel deploy when QA clean</span></div>
+                      <div class="req-row"><span class="req-id">REQ-010</span><span class="req-tag">Pending</span><span class="req-text">Nebius route next turn vs ship</span></div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -125,8 +154,8 @@
                 <div class="feature-ui">
                   <div class="feature-ui-bar">Coding agents</div>
                   <div class="feature-ui-body">
-                    <ul class="agent-list">
-                      <li><strong>Codex</strong><span class="ok">CLI</span></li>
+                    <ul class="agent-list" id="agent-cycle">
+                      <li class="active"><strong>Codex</strong><span class="ok">building</span></li>
                       <li><strong>Claude Code</strong><span class="ok">CLI</span></li>
                       <li><strong>OpenCode</strong><span class="ok">CLI</span></li>
                       <li><strong>Cursor</strong><span class="ok">Agent</span></li>
@@ -145,8 +174,8 @@
                 <div class="feature-ui">
                   <div class="feature-ui-bar">Post-build ops</div>
                   <div class="feature-ui-body">
-                    <ul class="ops-list">
-                      <li><span class="ops-dot"></span>GitHub repo updated</li>
+                    <ul class="ops-list" id="ops-cycle">
+                      <li class="active"><span class="ops-dot"></span>GitHub repo updated</li>
                       <li><span class="ops-dot"></span>Linear ticket created</li>
                       <li><span class="ops-dot"></span>Firecrawl deep scrape</li>
                       <li><span class="ops-dot"></span>Gmail summary sent</li>
@@ -163,9 +192,10 @@
         </div>
       </section>
 
-      <section class="editorial">
-        <div class="container editorial-inner">
-          <h2 class="editorial-quote">
+      <section class="editorial-scroll">
+        <div class="editorial-sticky">
+          <div class="container editorial-inner">
+            <h2 class="editorial-quote">
             <span class="editorial-word dim">For</span>
             <span class="editorial-word dim">years,</span>
             <span class="editorial-word dim">solo</span>
@@ -210,26 +240,59 @@
             <span class="editorial-word dim">your</span>
             <span class="editorial-word dim">laptop.</span>
           </h2>
+          </div>
         </div>
       </section>
 
-      <section class="proof">
+      <section class="powered">
         <div class="container">
-          <span class="section-eyebrow reveal">Built for solo founders</span>
-          <h2 class="proof-head reveal">Stop juggling five different tools.</h2>
-          <div class="proof-grid">
-            <figure class="proof-card reveal">
-              <blockquote>&ldquo;I used to lose context every time I switched agents. Loopy keeps the whole loop in one place.&rdquo;</blockquote>
-              <cite>Solo founder · side project shipper</cite>
-            </figure>
-            <figure class="proof-card reveal">
-              <blockquote>&ldquo;The Ship Receipt alone is worth it — GitHub, Linear, and Gmail proof in one paste.&rdquo;</blockquote>
-              <cite>Indie hacker · BuilderShip</cite>
-            </figure>
-            <figure class="proof-card reveal">
-              <blockquote>&ldquo;SuperCompress saved my Codex session. 65% less context noise on the first run.&rdquo;</blockquote>
-              <cite>Developer · local-first builder</cite>
-            </figure>
+          <span class="section-eyebrow reveal">Powered by</span>
+          <h2 class="proof-head reveal">The tools behind every loop</h2>
+          <p class="section-lead reveal">Deep integrations — not logo slides on a deck. Each sponsor is wired into a real pipeline phase.</p>
+        </div>
+        <div class="logo-marquee reveal" aria-label="Integration partners">
+          <div class="logo-track">
+            <span class="logo-pill logo-pill--tavily">Tavily</span>
+            <span class="logo-pill logo-pill--firecrawl">Firecrawl</span>
+            <span class="logo-pill logo-pill--mem0">Mem0</span>
+            <span class="logo-pill logo-pill--compress">SuperCompress</span>
+            <span class="logo-pill logo-pill--nebius">Nebius</span>
+            <span class="logo-pill logo-pill--composio">Composio</span>
+            <span class="logo-pill logo-pill--github">GitHub</span>
+            <span class="logo-pill logo-pill--linear">Linear</span>
+            <span class="logo-pill logo-pill--gmail">Gmail</span>
+            <span class="logo-pill logo-pill--codex">Codex</span>
+            <span class="logo-pill logo-pill--claude">Claude Code</span>
+            <span class="logo-pill logo-pill--cursor">Cursor</span>
+            <span class="logo-pill logo-pill--stripe">Stripe</span>
+            <span class="logo-pill logo-pill--qdrant">Qdrant</span>
+            <span class="logo-pill logo-pill--motherduck">MotherDuck</span>
+            <!-- duplicate for seamless loop -->
+            <span class="logo-pill logo-pill--tavily" aria-hidden="true">Tavily</span>
+            <span class="logo-pill logo-pill--firecrawl" aria-hidden="true">Firecrawl</span>
+            <span class="logo-pill logo-pill--mem0" aria-hidden="true">Mem0</span>
+            <span class="logo-pill logo-pill--compress" aria-hidden="true">SuperCompress</span>
+            <span class="logo-pill logo-pill--nebius" aria-hidden="true">Nebius</span>
+            <span class="logo-pill logo-pill--composio" aria-hidden="true">Composio</span>
+            <span class="logo-pill logo-pill--github" aria-hidden="true">GitHub</span>
+            <span class="logo-pill logo-pill--linear" aria-hidden="true">Linear</span>
+            <span class="logo-pill logo-pill--gmail" aria-hidden="true">Gmail</span>
+            <span class="logo-pill logo-pill--codex" aria-hidden="true">Codex</span>
+            <span class="logo-pill logo-pill--claude" aria-hidden="true">Claude Code</span>
+            <span class="logo-pill logo-pill--cursor" aria-hidden="true">Cursor</span>
+            <span class="logo-pill logo-pill--stripe" aria-hidden="true">Stripe</span>
+            <span class="logo-pill logo-pill--qdrant" aria-hidden="true">Qdrant</span>
+            <span class="logo-pill logo-pill--motherduck" aria-hidden="true">MotherDuck</span>
+          </div>
+        </div>
+        <div class="container powered-grid-wrap reveal">
+          <div class="powered-grid">
+            <article class="powered-card"><span class="powered-icon logo-pill--tavily">T</span><div><strong>Tavily</strong><span>Research &amp; ideation</span></div></article>
+            <article class="powered-card"><span class="powered-icon logo-pill--mem0">M</span><div><strong>Mem0</strong><span>Persistent memory</span></div></article>
+            <article class="powered-card"><span class="powered-icon logo-pill--compress">S</span><div><strong>SuperCompress</strong><span>Context eviction</span></div></article>
+            <article class="powered-card"><span class="powered-icon logo-pill--nebius">N</span><div><strong>Nebius</strong><span>Plan · brand · route</span></div></article>
+            <article class="powered-card"><span class="powered-icon logo-pill--composio">C</span><div><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div></article>
+            <article class="powered-card"><span class="powered-icon logo-pill--firecrawl">F</span><div><strong>Firecrawl</strong><span>Deep scrape</span></div></article>
           </div>
         </div>
       </section>
@@ -273,22 +336,6 @@
         </div>
       </section>
 
-      <section class="integrations">
-        <div class="container">
-          <span class="section-eyebrow reveal">Stack</span>
-          <h2 class="trust-head reveal">Integrations</h2>
-          <div class="integrations-grid reveal">
-            <div class="integration-pill"><strong>Tavily</strong><span>Research</span></div>
-            <div class="integration-pill"><strong>Mem0</strong><span>Memory</span></div>
-            <div class="integration-pill"><strong>SuperCompress</strong><span>Context trim</span></div>
-            <div class="integration-pill"><strong>Composio</strong><span>GitHub · Linear</span></div>
-            <div class="integration-pill"><strong>Firecrawl</strong><span>Deep scrape</span></div>
-            <div class="integration-pill"><strong>Codex</strong><span>Build agent</span></div>
-            <div class="integration-pill"><strong>Claude Code</strong><span>Build agent</span></div>
-            <div class="integration-pill"><strong>Cursor</strong><span>Build agent</span></div>
-          </div>
-        </div>
-      </section>
 
       <section class="quickstart" id="quickstart">
         <div class="container">
@@ -409,7 +456,8 @@ loopy doctor</pre>
     window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
-  <script src="assets/js/datafruit.js?v=1"></script>
+  <script src="assets/js/mock-animations.js?v=1"></script>
+  <script src="assets/js/datafruit.js?v=2"></script>
   <script src="assets/js/analytics.js?v=1"></script>
 </body>
 </html>

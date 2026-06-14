@@ -49,17 +49,8 @@
     ["hero-lead", "hero-actions", "hero-visual"].forEach((cls) => {
       document.querySelector("." + cls)?.classList.add("is-in");
     });
-  }
-
-  function initHeroVideo() {
-    const video = document.querySelector(".hero-video");
-    if (!video) return;
-    const play = () => {
-      const p = video.play();
-      if (p?.catch) p.catch(() => {});
-    };
-    play();
-    video.addEventListener("loadeddata", play, { once: true });
+    window.MockAnimations?.runHeroMock();
+    window.MockAnimations?.initParallax();
   }
 
   function initFaq() {
@@ -93,42 +84,19 @@
   }
 
   function initEditorial() {
-    const quote = document.querySelector(".editorial-quote");
-    if (!quote || reduced) return;
-    const words = quote.querySelectorAll(".editorial-word");
-    if (!words.length) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          words.forEach((w, i) => {
-            setTimeout(() => w.classList.add("lit"), i * 28);
-          });
-          io.disconnect();
-        });
-      },
-      { threshold: 0.35 }
-    );
-    io.observe(quote);
+    window.MockAnimations?.initEditorialScroll();
   }
 
   function initStackCycle() {
-    const items = [...document.querySelectorAll(".stack-list li")];
-    if (!items.length || reduced) return;
-    let idx = 0;
-    setInterval(() => {
-      items.forEach((li) => li.classList.remove("active"));
-      items[idx]?.classList.add("active");
-      idx = (idx + 1) % items.length;
-    }, 2000);
+    window.MockAnimations?.initReqScroll();
+    window.MockAnimations?.initAgentCycle();
+    window.MockAnimations?.initOpsPulse();
   }
 
   function init() {
     initMobileNav();
     initHeroWords();
     initHeroEnter();
-    initHeroVideo();
     initFaq();
     initReveal();
     initEditorial();
