@@ -78,8 +78,13 @@ class UserSecrets(BaseModel):
     # Parallel agents + deploy
     parallel_agents: bool = False
     secondary_agent: str = "claude"
-    deploy_target: Literal["auto", "vercel", "railway", "none"] = "auto"
+    deploy_target: Literal["vercel", "none"] = "vercel"
     vercel_token: str = ""
+
+    @field_validator("deploy_target", mode="before")
+    @classmethod
+    def migrate_deploy_target(cls, value: object) -> object:
+        return "none" if value == "none" else "vercel"
 
     # Concurrent builds + agent quota failover
     max_concurrent_runs: int = 3

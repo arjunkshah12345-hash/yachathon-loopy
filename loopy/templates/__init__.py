@@ -48,6 +48,22 @@ def list_templates() -> List[dict]:
     return [t.to_dict() for t in TEMPLATES.values()]
 
 
+def _write_vercel_python_entrypoint(workdir: Path, app_import: str) -> None:
+    api_dir = workdir / "api"
+    api_dir.mkdir(exist_ok=True)
+    (api_dir / "index.py").write_text(
+        f'"""Vercel production entrypoint."""\n\nfrom {app_import} import app\n\n__all__ = ["app"]\n',
+        encoding="utf-8",
+    )
+    (workdir / "vercel.json").write_text(
+        '{\n'
+        '  "$schema": "https://openapi.vercel.sh/vercel.json",\n'
+        '  "rewrites": [{"source": "/(.*)", "destination": "/api/index"}]\n'
+        '}\n',
+        encoding="utf-8",
+    )
+
+
 def apply_template(workdir: Path, template_id: str, idea: str = "") -> str:
     """Seed workdir files. Returns agent hint block."""
     workdir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +77,7 @@ def apply_template(workdir: Path, template_id: str, idea: str = "") -> str:
 name = "app"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["typer>=0.12.0", "rich>=13.0.0"]
+dependencies = ["typer>=0.12.0", "rich>=13.0.0", "fastapi>=0.115.0"]
 
 [project.scripts]
 app = "app.main:app"
@@ -82,6 +98,12 @@ testpaths = ["tests"]
             "from typer.testing import CliRunner\nfrom app.main import app\n\nrunner = CliRunner()\n\ndef test_hello():\n    r = runner.invoke(app, [\"hello\"])\n    assert r.exit_code == 0\n",
             encoding="utf-8",
         )
+        (workdir / "app" / "web.py").write_text(
+            'from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get("/")\ndef root():\n'
+            '    return {"product": "app", "cli": "app"}\n',
+            encoding="utf-8",
+        )
+        _write_vercel_python_entrypoint(workdir, "app.web")
         return f"## Template: Python CLI\nBuild on Typer scaffold. Idea: {idea}"
 
     if tid == "python-api":
@@ -100,7 +122,9 @@ testpaths = ["tests"]
         (workdir / "api").mkdir(exist_ok=True)
         (workdir / "api" / "__init__.py").write_text("", encoding="utf-8")
         (workdir / "api" / "main.py").write_text(
-            'from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get("/health")\ndef health():\n    return {"ok": True}\n',
+            'from fastapi import FastAPI\n\napp = FastAPI()\n\n'
+            '@app.get("/")\ndef root():\n    return {"product": "api", "ok": True}\n\n'
+            '@app.get("/health")\ndef health():\n    return {"ok": True}\n',
             encoding="utf-8",
         )
         (workdir / "tests").mkdir(exist_ok=True)
@@ -108,6 +132,7 @@ testpaths = ["tests"]
             "from fastapi.testclient import TestClient\nfrom api.main import app\n\ndef test_health():\n    assert TestClient(app).get(\"/health\").json()[\"ok\"]\n",
             encoding="utf-8",
         )
+        _write_vercel_python_entrypoint(workdir, "api.main")
         return f"## Template: Python API\nExtend FastAPI scaffold. Idea: {idea}"
 
     if tid == "nextjs":
@@ -145,6 +170,7 @@ testpaths = ["tests"]
             '"""Stripe SaaS scaffold — BuilderShip SDK template."""\n'
             "import os\nimport stripe\nfrom fastapi import FastAPI, Request\n\n"
             "stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', '')\napp = FastAPI()\n\n"
+            '@app.get("/")\ndef root():\n    return {"product": "stripe-saas", "ok": True}\n\n'
             '@app.get("/health")\ndef health():\n    return {"ok": True, "stripe_configured": bool(stripe.api_key)}\n',
             encoding="utf-8",
         )
@@ -158,6 +184,7 @@ testpaths = ["tests"]
             "# Stripe (BuilderShip SDK)\n\nSet STRIPE_SECRET_KEY. Implement Checkout + webhook handler.\n",
             encoding="utf-8",
         )
+        _write_vercel_python_entrypoint(workdir, "app.main")
         return f"## Template: Stripe SaaS (BuilderShip SDK)\nWire Checkout + webhooks. Idea: {idea}"
 
     if tid == "qdrant-rag":
@@ -191,6 +218,12 @@ testpaths = ["tests"]
             "# Qdrant (BuilderShip SDK)\n\nSet QDRANT_URL + QDRANT_API_KEY. Implement ingest + query.\n",
             encoding="utf-8",
         )
+        (workdir / "rag" / "web.py").write_text(
+            'from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get("/")\ndef root():\n'
+            '    return {"product": "qdrant-rag", "ok": True}\n',
+            encoding="utf-8",
+        )
+        _write_vercel_python_entrypoint(workdir, "rag.web")
         return f"## Template: Qdrant RAG (BuilderShip SDK)\nBuild retrieval layer. Idea: {idea}"
 
     if tid == "motherduck-analytics":
@@ -199,7 +232,7 @@ testpaths = ["tests"]
 name = "motherduck-analytics"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["duckdb>=1.0.0", "pandas>=2.0.0"]
+dependencies = ["duckdb>=1.0.0", "pandas>=2.0.0", "fastapi>=0.115.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -225,6 +258,12 @@ testpaths = ["tests"]
             "# MotherDuck (BuilderShip SDK)\n\nSet MOTHERDUCK_TOKEN. Add SQL transforms + exports.\n",
             encoding="utf-8",
         )
+        (workdir / "analytics" / "web.py").write_text(
+            'from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get("/")\ndef root():\n'
+            '    return {"product": "motherduck-analytics", "ok": True}\n',
+            encoding="utf-8",
+        )
+        _write_vercel_python_entrypoint(workdir, "analytics.web")
         return f"## Template: MotherDuck analytics (BuilderShip SDK)\nBuild SQL pipeline. Idea: {idea}"
 
     return ""

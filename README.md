@@ -22,7 +22,7 @@ Loopy is built for the official **BuilderShip** rubric: **working demo · integr
 | Working demo | One-click **Pitch demo** · tested repo · GitHub/Linear/Gmail receipt · live deploy |
 | Integration depth | Tavily · Firecrawl · Mem0 · SuperCompress · Nebius · Composio · OpenClaw |
 | Usefulness | A solo founder goes from product idea to a tracked, deployed MVP without supervising every turn |
-| Code quality | 73 pytest tests · CI · browser QA · bounded routing · explicit failure handling |
+| Code quality | 82 pytest tests · CI · browser QA · bounded routing · explicit failure handling |
 | Pitch + story | 90-second flow ending on a judge-verifiable proof ledger |
 
 ---
@@ -60,7 +60,7 @@ Try without keys: `loopy run --demo`
 | **Build** | Your coding agent writes the code | OpenClaw + 40+ agent CLIs |
 | **QA** | pytest + browser review | Built-in |
 | **Ship** | PR/push, Linear sync, completion email | Composio |
-| **Deploy** | Vercel or Railway when configured | Auto-detect |
+| **Deploy** | Production deploy with reachability verification | Vercel |
 
 The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing goes no-op. Turn budget is a safety ceiling.
 
@@ -99,7 +99,7 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 - **Composio** — GitHub, Linear, Gmail, Firecrawl with Connect Link OAuth
 - **Git sync** — push or PR mode per project
 - **Linear tracking** — project + issue lifecycle through completion
-- **Deploy** — Vercel / Railway auto-deploy after clean QA
+- **Deploy** — verified Vercel production deployment after clean QA
 - **Webhooks** — optional outbound on run complete
 - **Portfolio queue** — overnight batch: `loopy queue-add`, `loopy queue-run`, `loopy schedule`
 
@@ -151,7 +151,7 @@ All config lives in `~/.loopy/config.json` — never uploaded.
 loopy/     Python package — orchestrator, agents, memory, integrations
 app/       Local onboarding + dashboard UI
 web/       Marketing site (loopy.yachts)
-tests/     73 pytest tests
+tests/     82 pytest tests
 ```
 
 ---

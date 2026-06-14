@@ -1,7 +1,9 @@
 """Deploy + ship receipt tests."""
 
+import urllib.error
 from pathlib import Path
 
+from loopy.integrations import deploy
 from loopy.integrations.deploy import DeployResult, deploy_project
 from loopy.ship_receipt import build_ship_receipt
 
@@ -17,6 +19,65 @@ def test_deploy_demo_vercel(tmp_path: Path):
 def test_deploy_disabled(tmp_path: Path):
     result = deploy_project(tmp_path, target="none")
     assert not result.success
+
+
+def test_vercel_deploy_is_production_and_verified(tmp_path: Path, monkeypatch):
+    (tmp_path / "index.html").write_text("ok")
+    calls = []
+    monkeypatch.setattr(deploy.shutil, "which", lambda name: "/opt/homebrew/bin/vercel" if name == "vercel" else None)
+
+    def fake_run(cmd, workdir, **kwargs):
+        calls.append((cmd, kwargs))
+        return 0, "Production: https://verified.vercel.app"
+
+    monkeypatch.setattr(deploy, "_run", fake_run)
+    monkeypatch.setattr(deploy, "_verify_url", lambda url: (True, "HTTP 200"))
+    result = deploy_project(tmp_path)
+    assert result.success
+    assert result.url == "https://verified.vercel.app"
+    assert calls[0][0][:4] == ["vercel", "link", "--yes", "--project"]
+    assert calls[1][0][:4] == ["vercel", "deploy", "--prod", "--yes"]
+
+
+def test_vercel_deploy_rejects_unreachable_url(tmp_path: Path, monkeypatch):
+    (tmp_path / "index.html").write_text("ok")
+    monkeypatch.setattr(deploy.shutil, "which", lambda name: "/opt/homebrew/bin/vercel" if name == "vercel" else None)
+    monkeypatch.setattr(
+        deploy,
+        "_run",
+        lambda *args, **kwargs: (0, "Production: https://broken.vercel.app"),
+    )
+    monkeypatch.setattr(deploy, "_verify_url", lambda url: (False, "HTTP 500"))
+    result = deploy_project(tmp_path)
+    assert not result.success
+    assert "verification" in result.message
+
+
+def test_vercel_deploy_requires_compatible_project(tmp_path: Path):
+    result = deploy_project(tmp_path)
+    assert not result.success
+    assert "not Vercel-ready" in result.message
+
+
+def test_verify_url_accepts_health_endpoint(monkeypatch):
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+    def fake_urlopen(request, timeout):
+        if request.full_url.endswith("/health"):
+            return Response()
+        raise urllib.error.HTTPError(request.full_url, 404, "not found", {}, None)
+
+    monkeypatch.setattr(deploy.urllib.request, "urlopen", fake_urlopen)
+    success, message = deploy._verify_url("https://api.vercel.app", attempts=1, delay=0)
+    assert success
+    assert message == "HTTP 200 at /health"
 
 
 def test_build_ship_receipt():

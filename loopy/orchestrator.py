@@ -130,6 +130,7 @@ def _initial_agent_prompt(
 ## Instructions
 - Scaffold MVP. Include README + tests.
 - Push all source code to GitHub — not just markdown.
+- Make the project deployable on Vercel production. Include the required Vercel entrypoint/config.
 - Nebius routes later turns — research will not repeat unless explicitly refreshed.
 
 Build now.
@@ -152,6 +153,7 @@ def _followup_agent_prompt(
 {_integration_block(tracking)}
 
 Commit and push all code files when done. Do not restart from scratch.
+Keep the project deployable on Vercel production.
 """
 
 
@@ -691,13 +693,14 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
 
         completion: Dict[str, Any] = {}
         deploy_info: Dict[str, Any] = {}
+        deploy_ok = secrets.deploy_target == "none"
         if build_complete:
             ctx.emit({"type": "play_by_play", "message": "Sending completion email…", "kind": "composio"})
             completion = tracker.complete(
                 idea, turns_completed, plan, workdir=workdir, qa=last_qa
             )
             if secrets.deploy_target != "none":
-                ctx.start_phase("deploy", "Deploy", "Vercel / Railway…", stage="loop")
+                ctx.start_phase("deploy", "Vercel", "Production deploy + URL verification…", stage="loop")
                 deploy_result = deploy_project(
                     workdir,
                     target=secrets.deploy_target,
@@ -705,6 +708,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
                     vercel_token=secrets.vercel_token,
                 )
                 deploy_info = deploy_result.to_dict()
+                deploy_ok = deploy_result.success
                 ctx.finish_phase(
                     "deploy",
                     deploy_result.url or deploy_result.message[:80],
@@ -750,7 +754,8 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
             ),
         )
 
-        update_project(project.id, status="built" if agent_ok and build_complete else "error")
+        run_ok = agent_ok and build_complete and deploy_ok
+        update_project(project.id, status="built" if run_ok else "error")
         result = {
             "idea": idea,
             "plan": plan,
@@ -770,7 +775,7 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budg
             "ship_receipt": ship_receipt,
             "workdir": str(workdir),
         }
-        status = "completed" if agent_ok else "failed"
+        status = "completed" if run_ok else "failed"
         update_run(run.id, status=status, phases=ctx.phases, result=result, current_phase="", finished_at=_ts())
         ctx.emit({"type": "ship_receipt", **ship_receipt})
         ctx.emit({"type": "complete", "status": status, "result": result})

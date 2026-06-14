@@ -62,3 +62,8 @@ def test_copy_legacy_tree_when_loopy_missing(isolated_config):
     assert config_file.exists()
     assert json.loads(config_file.read_text())["tavily_api_key"] == "tv-1"
     assert (config_dir / "projects").exists()
+
+
+@pytest.mark.parametrize("legacy_target", ["auto", "railway", "vercel", None])
+def test_old_deploy_targets_migrate_to_vercel(legacy_target):
+    assert UserSecrets(deploy_target=legacy_target).deploy_target == "vercel"

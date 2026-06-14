@@ -19,6 +19,16 @@ def test_apply_cli_template(tmp_path):
     hint = apply_template(wd, "cli", "sync tool")
     assert "CLI" in hint
     assert (wd / "app" / "main.py").exists()
+    assert (wd / "api" / "index.py").exists()
+    assert (wd / "vercel.json").exists()
+
+
+def test_python_templates_are_vercel_ready(tmp_path):
+    for template_id in ("python-api", "stripe-saas", "qdrant-rag", "motherduck-analytics"):
+        wd = tmp_path / template_id
+        apply_template(wd, template_id, "ship it")
+        assert (wd / "api" / "index.py").exists()
+        assert (wd / "vercel.json").exists()
 
 
 def test_workdir_diff_empty(tmp_path):
