@@ -536,19 +536,22 @@ if APP_DIR.exists():
     app.mount("/assets", StaticFiles(directory=APP_DIR / "assets"), name="assets")
 
 
+_NO_CACHE = {"Cache-Control": "no-store, no-cache, must-revalidate"}
+
+
 @app.get("/")
 def landing() -> FileResponse:
-    return FileResponse(APP_DIR / "landing.html")
+    return FileResponse(APP_DIR / "landing.html", headers=_NO_CACHE)
 
 
 @app.get("/dashboard")
 def dashboard() -> FileResponse:
-    return FileResponse(APP_DIR / "dashboard.html")
+    return FileResponse(APP_DIR / "dashboard.html", headers=_NO_CACHE)
 
 
 @app.get("/onboarding")
 def onboarding() -> FileResponse:
-    return FileResponse(APP_DIR / "onboarding.html")
+    return FileResponse(APP_DIR / "onboarding.html", headers=_NO_CACHE)
 
 
 @app.get("/site")
