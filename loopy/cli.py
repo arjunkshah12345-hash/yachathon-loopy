@@ -26,6 +26,45 @@ def serve(host: str = "127.0.0.1", port: int = 8787) -> None:
 
 
 @app.command()
+def pitch(
+    demo: bool = typer.Option(False, "--demo", help="Demo mode without live APIs"),
+    agent: str = typer.Option("codex", help="Coding agent CLI"),
+    template: str = typer.Option("stripe-saas", help="SDK template id"),
+    turns: int = typer.Option(12, help="Max turn budget"),
+) -> None:
+    """Run the BuilderShip pitch preset (Stripe SDK · 12 turns)."""
+    import os
+
+    if demo:
+        os.environ["LOOPY_DEMO"] = "1"
+    ensure_dirs()
+    init_db()
+    secrets = load_secrets()
+    idea = (
+        "Build a Stripe SaaS CLI that syncs Linear tickets to markdown — "
+        "ship an MVP in 12 turns."
+    )
+    if not demo:
+        from loopy.integrations.composio_connections import ComposioConnectionManager
+
+        state = ComposioConnectionManager(secrets).status()
+        if not state["ready"]:
+            pending = [name.title() for name, item in state["connections"].items() if not item["connected"]]
+            raise typer.BadParameter("Connect required Composio integrations first: " + ", ".join(pending))
+    p = create_project(
+        name=idea[:80],
+        idea=idea,
+        agent=agent,
+        template_id=template,
+        max_turn_budget=turns,
+    )
+    run_obj = create_run(p.id)
+    console.print(f"[bold]Loopy pitch[/] project={p.id} template={template} turns={turns}")
+    result = run_factory(run_obj, secrets, idea, max_turn_budget=turns)
+    console.print_json(data=result)
+
+
+@app.command()
 def run(
     idea: str = typer.Option("", help="Seed idea (Tavily refines if empty)"),
     agent: str = typer.Option("codex", help="Any registered coding agent (codex, claude, copilot, gemini, …)"),
@@ -85,6 +124,14 @@ def doctor() -> None:
             "✓ on PATH" if agent_info["available"] else "not found",
         )
     console.print(table)
+    sponsor = Table(title="BuilderShip sponsors")
+    sponsor.add_column("Partner")
+    sponsor.add_column("Status")
+    from loopy.sponsors import build_sponsor_integrations
+
+    for row in build_sponsor_integrations(sec, agents=[sec.default_agent]):
+        sponsor.add_row(row["sponsor"], row["status"])
+    console.print(sponsor)
 
 
 @app.command()

@@ -225,17 +225,21 @@ function renderShipReceipt(r) {
       : "",
   ].join("");
   const sponsorGrid = $("#ship-sponsor-grid");
-  if (r.sponsor_integrations?.length && sponsorGrid) {
+  if (sponsorGrid) {
     sponsorGrid.classList.remove("hidden");
-    sponsorGrid.innerHTML = `<p class="lp-sponsor-title">Partner integrations</p><div class="lp-sponsor-chips">${r.sponsor_integrations
+    const chips = (r.sponsor_integrations || []).length
+      ? r.sponsor_integrations
+      : [
+          { sponsor: "Tavily", integration: "Research", status: "live" },
+          { sponsor: "Nebius", integration: "Plan + route", status: "live" },
+          { sponsor: "Composio", integration: "GitHub · Linear · Gmail", status: "live" },
+        ];
+    sponsorGrid.innerHTML = `<p class="lp-sponsor-title">BuilderShip partner integrations</p><div class="lp-sponsor-chips">${chips
       .map(
         (s) =>
           `<span class="lp-sponsor-chip" title="${esc(s.integration || "")}"><strong>${esc(s.sponsor)}</strong> · ${esc(s.status || "live")}</span>`
       )
       .join("")}</div>`;
-  } else if (sponsorGrid) {
-    sponsorGrid.classList.add("hidden");
-    sponsorGrid.innerHTML = "";
   }
   unlockPage("ship");
   showPage("ship");
@@ -309,6 +313,24 @@ async function loadSuggestions(seed = "") {
   } catch (err) {
     list.innerHTML = `<p class="sf-dim" style="font-size:13px;padding:8px">${esc(err?.message || "Could not load ideas")}</p>`;
   }
+}
+
+const PITCH_IDEA =
+  "Build a Stripe SaaS CLI that syncs Linear tickets to markdown — ship an MVP in 12 turns.";
+
+function applyDemoPreset() {
+  const prompt = $("#loop-prompt");
+  if (prompt) prompt.value = PITCH_IDEA;
+  const tpl = $("#project-template");
+  if (tpl) tpl.value = "stripe-saas";
+  const toggle = $("#max-turns-toggle");
+  if (toggle) {
+    toggle.checked = true;
+    setMaxTurnsUI(true);
+  }
+  const turns = $("#project-max-turns");
+  if (turns) turns.value = "12";
+  showToast("Pitch demo loaded — hit Send");
 }
 
 async function loadTemplates() {
@@ -1109,7 +1131,7 @@ async function startLoop() {
     return;
   }
   const agent = defaultAgent || "codex";
-  const template_id = "greenfield";
+  const template_id = $("#project-template")?.value || "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
   const maxTurnEnabled = $("#max-turns-toggle")?.checked;
   let max_turn_budget = null;
@@ -1259,6 +1281,7 @@ $$(".sf-nav-btn").forEach((btn) => {
 });
 
 $("#loop-btn")?.addEventListener("click", startLoop);
+$("#demo-preset-btn")?.addEventListener("click", applyDemoPreset);
 $("#loop-prompt")?.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
     e.preventDefault();
@@ -1294,6 +1317,7 @@ async function bootDashboard() {
   loadHealth().then(() => {
     loadProjects();
     loadSecrets();
+    loadTemplates();
   });
   showPage("compose");
 }

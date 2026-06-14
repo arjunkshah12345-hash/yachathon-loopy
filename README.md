@@ -9,7 +9,21 @@ The full agent loop from idea → researched plan → built repo → Linear + Gi
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![CI](https://img.shields.io/badge/CI-pytest-green.svg)](.github/workflows/ci.yml)
 
-**Live demo:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+**Live demo:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy) · **Pitch script:** [HACKATHON.md](HACKATHON.md)
+
+---
+
+## BuilderShip (hackathon)
+
+Loopy is built for the **BuilderShip** rubric: **speed of demo · soundness · partner integration**.
+
+| Rubric | Loopy |
+|--------|-------|
+| Speed | One-click **Pitch demo** in dashboard · `loopy pitch` CLI |
+| Soundness | 71 pytest tests · CI · Nebius turn routing · SuperCompress |
+| Partners | Tavily · Firecrawl · Mem0 · SuperCompress · Nebius · Composio · OpenClaw · Stripe/Qdrant/MotherDuck SDK templates |
+
+See [HACKATHON.md](HACKATHON.md) for the 90-second judge demo script.
 
 ---
 
@@ -94,7 +108,8 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 |---------|---------|
 | `loopy serve` | Local UI at :8787 |
 | `loopy run --idea "…" --agent codex` | Headless full loop |
-| `loopy run --demo` | Demo mode |
+| `loopy pitch` | BuilderShip preset (Stripe SDK · 12 turns) |
+| `loopy pitch --demo` | Pitch preset without live keys |
 | `loopy doctor` | Verify keys, Composio connections, agents on PATH |
 | `loopy projects` | List local projects |
 | `loopy portfolio` | Portfolio health summary |
@@ -136,7 +151,7 @@ All config lives in `~/.loopy/config.json` — never uploaded.
 loopy/     Python package — orchestrator, agents, memory, integrations
 app/       Local onboarding + dashboard UI
 web/       Marketing site (loopy.yachts)
-tests/     63 pytest tests
+tests/     71 pytest tests
 ```
 
 ---

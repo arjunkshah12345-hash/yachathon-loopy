@@ -13,7 +13,7 @@
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=6" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=7" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
@@ -32,6 +32,7 @@
       <div class="header-end">
         <nav class="nav-pill" aria-label="Main">
           <a href="#features">Features</a>
+          <a href="#buildership">BuilderShip</a>
           <a href="#local">Local</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#faq">FAQ</a>
@@ -46,6 +47,7 @@
     </div>
     <nav class="mobile-nav hidden" id="mobile-nav" aria-label="Mobile">
       <a href="#features">Features</a>
+      <a href="#buildership">BuilderShip</a>
       <a href="#local">Local</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#faq">FAQ</a>
@@ -65,7 +67,8 @@
             </p>
             <div class="hero-actions">
               <a href="#quickstart" class="btn-accent">Get started</a>
-              <a href="https://github.com/arjunkshah/loopy" class="btn-link">View on GitHub</a>
+              <a href="https://github.com/arjunkshah/loopy/blob/main/HACKATHON.md" class="btn-link">Pitch script</a>
+              <a href="https://github.com/arjunkshah/loopy" class="btn-link">GitHub</a>
             </div>
           </div>
           <div class="hero-visual">
@@ -284,6 +287,47 @@
             <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/nebius.svg" alt="" width="22" height="22"></span><div><strong>Nebius</strong><span>CEO · plan · route · brand</span></div></article>
             <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/composio.svg" alt="" width="22" height="22"></span><div><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div></article>
             <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/firecrawl.svg" alt="" width="22" height="22"></span><div><strong>Firecrawl</strong><span>Deep scrape</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/openai.svg" alt="" width="22" height="22"></span><div><strong>OpenClaw</strong><span>Local agent runtime</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/stripe.svg" alt="" width="22" height="22"></span><div><strong>Stripe</strong><span>SDK template</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/qdrant.svg" alt="" width="22" height="22"></span><div><strong>Qdrant</strong><span>RAG SDK template</span></div></article>
+            <article class="powered-card"><span class="powered-icon"><img src="assets/images/logos/motherduck-icon.png" alt="" width="22" height="22"></span><div><strong>MotherDuck</strong><span>Analytics SDK template</span></div></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="buildership" id="buildership">
+        <div class="container">
+          <span class="section-eyebrow reveal">BuilderShip</span>
+          <h2 class="trust-head reveal">Optimized for the judging rubric</h2>
+          <p class="section-lead bs-lead reveal">Speed of demo · soundness · partner integration — every sponsor wired into one loop, not a logo slide.</p>
+          <div class="bs-rubric reveal">
+            <article class="bs-rubric-card">
+              <h3>Speed of demo</h3>
+              <p>One-click <strong>Pitch demo</strong> in the dashboard. <code>loopy pitch</code> loads a 12-turn Stripe SDK preset. Ship Receipt in under 15 minutes.</p>
+            </article>
+            <article class="bs-rubric-card">
+              <h3>Soundness</h3>
+              <p>71 pytest tests, CI, real Composio OAuth, Nebius turn-budget routing, and SuperCompress so long loops don't blow context.</p>
+            </article>
+            <article class="bs-rubric-card">
+              <h3>Partner integration</h3>
+              <p>Tavily, Firecrawl, Mem0, SuperCompress, Nebius, Composio, OpenClaw — plus Stripe, Qdrant, and MotherDuck SDK templates on every ship.</p>
+            </article>
+          </div>
+          <div class="bs-flow reveal" aria-label="Sponsor pipeline">
+            <span>Tavily</span><span class="bs-arr">→</span>
+            <span>Firecrawl</span><span class="bs-arr">→</span>
+            <span>Mem0</span><span class="bs-arr">→</span>
+            <span>Nebius</span><span class="bs-arr">→</span>
+            <span>SuperCompress</span><span class="bs-arr">→</span>
+            <span>Agents</span><span class="bs-arr">→</span>
+            <span>Composio</span><span class="bs-arr">→</span>
+            <span>Deploy</span>
+          </div>
+          <div class="bs-actions reveal">
+            <a href="https://github.com/arjunkshah/loopy/blob/main/HACKATHON.md" class="btn-accent">Pitch script</a>
+            <a href="https://discord.gg/buildership" class="btn-link">Discord #buildership</a>
+            <a href="https://ship.builders/showcase" class="btn-link">Showcase</a>
           </div>
         </div>
       </section>
@@ -452,8 +496,9 @@ loopy doctor</pre>
             <section>
               <p class="footer-heading">Links</p>
               <ul>
-                <li><a href="https://github.com/arjunkshah/loopy">GitHub</a></li>
-                <li><a href="https://loopy.yachts">Website</a></li>
+                <li><a href="#buildership">BuilderShip</a></li>
+                <li><a href="https://github.com/arjunkshah/loopy/blob/main/HACKATHON.md">Pitch script</a></li>
+                <li><a href="https://discord.gg/buildership">Discord</a></li>
                 <li><a href="https://github.com/arjunkshah/supercompress">SuperCompress</a></li>
               </ul>
             </section>
