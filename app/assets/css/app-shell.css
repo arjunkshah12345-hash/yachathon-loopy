@@ -6,6 +6,36 @@
   min-height: 100vh;
 }
 
+.lp-main {
+  position: relative;
+  z-index: 2;
+}
+
+.lp-header-spacer {
+  height: calc(var(--nav-h) + 16px);
+}
+
+.lp-page {
+  display: none;
+  min-height: calc(100vh - var(--nav-h) - 16px);
+}
+.lp-page.active {
+  display: block;
+  opacity: 1;
+}
+
+.sf-view {
+  position: relative;
+  z-index: 2;
+  display: block;
+  min-height: calc(100vh - var(--nav-h) - 16px);
+  background: var(--bg);
+}
+
+#view-settings:not(.hidden) {
+  display: block !important;
+}
+
 .lp-app .df-header-inner {
   max-width: var(--max);
   margin: 0 auto;
@@ -50,25 +80,9 @@
   cursor: not-allowed;
 }
 
-.lp-header-spacer {
-  height: calc(var(--nav-h) + 16px);
-}
-
-.lp-page {
-  display: none;
-  min-height: calc(100vh - var(--nav-h) - 16px);
-  animation: lp-fade-in 0.45s var(--ease);
-}
-.lp-page.active { display: block; }
-
-.is-gating .lp-page {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes lp-fade-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes lp-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 /* ── Idea page ── */
@@ -388,7 +402,13 @@
 }
 
 @media (max-width: 640px) {
-  .lp-page-nav { width: calc(100% - 32px); justify-content: stretch; }
+  .lp-app .df-header-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--frame);
+}
+
+.lp-page-nav { width: calc(100% - 32px); justify-content: stretch; }
   .lp-page-nav button { flex: 1; padding: 8px 10px; font-size: 12px; }
 }
 
@@ -520,55 +540,6 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-soft);
-}
-
-.lp-demo-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  margin: 16px 0 0;
-}
-
-.lp-idea-demo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: flex-end;
-  justify-content: center;
-  margin-top: 20px;
-  max-width: 640px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.lp-demo-btn {
-  font-size: 13px;
-  padding: 8px 16px;
-}
-
-.lp-idea-template {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 11px;
-  font-family: var(--mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.lp-idea-template select {
-  min-width: 180px;
-  padding: 8px 12px;
-  border: 0.5px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: 13px;
-  font-family: var(--font);
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--text);
 }
 
 .lp-sponsor-grid {

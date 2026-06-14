@@ -24,8 +24,7 @@ let currentMaxTurns = 0;
 let setupCollapsed = false;
 let defaultAgent = "codex";
 let defaultMaxTurns = 200;
-
-document.body.classList.add("is-gating");
+let settingsOpen = false;
 
 const SETUP_PHASES = new Set([
   "tavily",
@@ -96,9 +95,14 @@ async function refreshAgentUsage() {
 }
 
 function showPage(page) {
+  settingsOpen = false;
   $$(".lp-page").forEach((p) => p.classList.remove("active"));
   $(`#page-${page}`)?.classList.add("active");
-  $("#view-settings")?.classList.add("hidden");
+  const settings = $("#view-settings");
+  if (settings) {
+    settings.classList.add("hidden");
+    settings.style.display = "";
+  }
 }
 
 function unlockPage(_page) {
@@ -172,12 +176,27 @@ function markManualMessagesConsumed(turn) {
 function showView(name) {
   $$(".sf-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
   if (name === "settings") {
-    $("#view-settings")?.classList.remove("hidden");
+    if (settingsOpen) {
+      settingsOpen = false;
+      $("#view-settings")?.classList.add("hidden");
+      $$(".sf-nav-btn").forEach((b) => b.classList.remove("active"));
+      showPage("compose");
+      return;
+    }
+    settingsOpen = true;
+    $$(".lp-page").forEach((p) => p.classList.remove("active"));
+    const settings = $("#view-settings");
+    if (settings) {
+      settings.classList.remove("hidden");
+      settings.style.display = "block";
+    }
     loadSecrets();
     refreshAgentUsage();
     return;
   }
+  settingsOpen = false;
   $("#view-settings")?.classList.add("hidden");
+  if (!$(".lp-page.active")) showPage("compose");
 }
 
 function renderShipReceipt(r) {
@@ -334,37 +353,6 @@ async function loadSuggestions(seed = "") {
   } catch (err) {
     list.innerHTML = `<p class="sf-dim" style="font-size:13px;padding:8px">${esc(err?.message || "Could not load ideas")}</p>`;
   }
-}
-
-const PITCH_IDEA =
-  "Build a Stripe SaaS CLI that syncs Linear tickets to markdown — ship an MVP in 12 turns.";
-
-function applyDemoPreset() {
-  const prompt = $("#loop-prompt");
-  if (prompt) prompt.value = PITCH_IDEA;
-  const tpl = $("#project-template");
-  if (tpl) tpl.value = "stripe-saas";
-  const toggle = $("#max-turns-toggle");
-  if (toggle) {
-    toggle.checked = true;
-    setMaxTurnsUI(true);
-  }
-  const turns = $("#project-max-turns");
-  if (turns) turns.value = "12";
-  showToast("Pitch demo loaded — hit Send");
-}
-
-async function loadTemplates() {
-  try {
-    const templates = await api("/templates");
-    const sel = $("#project-template");
-    if (!sel || !templates?.length) return;
-    const current = sel.value;
-    sel.innerHTML = templates
-      .map((t) => `<option value="${t.id}">${esc(t.label)}${t.stack !== "any" ? ` · ${esc(t.stack)}` : ""}</option>`)
-      .join("");
-    if (current) sel.value = current;
-  } catch (_) {}
 }
 
 function loopBtn() {
@@ -1010,6 +998,7 @@ function projectStatusLabel(p) {
 async function loadProjects() {
   const projects = await api("/projects");
   const ul = $("#project-list");
+  if (!ul) return;
   ul.innerHTML = projects.length
     ? projects
         .map((p) => {
@@ -1083,8 +1072,12 @@ async function selectProject(id) {
         page = "mission";
         connectStream(full.id, id);
       } else if (full.status === "completed") {
-        if (full.result?.ship_receipt) renderShipReceipt(full.result.ship_receipt);
-        else page = "ship";
+        if (full.result?.ship_receipt) {
+          renderShipReceipt(full.result.ship_receipt);
+          page = "ship";
+        } else {
+          page = "ship";
+        }
       } else {
         page = "compose";
       }
@@ -1095,7 +1088,7 @@ async function selectProject(id) {
         connectStream(run.id, id);
       } else if (run.status === "completed" && run.result?.ship_receipt) {
         renderShipReceipt(run.result.ship_receipt);
-        return;
+        page = "ship";
       }
     }
   } else {
@@ -1103,7 +1096,7 @@ async function selectProject(id) {
     loopBtn().classList.remove("running");
   }
 
-  if (page !== "ship") showPage(page);
+  showPage(page);
   await loadFiles(id);
 }
 
@@ -1152,7 +1145,7 @@ async function startLoop() {
     return;
   }
   const agent = defaultAgent || "codex";
-  const template_id = $("#project-template")?.value || "greenfield";
+  const template_id = "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
   const maxTurnEnabled = $("#max-turns-toggle")?.checked;
   let max_turn_budget = null;
@@ -1211,6 +1204,7 @@ async function startLoop() {
 async function loadSecrets() {
   const s = await api("/secrets");
   const form = $("#secrets-form");
+  if (!form) return;
   for (const [k, v] of Object.entries(s)) {
     const el = form.elements.namedItem(k);
     if (el && v !== undefined && v !== null && v !== "") {
@@ -1302,7 +1296,6 @@ $$(".sf-nav-btn").forEach((btn) => {
 });
 
 $("#loop-btn")?.addEventListener("click", startLoop);
-$("#demo-preset-btn")?.addEventListener("click", applyDemoPreset);
 $("#loop-prompt")?.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
     e.preventDefault();
@@ -1334,31 +1327,37 @@ function onboardingComplete(state) {
   return false;
 }
 
-async function bootDashboard() {
-  loadHealth().then(() => {
-    loadProjects();
-    loadSecrets();
-    loadTemplates();
-  });
+function bootDashboard() {
   showPage("compose");
-  document.body.classList.remove("is-gating");
+  loadHealth()
+    .then(() => {
+      loadProjects();
+      loadSecrets();
+    })
+    .catch(() => {
+      loadProjects().catch(() => {});
+    });
 }
 
 async function gateOnboarding() {
+  bootDashboard();
+  const onboarded = localStorage.getItem("loopy-onboarded") === "1";
+  const timeoutMs = 5000;
   try {
-    const state = await api("/composio/onboarding");
-    if (onboardingComplete(state)) {
+    const state = await Promise.race([
+      api("/composio/onboarding"),
+      new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+    ]);
+    if (state && onboardingComplete(state)) {
       localStorage.setItem("loopy-onboarded", "1");
-      bootDashboard();
       return;
+    }
+    if (!onboarded && state !== null) {
+      window.location.replace("/onboarding");
     }
   } catch (_) {
-    if (localStorage.getItem("loopy-onboarded") === "1") {
-      bootDashboard();
-      return;
-    }
+    if (!onboarded) window.location.replace("/onboarding");
   }
-  window.location.replace("/onboarding");
 }
 
 gateOnboarding();
