@@ -200,4 +200,32 @@ $("#ob-connections-form")?.addEventListener("submit", async (event) => {
 const callbackToolkit = new URLSearchParams(window.location.search).get("composio");
 if (callbackToolkit) showStep(2);
 else renderSteps();
-Promise.all([loadAgents(), loadExisting()]).then(refreshConnections);
+
+function onboardingComplete(state) {
+  if (!state) return false;
+  if (state.complete) return true;
+  if (state.configured) return true;
+  if (state.core && Object.values(state.core).every(Boolean)) return true;
+  return false;
+}
+
+async function maybeSkipOnboarding() {
+  try {
+    const state = await api("/composio/onboarding");
+    await loadExisting();
+    if (onboardingComplete(state)) {
+      localStorage.setItem("loopy-onboarded", "1");
+      if (state.complete) {
+        window.location.replace("/dashboard");
+        return;
+      }
+      const authDone = state.auth_configs && Object.values(state.auth_configs).every(Boolean);
+      showStep(authDone ? 3 : 2);
+    }
+    await refreshConnections();
+  } catch (_) {
+    await refreshConnections();
+  }
+}
+
+Promise.all([loadAgents(), loadExisting()]).then(maybeSkipOnboarding);

@@ -85,6 +85,7 @@ def onboarding_status() -> Dict[str, object]:
     }
     return {
         "complete": complete,
+        "configured": all(core.values()),
         "core": core,
         "mem0": mem0,
         "auth_configs": auth_configs,

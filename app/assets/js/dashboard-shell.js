@@ -27,9 +27,19 @@
     return data;
   }
 
+  function onboardingComplete(state) {
+    if (!state) return false;
+    if (state.complete) return true;
+    if (state.configured) return true;
+    if (state.core && Object.values(state.core).every(Boolean)) return true;
+    return false;
+  }
+
   request("/composio/onboarding").then((state) => {
-    if (!state.complete) window.location.replace("/onboarding");
-  }).catch(() => window.location.replace("/onboarding"));
+    if (onboardingComplete(state)) {
+      localStorage.setItem("loopy-onboarded", "1");
+    }
+  }).catch(() => {});
 
   function connectionMarkup(toolkit, label, field) {
     return `<div class="sf-connection-row">

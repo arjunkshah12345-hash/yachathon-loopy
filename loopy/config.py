@@ -115,31 +115,90 @@ class Settings(BaseSettings):
 
 
 def _migrate_legacy_data() -> None:
-    if CONFIG_DIR.exists():
-        return
+    """Copy ~/.software-factory → ~/.loopy when missing; merge config keys when both exist."""
     legacy_factory = Path.home() / ".software-factory"
     if not legacy_factory.exists():
         return
+
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+    if not CONFIG_FILE.exists():
+        try:
+            if not any(CONFIG_DIR.iterdir()):
+                shutil.copytree(legacy_factory, CONFIG_DIR, dirs_exist_ok=True)
+                return
+        except Exception:
+            pass
+
+    legacy_cfg = legacy_factory / "config.json"
+    if not legacy_cfg.exists():
+        return
+
     try:
-        shutil.copytree(legacy_factory, CONFIG_DIR)
-    except Exception:
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        legacy_data = json.loads(legacy_cfg.read_text())
+    except json.JSONDecodeError:
+        return
+
+    current: dict = {}
+    if CONFIG_FILE.exists():
+        try:
+            current = json.loads(CONFIG_FILE.read_text())
+        except json.JSONDecodeError:
+            current = {}
+
+    merged = _merge_config_dicts(current, legacy_data)
+    if merged != current:
+        CONFIG_FILE.write_text(json.dumps(merged, indent=2))
+
+
+def _merge_config_dicts(primary: dict, fallback: dict) -> dict:
+    """Fill empty/missing keys in primary from fallback without overwriting set values."""
+    out = dict(primary)
+    for key, value in fallback.items():
+        if key not in out:
+            out[key] = value
+            continue
+        existing = out[key]
+        if existing in (None, "") or (isinstance(existing, str) and not existing.strip()):
+            out[key] = value
+    return out
+
+
+def _read_config_raw() -> dict:
+    ensure_dirs()
+    data: dict = {}
+    if CONFIG_FILE.exists():
+        try:
+            data = json.loads(CONFIG_FILE.read_text())
+        except json.JSONDecodeError:
+            data = {}
+    legacy = Path.home() / ".software-factory" / "config.json"
+    if legacy.exists():
+        try:
+            data = _merge_config_dicts(data, json.loads(legacy.read_text()))
+        except json.JSONDecodeError:
+            pass
+    return data
 
 
 def load_secrets() -> UserSecrets:
     ensure_dirs()
-    if CONFIG_FILE.exists():
-        data = json.loads(CONFIG_FILE.read_text())
+    data = _read_config_raw()
+    if data:
         return UserSecrets.model_validate(data)
-    legacy = Path.home() / ".software-factory" / "config.json"
-    if legacy.exists():
-        return UserSecrets.model_validate(json.loads(legacy.read_text()))
     return UserSecrets()
 
 
 def save_secrets(secrets: UserSecrets) -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(secrets.model_dump_json(indent=2))
+    existing: dict = {}
+    if CONFIG_FILE.exists():
+        try:
+            existing = json.loads(CONFIG_FILE.read_text())
+        except json.JSONDecodeError:
+            existing = {}
+    merged = {**existing, **secrets.model_dump()}
+    CONFIG_FILE.write_text(json.dumps(merged, indent=2))
 
 
 def ensure_dirs() -> None:

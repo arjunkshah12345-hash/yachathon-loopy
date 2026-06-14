@@ -1251,9 +1251,15 @@ $$(".sf-mtab").forEach((btn) => {
 $("#secrets-form")?.addEventListener("submit", saveSecrets);
 $("#manual-message-form")?.addEventListener("submit", sendManualMessage);
 
-if (localStorage.getItem("loopy-onboarded") !== "1") {
-  window.location.replace("/onboarding");
-} else {
+function onboardingComplete(state) {
+  if (!state) return false;
+  if (state.complete) return true;
+  if (state.configured) return true;
+  if (state.core && Object.values(state.core).every(Boolean)) return true;
+  return false;
+}
+
+async function bootDashboard() {
   loadHealth().then(() => {
     loadProjects();
     loadSecrets();
@@ -1262,3 +1268,22 @@ if (localStorage.getItem("loopy-onboarded") !== "1") {
     startUsagePoll();
   });
 }
+
+async function gateOnboarding() {
+  try {
+    const state = await api("/composio/onboarding");
+    if (onboardingComplete(state)) {
+      localStorage.setItem("loopy-onboarded", "1");
+      bootDashboard();
+      return;
+    }
+  } catch (_) {
+    if (localStorage.getItem("loopy-onboarded") === "1") {
+      bootDashboard();
+      return;
+    }
+  }
+  window.location.replace("/onboarding");
+}
+
+gateOnboarding();
