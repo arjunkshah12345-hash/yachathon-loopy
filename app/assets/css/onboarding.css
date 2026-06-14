@@ -52,6 +52,8 @@
   color: var(--text-secondary);
 }
 .ob-check input { width: auto; margin: 0; }
+.ob-discord { margin-top: 16px; font-size: 14px; }
+.ob-discord a { color: var(--loopy-accent, #4a90a4); }
 .ob-form-grid-2 { grid-template-columns: 1fr 1fr; }
 .ob-span-2 { grid-column: 1 / -1; }
 .ob-header {

@@ -8,7 +8,7 @@
 
 Loopy is a local, open-source agentic builder that researches an idea, compresses context, routes coding-agent turns, runs QA, and ships through GitHub, Linear, Firecrawl, and Gmail.
 
-**Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+**Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Demo:** [tryloopy.vercel.app/demo.html](https://tryloopy.vercel.app/demo.html) · **Showcase:** [#9 on ship.builders](https://ship.builders/showcase) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
 ## Quickstart
 
@@ -40,12 +40,13 @@ Auth Config IDs define how each toolkit authenticates. Connected accounts hold t
 
 | Stage | Tool |
 |---|---|
-| Research | Tavily + Firecrawl |
-| Plan and route | Nebius |
-| Compress | SuperCompress |
+| Research | Tavily + Firecrawl (Composio) |
+| Memory | Mem0 + SuperCompress |
+| Plan and route | Nebius Token Factory |
 | Build | Codex, Claude Code, OpenCode, or Cursor Agent |
 | QA | Tests + browser review |
 | Ship | GitHub + Linear + Gmail through Composio |
+| SDK templates | Stripe, Qdrant, MotherDuck (BuilderShip) |
 
 The build loop stops when Nebius marks the MVP complete, when Linear is complete with clean QA, or when clean QA is followed by repeated no-op routing. The configured turn budget remains an emergency ceiling.
 

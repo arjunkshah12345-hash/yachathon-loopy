@@ -64,11 +64,18 @@
       <p class="lp-compose-eyebrow">Local · your keys</p>
       <h1>One prompt.<br />Full loop to live URL.</h1>
       <p class="lp-compose-lead">Tavily researches, agents build in parallel, Composio ships, Vercel deploys — all on your machine.</p>
-      <div class="lp-compose-flow" aria-hidden="true">
-        <span>Tavily</span><span class="arr">→</span><span>Mem0</span><span class="arr">→</span>
-        <span>SuperCompress</span><span class="arr">→</span><span>Agents</span><span class="arr">→</span>
-        <span>Composio</span><span class="arr">→</span><span>Deploy</span>
-      </div>
+        <div class="lp-compose-flow" aria-hidden="true">
+          <span>Tavily</span><span class="arr">→</span><span>Mem0</span><span class="arr">→</span>
+          <span>Token Factory</span><span class="arr">→</span><span>SuperCompress</span><span class="arr">→</span>
+          <span>Agents</span><span class="arr">→</span><span>Composio</span><span class="arr">→</span><span>Deploy</span>
+        </div>
+        <div class="lp-demo-presets">
+          <button type="button" id="demo-preset-btn" class="btn btn-ghost">BuilderShip demo idea</button>
+          <label class="loop-compact-field" for="project-template">
+            <span>SDK template</span>
+            <select id="project-template" class="sf-select"><option value="greenfield">Greenfield</option></select>
+          </label>
+        </div>
       <div class="lp-compose-card">
         <label class="sf-label" for="loop-prompt">What do you want to build?</label>
         <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="Optional — leave blank and Loopy picks an idea from Tavily…"></textarea>
@@ -182,9 +189,11 @@
         <p id="ship-tagline" class="lp-ship-tagline"></p>
       </div>
       <div id="ship-receipt-grid" class="lp-receipt-grid"></div>
+      <div id="ship-sponsor-grid" class="lp-sponsor-grid hidden"></div>
       <div class="lp-ship-stats" id="ship-stats"></div>
       <div class="lp-ship-actions">
         <a id="ship-live-btn" href="#" target="_blank" rel="noopener" class="btn btn-pear hidden">Open live URL</a>
+        <button type="button" id="ship-copy-receipt" class="btn btn-ghost">Copy receipt for judges</button>
         <button type="button" class="btn btn-ghost lp-nav-btn" data-page="compose">New loop</button>
         <button type="button" class="btn btn-ghost lp-nav-btn" data-page="mission">View build log</button>
       </div>

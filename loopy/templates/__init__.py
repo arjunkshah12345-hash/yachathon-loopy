@@ -23,6 +23,24 @@ TEMPLATES: Dict[str, ProjectTemplate] = {
     "cli": ProjectTemplate("cli", "Python CLI", "Typer CLI with tests and README", "python"),
     "python-api": ProjectTemplate("python-api", "Python API", "FastAPI service with pytest", "python"),
     "nextjs": ProjectTemplate("nextjs", "Next.js SaaS", "App router starter with npm test", "node"),
+    "stripe-saas": ProjectTemplate(
+        "stripe-saas",
+        "Stripe SaaS",
+        "BuilderShip SDK — Stripe Checkout + webhooks scaffold",
+        "stripe",
+    ),
+    "qdrant-rag": ProjectTemplate(
+        "qdrant-rag",
+        "Qdrant RAG",
+        "BuilderShip SDK — Qdrant vector store + ingestion stub",
+        "qdrant",
+    ),
+    "motherduck-analytics": ProjectTemplate(
+        "motherduck-analytics",
+        "MotherDuck analytics",
+        "BuilderShip SDK — DuckDB/MotherDuck analytics pipeline stub",
+        "motherduck",
+    ),
 }
 
 
@@ -108,6 +126,106 @@ testpaths = ["tests"]
             encoding="utf-8",
         )
         return f"## Template: Next.js\nExtend app router scaffold. Idea: {idea}"
+
+    if tid == "stripe-saas":
+        (workdir / "pyproject.toml").write_text(
+            """[project]
+name = "stripe-saas"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.115.0", "uvicorn[standard]>=0.30.0", "stripe>=11.0.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+""",
+            encoding="utf-8",
+        )
+        (workdir / "app").mkdir(exist_ok=True)
+        (workdir / "app" / "main.py").write_text(
+            '"""Stripe SaaS scaffold — BuilderShip SDK template."""\n'
+            "import os\nimport stripe\nfrom fastapi import FastAPI, Request\n\n"
+            "stripe.api_key = os.environ.get('STRIPE_SECRET_KEY', '')\napp = FastAPI()\n\n"
+            '@app.get("/health")\ndef health():\n    return {"ok": True, "stripe_configured": bool(stripe.api_key)}\n',
+            encoding="utf-8",
+        )
+        (workdir / "tests").mkdir(exist_ok=True)
+        (workdir / "tests" / "test_health.py").write_text(
+            'from fastapi.testclient import TestClient\nfrom app.main import app\n\n'
+            'def test_health():\n    assert TestClient(app).get("/health").json()["ok"]\n',
+            encoding="utf-8",
+        )
+        (workdir / "SPONSOR_SDK.md").write_text(
+            "# Stripe (BuilderShip SDK)\n\nSet STRIPE_SECRET_KEY. Implement Checkout + webhook handler.\n",
+            encoding="utf-8",
+        )
+        return f"## Template: Stripe SaaS (BuilderShip SDK)\nWire Checkout + webhooks. Idea: {idea}"
+
+    if tid == "qdrant-rag":
+        (workdir / "pyproject.toml").write_text(
+            """[project]
+name = "qdrant-rag"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["qdrant-client>=1.9.0", "fastapi>=0.115.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+""",
+            encoding="utf-8",
+        )
+        (workdir / "rag").mkdir(exist_ok=True)
+        (workdir / "rag" / "store.py").write_text(
+            '"""Qdrant RAG scaffold — BuilderShip SDK template."""\n'
+            "import os\nfrom qdrant_client import QdrantClient\n\n"
+            "def client() -> QdrantClient:\n"
+            "    url = os.environ.get('QDRANT_URL', 'http://localhost:6333')\n"
+            "    return QdrantClient(url=url, api_key=os.environ.get('QDRANT_API_KEY'))\n",
+            encoding="utf-8",
+        )
+        (workdir / "tests").mkdir(exist_ok=True)
+        (workdir / "tests" / "test_store.py").write_text(
+            "def test_import():\n    from rag.store import client\n    assert callable(client)\n",
+            encoding="utf-8",
+        )
+        (workdir / "SPONSOR_SDK.md").write_text(
+            "# Qdrant (BuilderShip SDK)\n\nSet QDRANT_URL + QDRANT_API_KEY. Implement ingest + query.\n",
+            encoding="utf-8",
+        )
+        return f"## Template: Qdrant RAG (BuilderShip SDK)\nBuild retrieval layer. Idea: {idea}"
+
+    if tid == "motherduck-analytics":
+        (workdir / "pyproject.toml").write_text(
+            """[project]
+name = "motherduck-analytics"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["duckdb>=1.0.0", "pandas>=2.0.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+""",
+            encoding="utf-8",
+        )
+        (workdir / "analytics").mkdir(exist_ok=True)
+        (workdir / "analytics" / "pipeline.py").write_text(
+            '"""MotherDuck analytics scaffold — BuilderShip SDK template."""\n'
+            "import os\nimport duckdb\n\n"
+            "def connect():\n"
+            "    token = os.environ.get('MOTHERDUCK_TOKEN', '')\n"
+            "    uri = f\"md:?motherduck_token={token}\" if token else ':memory:'\n"
+            "    return duckdb.connect(uri)\n",
+            encoding="utf-8",
+        )
+        (workdir / "tests").mkdir(exist_ok=True)
+        (workdir / "tests" / "test_pipeline.py").write_text(
+            "def test_connect():\n    from analytics.pipeline import connect\n    assert connect()\n",
+            encoding="utf-8",
+        )
+        (workdir / "SPONSOR_SDK.md").write_text(
+            "# MotherDuck (BuilderShip SDK)\n\nSet MOTHERDUCK_TOKEN. Add SQL transforms + exports.\n",
+            encoding="utf-8",
+        )
+        return f"## Template: MotherDuck analytics (BuilderShip SDK)\nBuild SQL pipeline. Idea: {idea}"
 
     return ""
 

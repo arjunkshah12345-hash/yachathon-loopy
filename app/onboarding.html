@@ -41,7 +41,7 @@
           <legend>Required APIs</legend>
           <div class="ob-form-grid ob-form-grid-2">
             <label><span>Tavily API key</span><input name="tavily_api_key" type="password" autocomplete="off" required /></label>
-            <label><span>Nebius API key</span><input name="nebius_api_key" type="password" autocomplete="off" required /></label>
+            <label><span>Nebius Token Factory key</span><input name="nebius_api_key" type="password" autocomplete="off" required placeholder="auto-loaded in IDE · tokenfactory.nebius.com" /></label>
             <label><span>Composio API key</span><input name="composio_api_key" type="password" autocomplete="off" required placeholder="from dashboard.composio.dev" /></label>
             <label><span>Composio user ID</span><input name="composio_user_id" type="text" required placeholder="your stable user ID" /></label>
           </div>
@@ -126,6 +126,7 @@
       <h1>Let’s Build.</h1>
       <p class="ob-lead">Your APIs, Mem0 memory, and all four Composio integrations are connected.</p>
       <a href="/dashboard" class="btn btn-pear ob-finish" id="ob-finish" onclick="localStorage.setItem('loopy-onboarded','1')">Open Loopy</a>
+      <p class="ob-discord"><a href="https://discord.gg/buildership" target="_blank" rel="noopener">Join #buildership on Discord</a></p>
     </section>
   </main>
   <script src="/assets/js/onboarding.js?v=5"></script>

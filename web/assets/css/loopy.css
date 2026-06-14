@@ -77,3 +77,108 @@
   color: #3d6a9e;
   border: 0.5px solid rgba(107, 155, 209, 0.3);
 }
+
+.bs-section { padding-top: 48px; padding-bottom: 48px; }
+.bs-eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--loopy-accent);
+  margin-bottom: 12px;
+}
+.section-desc {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  max-width: 640px;
+  line-height: 1.55;
+}
+.section-desc a { color: var(--loopy-accent); text-decoration: underline; text-underline-offset: 3px; }
+.bs-rubric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: 32px;
+}
+@media (max-width: 900px) { .bs-rubric-grid { grid-template-columns: 1fr; } }
+.bs-rubric-card-wide { grid-column: 1 / -1; }
+.bs-rubric-card {
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 22px;
+  background: var(--bg-soft);
+}
+.bs-rubric-card h3 { font-size: 16px; margin: 0 0 10px; }
+.bs-rubric-card p { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin: 0 0 14px; }
+.bs-metrics {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  display: grid;
+  gap: 6px;
+}
+.bs-partner-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 28px;
+}
+@media (max-width: 700px) { .bs-partner-grid { grid-template-columns: repeat(2, 1fr); } }
+.bs-partner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+}
+.bs-partner strong { font-size: 14px; }
+.bs-partner span { color: var(--text-secondary); font-size: 12px; }
+.bs-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.bs-resource {
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 0.5px solid var(--line);
+  background: var(--bg-soft);
+}
+.bs-resource:hover { border-color: var(--loopy-accent); color: var(--loopy-accent); }
+.btn.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 0.5px solid var(--line);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hero-demo-frame {
+  line-height: 0;
+}
+
+.hero-demo-video {
+  display: block;
+  width: 100%;
+  max-height: min(72vh, 640px);
+  object-fit: cover;
+  object-position: top center;
+  background: #0a0a0a;
+  vertical-align: middle;
+}
+
+@media (max-width: 900px) {
+  .hero-demo-video {
+    max-height: 52vh;
+  }
+}

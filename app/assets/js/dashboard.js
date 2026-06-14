@@ -222,8 +222,79 @@ function renderShipReceipt(r) {
       ? `<div class="lp-ship-stat"><span class="lp-ship-stat-n">${r.mem0_recalled}</span><span class="lp-ship-stat-l">Mem0 recalled</span></div>`
       : "",
   ].join("");
+  const sponsorGrid = $("#ship-sponsor-grid");
+  if (r.sponsor_integrations?.length && sponsorGrid) {
+    sponsorGrid.classList.remove("hidden");
+    sponsorGrid.innerHTML = `<p class="lp-sponsor-title">Partner integrations</p><div class="lp-sponsor-chips">${r.sponsor_integrations
+      .map(
+        (s) =>
+          `<span class="lp-sponsor-chip" title="${esc(s.integration || "")}"><strong>${esc(s.sponsor)}</strong> · ${esc(s.status || "live")}</span>`
+      )
+      .join("")}</div>`;
+  } else if (sponsorGrid) {
+    sponsorGrid.classList.add("hidden");
+    sponsorGrid.innerHTML = "";
+  }
   unlockPage("ship");
   showPage("ship");
+  window.__lastShipReceipt = r;
+}
+
+function copyShipReceipt() {
+  const r = window.__lastShipReceipt;
+  if (!r) {
+    showToast("No ship receipt yet");
+    return;
+  }
+  const sponsors = (r.sponsor_integrations || [])
+    .map((s) => `- ${s.sponsor}: ${s.integration} (${s.status})`)
+    .join("\n");
+  const text = [
+    `# Loopy Ship Receipt — ${r.product_name || r.idea}`,
+    "",
+    r.tagline || "",
+    "",
+    `- Live: ${r.live_url || r.deploy_url || "—"}`,
+    `- GitHub: ${r.github_url || "—"}`,
+    `- Linear: ${r.linear_url || "—"}`,
+    `- Turns: ${r.turns ?? "—"}`,
+    `- KV saved: ${r.memory_savings_pct != null ? Math.round(r.memory_savings_pct) + "%" : "—"}`,
+    `- Mem0 recalled: ${r.mem0_recalled ?? "—"}`,
+    "",
+    "## Partner integrations",
+    sponsors || "—",
+    "",
+    "Demo: https://tryloopy.vercel.app/demo.html",
+    "Repo: https://github.com/arjunkshah/loopy",
+  ].join("\n");
+  navigator.clipboard?.writeText(text).then(
+    () => showToast("Receipt copied — paste on showcase"),
+    () => showToast("Could not copy")
+  );
+}
+
+const DEMO_PRESET_IDEA =
+  "SaaS that syncs Linear tickets to markdown docs — Stripe billing, Mem0 remembers user prefs, Qdrant for doc search";
+
+async function loadTemplates() {
+  try {
+    const templates = await api("/templates");
+    const sel = $("#project-template");
+    if (!sel || !templates?.length) return;
+    const current = sel.value;
+    sel.innerHTML = templates
+      .map((t) => `<option value="${t.id}">${esc(t.label)}${t.stack !== "any" ? ` · ${esc(t.stack)}` : ""}</option>`)
+      .join("");
+    if (current) sel.value = current;
+  } catch (_) {}
+}
+
+function applyDemoPreset() {
+  const prompt = $("#loop-prompt");
+  if (prompt) prompt.value = DEMO_PRESET_IDEA;
+  const tpl = $("#project-template");
+  if (tpl) tpl.value = "stripe-saas";
+  showToast("BuilderShip demo idea loaded");
 }
 
 function loopBtn() {
@@ -963,8 +1034,9 @@ async function startLoop() {
   const prompt = $("#loop-prompt").value.trim();
   const folder = $("#loop-folder").value.trim();
   const agent = $("#project-agent").value;
+  const template_id = $("#project-template")?.value || "greenfield";
   const name = prompt.slice(0, 60) || `Loop ${new Date().toLocaleDateString()}`;
-  const payload = { name, idea: prompt, agent, workdir: folder };
+  const payload = { name, idea: prompt, agent, workdir: folder, template_id };
 
   try {
     await api("/secrets", {
@@ -1127,6 +1199,8 @@ $$(".lp-nav-btn[data-page]").forEach((btn) => {
 });
 
 $("#loop-btn")?.addEventListener("click", startLoop);
+$("#demo-preset-btn")?.addEventListener("click", applyDemoPreset);
+$("#ship-copy-receipt")?.addEventListener("click", copyShipReceipt);
 $("#loop-folder-clear")?.addEventListener("click", () => {
   $("#loop-folder").value = "";
 });
@@ -1142,6 +1216,7 @@ if (localStorage.getItem("loopy-onboarded") !== "1") {
   loadHealth().then(() => {
     loadProjects();
     loadSecrets();
+    loadTemplates();
     startUsagePoll();
   });
 }

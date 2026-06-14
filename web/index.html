@@ -8,9 +8,12 @@
   <meta property="og:title" content="Loopy" />
   <meta property="og:description" content="One button. Tavily → Mem0 → SuperCompress → your coding agent → Composio. Fully local." />
   <meta property="og:type" content="website" />
+  <meta property="og:video" content="https://tryloopy.vercel.app/assets/video/loopy-demo.mp4" />
+  <meta property="og:video:type" content="video/mp4" />
+  <link rel="video" href="assets/video/loopy-demo.mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="assets/css/style.css?v=2" />
-  <link rel="stylesheet" href="assets/css/loopy.css?v=1" />
+  <link rel="stylesheet" href="assets/css/loopy.css?v=3" />
   <link rel="stylesheet" href="assets/css/animations.css?v=1" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
@@ -29,6 +32,7 @@
       <div class="df-header-end">
         <nav class="df-nav-pill" aria-label="Main">
           <a href="#how">How it works</a>
+          <a href="#buildership">BuilderShip</a>
           <a href="#agents">Agents</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#faq">FAQ</a>
@@ -43,6 +47,7 @@
     </div>
     <div class="df-mobile-nav hidden" id="df-mobile-nav">
       <a href="#how">How it works</a>
+      <a href="#buildership">BuilderShip</a>
       <a href="#agents">Agents</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#faq">FAQ</a>
@@ -56,13 +61,16 @@
       <section class="hero-df">
         <div class="hero-df-inner">
           <div class="hero-df-copy">
-            <h1 class="hero-df-title">The full loop from idea to shipped code.</h1>
+            <h1 class="hero-df-title">The agent loop for solo founders who ship alone.</h1>
             <p class="hero-df-lead">
-              Local, open source, your keys. Tavily finds the idea. Mem0 remembers across runs. SuperCompress keeps your coding agent under budget. Codex, Claude Code, OpenCode, or Cursor Agent builds it. Composio runs GitHub, Linear, Firecrawl, and Gmail.
+              One prompt → researched plan → built repo → Linear + GitHub + Gmail → live URL. Local, open source, your keys.
+              Tavily · Mem0 · Nebius Token Factory · SuperCompress · Composio — wired deep, not bolted on.
             </p>
             <div class="hero-df-actions">
               <a href="#quickstart" class="btn btn-pear">Get started</a>
-              <a href="https://github.com/arjunkshah/loopy" class="btn btn-text-link">View on GitHub</a>
+              <a href="demo.html" class="btn btn-ghost">Watch demo</a>
+              <a href="https://ship.builders/showcase" class="btn btn-ghost" target="_blank" rel="noopener">Showcase #9</a>
+              <a href="https://github.com/arjunkshah/loopy" class="btn btn-text-link">GitHub</a>
             </div>
             <div class="pipeline-flow" aria-hidden="true">
               <span>Tavily</span><span class="arrow">→</span>
@@ -73,47 +81,22 @@
             </div>
           </div>
           <div class="hero-df-visual">
-            <div class="product-mock" id="product-mock">
+            <div class="product-mock hero-demo-frame" id="hero-demo-frame">
               <div class="mock-toolbar">
                 <div class="mock-dots"><span></span><span></span><span></span></div>
-                <span class="mock-title">Loopy · localhost:8787</span>
+                <span class="mock-title">Loopy · demo</span>
                 <span class="mock-badge">local · your keys</span>
               </div>
-              <div class="mock-layout">
-                <aside class="mock-sidebar">
-                  <p class="mock-label">Pipeline</p>
-                  <ul class="mock-stack" id="mock-stack">
-                    <li class="active" data-phase="tavily">Tavily</li>
-                    <li data-phase="mem0">Mem0</li>
-                    <li data-phase="firecrawl">Firecrawl</li>
-                    <li data-phase="compress">SuperCompress</li>
-                    <li data-phase="agent">Codex</li>
-                    <li data-phase="composio">Composio</li>
-                  </ul>
-                  <p class="mock-label">Projects</p>
-                  <div class="mock-block">todo-cli · built</div>
-                  <div class="mock-block">api-sync · running</div>
-                </aside>
-                <div class="mock-main">
-                  <div class="mock-query">
-                    <span class="mock-avatar">▶</span>
-                    <p>Run loop</p>
-                  </div>
-                  <div class="mock-agent">
-                    <span class="mock-avatar agent">LP</span>
-                    <div class="mock-response">
-                      <p class="mock-meta">4,415 → 1,545 tokens · 65% KV saved</p>
-                      <p>MVP scaffolded in ~/.loopy/projects/a3f2 — Linear ticket created, Firecrawl research cached, Gmail summary sent.</p>
-                      <div class="mock-phases">
-                        <span class="mock-phase done">tavily</span>
-                        <span class="mock-phase done">firecrawl</span>
-                        <span class="mock-phase done">memory</span>
-                        <span class="mock-phase active">codex</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <video
+                class="hero-demo-video"
+                src="assets/video/loopy-demo.mp4"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="auto"
+                aria-label="Loopy product demo — idea to shipped code"
+              ></video>
             </div>
           </div>
         </div>
@@ -199,17 +182,22 @@
             <p>Top URLs become build context — docs, competitors, references.</p>
           </article>
           <article class="trust-card">
-            <p class="trust-label">3 · Compress</p>
+            <p class="trust-label">3 · Remember</p>
+            <h3>Mem0 recalls context</h3>
+            <p>Persistent memory across runs — preferences and decisions survive before SuperCompress trims each turn.</p>
+          </article>
+          <article class="trust-card">
+            <p class="trust-label">4 · Compress</p>
             <h3>SuperCompress trims context</h3>
             <p>Learned eviction keeps token usage stable so Codex sessions stay affordable.</p>
           </article>
           <article class="trust-card">
-            <p class="trust-label">4 · Build</p>
+            <p class="trust-label">5 · Build</p>
             <h3>Your agent writes code</h3>
             <p>Local CLI — Codex and Claude Code use their own login; OpenCode and Cursor when installed.</p>
           </article>
           <article class="trust-card">
-            <p class="trust-label">5 · Operate</p>
+            <p class="trust-label">6 · Operate</p>
             <h3>Composio ships it</h3>
             <p>GitHub, Linear, Firecrawl, Gmail — updated after every run.</p>
           </article>
@@ -218,6 +206,66 @@
             <h3>Manage projects locally</h3>
             <p><code>loopy serve</code> at localhost — keys in <code>~/.loopy/</code> only.</p>
           </article>
+        </div>
+      </section>
+
+      <section class="section wrap bs-section" id="buildership">
+        <p class="bs-eyebrow">BuilderShip · Official rubric</p>
+        <h2 class="section-title">Built to score on all five axes.</h2>
+        <p class="section-desc">Judges use the <a href="https://ship.builders" target="_blank" rel="noopener">public v1 rubric</a>: working demo, integration depth, usefulness, code quality, pitch. Composite = 40% AI + 40% sponsors + 20% investors.</p>
+        <div class="bs-rubric-grid">
+          <article class="bs-rubric-card">
+            <h3>Working demo · /10</h3>
+            <p><a href="demo.html">Full demo video</a> · <code>loopy serve</code> · <code>loopy run --demo</code> · live SSE mission control · Ship Receipt with deploy URL.</p>
+            <ul class="bs-metrics">
+              <li>Demo URL for showcase</li>
+              <li>63 automated tests</li>
+              <li>3-page Idea → Build → Shipped</li>
+            </ul>
+          </article>
+          <article class="bs-rubric-card">
+            <h3>Integration depth · /10</h3>
+            <p>Four Composio OAuth toolkits in onboarding. Tavily + Firecrawl research. Mem0 recall each turn. Token Factory for plan/route. SDK templates: Stripe, Qdrant, MotherDuck.</p>
+            <ul class="bs-metrics">
+              <li>Partner chips on every Ship Receipt</li>
+              <li>tokenfactory.nebius.com in code</li>
+              <li>Not a single API call — full loop</li>
+            </ul>
+          </article>
+          <article class="bs-rubric-card">
+            <h3>Usefulness · /10</h3>
+            <p>Replaces the six-tab indie dev workflow: research tabs, context paste, agent session, manual PR, Linear update, deploy. One button on your laptop.</p>
+            <ul class="bs-metrics">
+              <li>Agent-agnostic (Codex, Claude, Cursor)</li>
+              <li>Parallel agents + manual takeover</li>
+              <li>Concurrent project builds</li>
+            </ul>
+          </article>
+          <article class="bs-rubric-card bs-rubric-card-wide">
+            <h3>Code quality · /5 + Pitch · /5</h3>
+            <p>Pytest suite, CI, typed orchestrator, SQLite audit trail, git diff stream. <a href="https://github.com/arjunkshah/loopy/blob/main/docs/PITCH.md">90s pitch script</a> for boat day.</p>
+            <ul class="bs-metrics">
+              <li><a href="https://github.com/arjunkshah/loopy">github.com/arjunkshah/loopy</a></li>
+              <li><a href="https://tryloopy.vercel.app">tryloopy.vercel.app</a></li>
+              <li><a href="https://discord.gg/buildership" target="_blank" rel="noopener">#buildership</a></li>
+            </ul>
+          </article>
+        </div>
+        <div class="bs-partner-grid">
+          <div class="bs-partner"><strong>Tavily</strong><span>Research</span></div>
+          <div class="bs-partner"><strong>Mem0</strong><span>Memory</span></div>
+          <div class="bs-partner"><strong>Nebius</strong><span>Token Factory</span></div>
+          <div class="bs-partner"><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div>
+          <div class="bs-partner"><strong>Firecrawl</strong><span>Deep scrape</span></div>
+          <div class="bs-partner"><strong>Stripe</strong><span>SDK template</span></div>
+          <div class="bs-partner"><strong>Qdrant</strong><span>SDK template</span></div>
+          <div class="bs-partner"><strong>MotherDuck</strong><span>SDK template</span></div>
+        </div>
+        <div class="bs-resources">
+          <a href="https://discord.gg/buildership" target="_blank" rel="noopener" class="bs-resource">Discord #buildership</a>
+          <a href="https://github.com/arjunkshah/loopy/blob/main/docs/HACKATHON.md" class="bs-resource">Demo script</a>
+          <a href="https://tokenfactory.nebius.com/" target="_blank" rel="noopener" class="bs-resource">Nebius Token Factory</a>
+          <a href="https://app.mem0.ai" target="_blank" rel="noopener" class="bs-resource">Mem0 keys</a>
         </div>
       </section>
 
@@ -263,10 +311,14 @@ loopy doctor</pre>
         </div>
         <div class="sponsor-row" id="stack">
           <span class="sponsor-pill">Tavily</span>
+          <span class="sponsor-pill">Mem0</span>
+          <span class="sponsor-pill">Nebius Token Factory</span>
           <span class="sponsor-pill">Firecrawl</span>
           <span class="sponsor-pill">SuperCompress</span>
           <span class="sponsor-pill">Composio</span>
-          <span class="sponsor-pill">Nebius</span>
+          <span class="sponsor-pill">Stripe SDK</span>
+          <span class="sponsor-pill">Qdrant SDK</span>
+          <span class="sponsor-pill">MotherDuck SDK</span>
         </div>
       </section>
 
@@ -314,6 +366,8 @@ loopy doctor</pre>
               <ul>
                 <li><a href="https://github.com/arjunkshah/loopy">GitHub</a></li>
                 <li><a href="https://github.com/arjunkshah/loopy/blob/main/docs/HACKATHON.md">Hackathon brief</a></li>
+                <li><a href="https://ship.builders/showcase" target="_blank" rel="noopener">BuilderShip showcase</a></li>
+                <li><a href="https://discord.gg/buildership" target="_blank" rel="noopener">Discord #buildership</a></li>
                 <li><a href="#quickstart">Quickstart</a></li>
                 <li><a href="https://github.com/arjunkshah/supercompress">SuperCompress</a></li>
               </ul>
@@ -334,7 +388,7 @@ loopy doctor</pre>
   </script>
   <script defer src="/_vercel/speed-insights/script.js"></script>
   <script src="assets/js/animations.js?v=1"></script>
-  <script src="assets/js/site.js?v=3"></script>
+  <script src="assets/js/site.js?v=4"></script>
   <script src="assets/js/analytics.js?v=1"></script>
 </body>
 </html>

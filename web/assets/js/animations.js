@@ -143,7 +143,7 @@
   }
 
   function initIllustrate() {
-    const mock = document.getElementById("product-mock");
+    const mock = document.getElementById("hero-demo-frame");
     if (!mock) return;
     mock.classList.add("anim-illustrate");
     if (reducedMotion) {

@@ -43,6 +43,7 @@ from loopy.research.tavily import TavilyBundle, TavilyResearch
 from loopy.review.qa import QABundle, run_qa_suite
 from loopy.skills import load_skill_blocks, record_turn_lesson, skills_status
 from loopy.ship_receipt import build_ship_receipt
+from loopy.sponsors import build_sponsor_integrations
 from loopy.store import Run, append_agent_log, get_project, update_project, update_run
 from loopy.validate import RunValidationError, validate_live_run
 from loopy.workdir import workdir_summary
@@ -721,6 +722,12 @@ def run_factory(run: Run, secrets: UserSecrets, seed: str = "") -> Dict[str, Any
             deploy=deploy_obj,
             memory=last_memory,
             agents=agent_list,
+            sponsor_integrations=build_sponsor_integrations(
+                secrets,
+                template_id=template_id,
+                memory=last_memory,
+                demo=demo,
+            ),
         )
 
         update_project(project.id, status="built" if agent_ok and build_complete else "error")

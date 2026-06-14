@@ -19,6 +19,7 @@ def build_ship_receipt(
     deploy: Optional[DeployResult] = None,
     memory: Optional[Dict[str, Any]] = None,
     agents: Optional[list[str]] = None,
+    sponsor_integrations: Optional[list[Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
     gmail = completion.get("final_gmail") or {}
     gmail_ok = bool(gmail.get("success") if isinstance(gmail, dict) else getattr(gmail, "success", False))
@@ -44,5 +45,6 @@ def build_ship_receipt(
         "agents": agents or [],
         "memory_savings_pct": (memory or {}).get("kv_savings_pct"),
         "mem0_recalled": (memory or {}).get("mem0_recalled"),
+        "sponsor_integrations": sponsor_integrations or [],
         "live_url": deploy_url or pr_url or tracking.get("github_url") or "",
     }

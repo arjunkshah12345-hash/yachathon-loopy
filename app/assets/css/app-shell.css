@@ -432,3 +432,48 @@
   border-radius: var(--radius-sm);
   background: var(--bg-soft);
 }
+
+.lp-demo-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 16px 0 0;
+}
+
+.lp-sponsor-grid {
+  margin: 24px 0;
+  padding: 18px 20px;
+  border: 0.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+}
+
+.lp-sponsor-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.lp-sponsor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-sponsor-chip {
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+.lp-sponsor-chip strong {
+  color: var(--text);
+  font-weight: 500;
+}
