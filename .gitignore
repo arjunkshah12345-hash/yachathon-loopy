@@ -9,6 +9,9 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+**/.DS_Store
+docs/
+video/
 .idea/
 .vscode/
 *.log

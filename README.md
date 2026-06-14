@@ -1,81 +1,144 @@
 # Loopy
 
-**The full loop from idea to shipped code — on your machine, with your keys.**
+**Kick back, relax, and watch Loopy do its thing.**
 
-[![Website](https://img.shields.io/badge/website-loopy.yachts-4a90a4)](https://loopy.yachts)
+The full agent loop from idea → researched plan → built repo → Linear + GitHub + Gmail → live URL — entirely on your machine, with your keys.
+
+[![Website](https://img.shields.io/badge/website-loopy.yachts-e890b8)](https://loopy.yachts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+[![CI](https://img.shields.io/badge/CI-pytest-green.svg)](.github/workflows/ci.yml)
 
-Loopy is a local, open-source agentic builder that researches an idea, compresses context, routes coding-agent turns, runs QA, and ships through GitHub, Linear, Firecrawl, and Gmail.
+**Live demo:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
-**Live site:** [loopy.yachts](https://loopy.yachts) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+---
 
-## Quickstart
+## Install
 
 ```bash
-git clone https://github.com/arjunkshah/loopy.git
-cd loopy
-./bootstrap.sh
-source .venv/bin/activate
-loopy serve
+curl -fsSL https://raw.githubusercontent.com/arjunkshah/loopy/main/install.sh | bash
+cd loopy && source .venv/bin/activate && loopy serve
 ```
 
-Open [http://127.0.0.1:8787](http://127.0.0.1:8787) and complete onboarding.
+Or manually:
+
+```bash
+git clone https://github.com/arjunkshah/loopy.git && cd loopy
+./bootstrap.sh && source .venv/bin/activate && loopy serve
+```
+
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787) → onboard → loop.
+
+Try without keys: `loopy run --demo`
+
+---
+
+## What Loopy does
+
+| Phase | What happens | Integration |
+|-------|--------------|-------------|
+| **Ideate** | Market research + idea synthesis | Tavily |
+| **Scrape** | Deep spec extraction from top URLs | Firecrawl (Composio) |
+| **Remember** | Persistent memory across runs | Mem0 |
+| **Compress** | Learned KV eviction per turn | SuperCompress |
+| **Plan & brand** | Build plan, product name, repo slug | Nebius Token Factory |
+| **Setup ops** | Linear project, GitHub repo, kickoff email | Composio |
+| **Build** | Your coding agent writes the code | 40+ agent CLIs |
+| **QA** | pytest + browser review | Built-in |
+| **Ship** | PR/push, Linear sync, completion email | Composio |
+| **Deploy** | Vercel or Railway when configured | Auto-detect |
+
+The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing goes no-op. Turn budget is a safety ceiling.
+
+---
+
+## Features
+
+### Core loop
+- End-to-end orchestration: research → memory → compress → build → QA → ops → deploy
+- **Demo mode** (`loopy run --demo`) — full pipeline without live API keys
+- **Live SSE streaming** — phase timeline, agent output, memory stats, play-by-play
+- **Smart completion** — Nebius routing decides next turn vs ship
+- **Research refresh** — targeted Tavily + Firecrawl mid-loop when stuck
+
+### Local dashboard
+- Idea autosuggest (Tavily-powered `/api/suggest`)
+- Project templates: greenfield, CLI, FastAPI, Next.js, Stripe SaaS, Qdrant RAG, MotherDuck analytics
+- Local folder picker for workdir
+- Live agent log, test results, diffs, browser QA, file tree
+- **Ship Receipt** — copy-paste proof of ship (GitHub, Linear, Gmail, deploy URL, sponsor integrations)
+- **Manual takeover** — queue messages to the agent mid-run
+- Settings: keys, agents, concurrent runs, deploy target, usage failover
+
+### Agents
+- **40+ coding agent CLIs** — Codex, Claude Code, Cursor, Copilot, Gemini, OpenCode, Aider, and more
+- **Parallel agents** — primary + secondary agent on same turn
+- **Usage meters + failover** — auto-switch when agent quota hits threshold
+- **Concurrent builds** — up to N runs in parallel (`max_concurrent_runs`)
+
+### Memory & skills
+- **Mem0** — semantic recall injected before each build turn
+- **SuperCompress** — learned policy evicts low-value context (shows KV savings %)
+- **Compounding skills** — factory + per-project `SKILLS.md` lessons loaded each turn
+
+### Ops & ship
+- **Composio** — GitHub, Linear, Gmail, Firecrawl with Connect Link OAuth
+- **Git sync** — push or PR mode per project
+- **Linear tracking** — project + issue lifecycle through completion
+- **Deploy** — Vercel / Railway auto-deploy after clean QA
+- **Webhooks** — optional outbound on run complete
+- **Portfolio queue** — overnight batch: `loopy queue-add`, `loopy queue-run`, `loopy schedule`
+
+### CLI
+| Command | Purpose |
+|---------|---------|
+| `loopy serve` | Local UI at :8787 |
+| `loopy run --idea "…" --agent codex` | Headless full loop |
+| `loopy run --demo` | Demo mode |
+| `loopy doctor` | Verify keys, Composio connections, agents on PATH |
+| `loopy projects` | List local projects |
+| `loopy portfolio` | Portfolio health summary |
+| `loopy queue-add <id>` | Queue project for overnight run |
+| `loopy queue-run` | Run next queued project |
+| `loopy schedule --enable` | Enable periodic scheduler |
+
+### BuilderShip / sponsor integrations
+| Sponsor | How Loopy uses it |
+|---------|-------------------|
+| **Tavily** | Ideation + market search |
+| **Firecrawl** | Deep scrape via Composio |
+| **Mem0** | Persistent recall each turn |
+| **SuperCompress** | In-turn token eviction (vendored) |
+| **Nebius Token Factory** | Plan · brand · route (Llama 3.3 70B) |
+| **Composio** | GitHub · Linear · Gmail · Firecrawl |
+| **Stripe** | SDK template scaffold |
+| **Qdrant** | RAG template scaffold |
+| **MotherDuck** | Analytics template scaffold |
+
+---
 
 ## Onboarding
 
-1. Add a Tavily API key, Nebius API key, Composio API key, and stable Composio user ID.
-2. In the [Composio dashboard](https://dashboard.composio.dev), create one Auth Config for each required toolkit:
-   - GitHub
-   - Linear
-   - Gmail
-   - Firecrawl
-3. Paste each `ac_...` Auth Config ID into Loopy.
-4. Click Connect for each toolkit and finish the hosted Composio Connect Link flow.
-5. Loopy verifies all four connected accounts before enabling a live build.
+1. Add Tavily, Nebius, and Composio API keys + stable Composio user ID.
+2. In [Composio dashboard](https://dashboard.composio.dev), create Auth Configs for GitHub, Linear, Gmail, Firecrawl.
+3. Paste each `ac_…` ID into Loopy → Connect each toolkit.
+4. Pick your coding agent (Codex / Claude Code authenticate locally).
+5. Loop.
 
-Auth Config IDs define how each toolkit authenticates. Connected accounts hold the actual user credentials and are linked to the Composio user ID. Loopy stores only configuration in `~/.loopy/config.json`; Composio manages OAuth tokens and API-key credentials.
+All config lives in `~/.loopy/config.json` — never uploaded.
 
-## Pipeline
-
-| Stage | Tool |
-|---|---|
-| Research | Tavily + Firecrawl (Composio) |
-| Memory | Mem0 + SuperCompress |
-| Plan and route | Nebius Token Factory |
-| Build | Codex, Claude Code, OpenCode, or Cursor Agent |
-| QA | Tests + browser review |
-| Ship | GitHub + Linear + Gmail through Composio |
-| Templates | Stripe, Qdrant, MotherDuck scaffolds |
-
-The build loop stops when Nebius marks the MVP complete, when Linear is complete with clean QA, or when clean QA is followed by repeated no-op routing. The configured turn budget remains an emergency ceiling.
-
-## Verify setup
-
-```bash
-loopy doctor
-```
-
-`loopy doctor` checks API keys, all four Auth Config IDs, active Composio connected accounts, and installed coding-agent CLIs.
-
-## Run
-
-```bash
-loopy serve
-loopy run --idea "Build a focused developer tool" --agent codex
-loopy run --demo
-```
-
-The dashboard provides autosuggested ideas, local folder selection, project history, live agent output, test results, diffs, browser QA, Linear/GitHub links, and completion status.
+---
 
 ## Project layout
 
 ```text
-loopy/     Python package and orchestration
-app/       Local onboarding and dashboard
-web/       Marketing site deployed on Vercel
-tests/     Pytest suite
+loopy/     Python package — orchestrator, agents, memory, integrations
+app/       Local onboarding + dashboard UI
+web/       Marketing site (loopy.yachts)
+tests/     63 pytest tests
 ```
+
+---
 
 ## Development
 
@@ -83,6 +146,8 @@ tests/     Pytest suite
 source .venv/bin/activate
 python -m pytest tests/ -q
 ```
+
+---
 
 ## License
 
