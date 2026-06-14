@@ -7,7 +7,8 @@ Loopy is a local agent loop that takes a product idea and runs it through resear
 [![Website](https://img.shields.io/badge/website-loopy.yachts-e890b8)](https://loopy.yachts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![CI](https://img.shields.io/badge/CI-pytest-green.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/arjunkshah/loopy/actions/workflows/ci.yml/badge.svg)](https://github.com/arjunkshah/loopy/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-83%20passing-green.svg)](tests/)
 
 **Live site:** [loopy.yachts](https://loopy.yachts) · **Source:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
@@ -20,7 +21,7 @@ Most agent tools stop at code generation. Loopy closes the gap between “it run
 - **Researches** the idea (Tavily + Firecrawl)
 - **Remembers** context across turns (Mem0 + SuperCompress)
 - **Plans and routes** each turn (Nebius Token Factory)
-- **Builds** with your local coding agent (OpenClaw, Codex, Claude Code, Cursor, …)
+- **Builds** with your local coding agent (43 registered CLIs — Codex, Claude Code, Cursor, OpenClaw, …)
 - **Tests and reviews** (pytest + browser QA)
 - **Ships ops** (Linear, GitHub, Gmail via Composio)
 
@@ -111,7 +112,8 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 | Command | Purpose |
 |---------|---------|
 | `loopy serve` | Local UI at `:8787` |
-| `loopy run --idea "…" --agent codex` | Headless full loop |
+| `loopy run --idea "…" --agent codex` | Headless full loop with live phase output |
+| `loopy run --verbose` | Stream agent CLI lines during the build |
 | `loopy run --demo` | Full pipeline without live API keys |
 | `loopy doctor` | Verify keys, Composio connections, agents on PATH |
 | `loopy projects` | List local projects |
@@ -143,6 +145,7 @@ loopy/
 │   ├── orchestrator.py     # Main build loop
 │   ├── server.py           # FastAPI — dashboard, SSE, REST API
 │   ├── cli.py              # Typer CLI
+│   ├── cli_progress.py     # Live progress for headless runs
 │   ├── agents/             # Agent registry + execution
 │   ├── integrations/       # Composio, git, Linear
 │   ├── memory/             # Mem0 + SuperCompress bridge
@@ -166,8 +169,9 @@ loopy/
 ```bash
 git clone https://github.com/arjunkshah/loopy.git && cd loopy
 ./bootstrap.sh && source .venv/bin/activate
-python -m pytest tests/ -q          # run tests
+python -m pytest tests/ -q          # 83 tests
 loopy serve --port 8787             # local dashboard
+loopy run --idea "…" --agent codex  # headless with live progress
 ```
 
 Requirements: Python 3.10+, a coding agent CLI on PATH for live builds. Playwright optional (HTTP fallback for browser QA).
@@ -183,8 +187,16 @@ Loopy targets the official **BuilderShip** rubric:
 | **Working demo** | Idea → live build → Ship Receipt with GitHub, Linear, Gmail |
 | **Integration depth** | Every sponsor wired into the orchestrator, not a logo slide |
 | **Usefulness** | Solo founder goes from idea to tracked MVP without babysitting turns |
-| **Code quality** | pytest suite, CI, bounded routing, explicit failure handling |
+| **Code quality** | 83 pytest tests, CI on every push, bounded routing, explicit failure handling |
 | **Story** | Local-first agent company — one loop, one receipt, judge-verifiable proof |
+
+### What judges can verify
+
+1. **`loopy doctor`** — keys, Composio OAuth, 43 coding agents on PATH
+2. **Dashboard live run** — SSE timeline shows Tavily → Nebius → agent → QA → Composio
+3. **Ship Receipt** — copy-paste ledger: repo URL, Linear project, Gmail kickoff, sponsor integrations
+4. **`loopy run --demo`** — full setup pipeline without keys (agent step skipped by design)
+5. **GitHub / Linear tabs** — real repos and tickets created during the run, not mock data
 
 ---
 

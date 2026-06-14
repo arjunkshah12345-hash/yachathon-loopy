@@ -306,7 +306,7 @@
             </article>
             <article class="bs-rubric-card">
               <h3>Soundness</h3>
-              <p>82 pytest tests, CI, real Composio OAuth, Nebius turn-budget routing, and SuperCompress so long loops don't blow context.</p>
+              <p>83 pytest tests, CI on every push, real Composio OAuth, Nebius turn-budget routing, and SuperCompress so long loops don't blow context.</p>
             </article>
             <article class="bs-rubric-card">
               <h3>Partner integration</h3>
@@ -395,7 +395,8 @@ loopy serve
 <span class="cm"># → http://127.0.0.1:8787 → Open Loopy → onboard → Loop</span>
 
 <span class="cm"># Headless</span>
-loopy run --idea <span class="str">"CLI that syncs Linear to markdown"</span> --agent claude
+loopy run --idea <span class="str">"CLI that syncs Linear to markdown"</span> --agent codex
+loopy run --verbose   <span class="cm"># stream agent output</span>
 loopy run --demo
 loopy doctor</pre>
           </div>
@@ -460,7 +461,7 @@ loopy doctor</pre>
                 <span>Which coding agents are supported?</span>
                 <svg class="faq-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <div class="faq-panel"><div class="faq-panel-inner"><p>Codex, Claude Code, OpenCode, and Cursor Agent — pick per project in the local dashboard.</p></div></div>
+              <div class="faq-panel"><div class="faq-panel-inner"><p>43 registered agents including Codex, Claude Code, Cursor, Gemini, Copilot, OpenClaw, and Freebuff — pick per project in the dashboard or pass <code>--agent</code> to the CLI. Run <code>loopy doctor</code> to see what's on your PATH.</p></div></div>
             </div>
           </div>
         </div>

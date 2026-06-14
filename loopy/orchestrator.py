@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from loopy.agents.runner import CodingAgentRunner, available_agents
 from loopy.agents.registry import normalize_agent
@@ -191,14 +191,22 @@ def _compress_blocks(
 
 
 class RunContext:
-    def __init__(self, run: Run, phases: List[Dict[str, Any]]):
+    def __init__(
+        self,
+        run: Run,
+        phases: List[Dict[str, Any]],
+        on_event: Callable[[Dict[str, Any]], None] | None = None,
+    ):
         self.run = run
         self.phases = phases
         self.agent_log = ""
+        self._on_event = on_event
 
     def emit(self, event: Dict[str, Any]) -> None:
         event.setdefault("ts", _ts())
         publish(self.run.id, event)
+        if self._on_event:
+            self._on_event(event)
 
     def start_phase(self, phase_id: str, tool: str, detail: str, *, stage: str = "loop") -> None:
         entry = {
@@ -282,10 +290,17 @@ def _maybe_refresh_research(
     return research_blocks
 
 
-def run_factory(run: Run, secrets: UserSecrets, seed: str = "", *, max_turn_budget: int | None = None) -> Dict[str, Any]:
+def run_factory(
+    run: Run,
+    secrets: UserSecrets,
+    seed: str = "",
+    *,
+    max_turn_budget: int | None = None,
+    on_event: Callable[[Dict[str, Any]], None] | None = None,
+) -> Dict[str, Any]:
     settings = get_settings()
     demo = settings.loopy_demo
-    ctx = RunContext(run, list(run.phases))
+    ctx = RunContext(run, list(run.phases), on_event=on_event)
     project = get_project(run.project_id)
     if not project:
         raise ValueError("project not found")

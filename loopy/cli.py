@@ -9,9 +9,11 @@ from rich.console import Console
 from rich.table import Table
 
 from loopy.agents.runner import available_agents
+from loopy.cli_progress import console_event_handler
 from loopy.config import ensure_dirs, load_secrets
 from loopy.orchestrator import run_factory
 from loopy.store import create_project, create_run, init_db, list_projects
+from loopy.validate import RunValidationError
 
 app = typer.Typer(name="loopy", help="Loopy — full loop from idea to shipped code")
 console = Console()
@@ -31,6 +33,7 @@ def pitch(
     agent: str = typer.Option("codex", help="Coding agent CLI"),
     template: str = typer.Option("stripe-saas", help="SDK template id"),
     turns: int = typer.Option(12, help="Max turn budget"),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Stream agent CLI output"),
 ) -> None:
     """Run the BuilderShip pitch preset (Stripe SDK · 12 turns)."""
     import os
@@ -60,7 +63,20 @@ def pitch(
     )
     run_obj = create_run(p.id)
     console.print(f"[bold]Loopy pitch[/] project={p.id} template={template} turns={turns}")
-    result = run_factory(run_obj, secrets, idea, max_turn_budget=turns)
+    console.print("[dim]Running… setup + agent can take several minutes. Use --verbose for agent output.[/]")
+    try:
+        result = run_factory(
+            run_obj,
+            secrets,
+            idea,
+            max_turn_budget=turns,
+            on_event=console_event_handler(console, verbose=verbose),
+        )
+    except RunValidationError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    except Exception as exc:
+        console.print(f"[bold red]Run failed:[/] {exc}")
+        raise typer.Exit(code=1) from exc
     console.print_json(data=result)
 
 
@@ -69,6 +85,7 @@ def run(
     idea: str = typer.Option("", help="Seed idea (Tavily refines if empty)"),
     agent: str = typer.Option("codex", help="Any registered coding agent (codex, claude, copilot, gemini, …)"),
     demo: bool = typer.Option(False, "--demo", help="Demo mode without live APIs"),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Stream agent CLI output"),
 ) -> None:
     """Run one full loop from CLI."""
     import os
@@ -87,8 +104,20 @@ def run(
             raise typer.BadParameter("Connect required Composio integrations first: " + ", ".join(pending))
     p = create_project(name=idea[:80] or "CLI run", idea=idea, agent=agent)
     run = create_run(p.id)
-    console.print(f"[bold]Loopy run[/] project={p.id} run={run.id}")
-    result = run_factory(run, secrets, idea)
+    console.print(f"[bold]Loopy run[/] project={p.id} run={run.id} agent={agent}")
+    console.print("[dim]Running… setup + agent can take several minutes. Use --verbose for agent output.[/]")
+    try:
+        result = run_factory(
+            run,
+            secrets,
+            idea,
+            on_event=console_event_handler(console, verbose=verbose),
+        )
+    except RunValidationError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    except Exception as exc:
+        console.print(f"[bold red]Run failed:[/] {exc}")
+        raise typer.Exit(code=1) from exc
     console.print_json(data=result)
 
 
