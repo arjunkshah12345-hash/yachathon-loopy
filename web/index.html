@@ -32,7 +32,7 @@
       <div class="df-header-end">
         <nav class="df-nav-pill" aria-label="Main">
           <a href="#how">How it works</a>
-          <a href="#buildership">BuilderShip</a>
+          <a href="#integrations">Integrations</a>
           <a href="#agents">Agents</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#faq">FAQ</a>
@@ -47,7 +47,7 @@
     </div>
     <div class="df-mobile-nav hidden" id="df-mobile-nav">
       <a href="#how">How it works</a>
-      <a href="#buildership">BuilderShip</a>
+      <a href="#integrations">Integrations</a>
       <a href="#agents">Agents</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#faq">FAQ</a>
@@ -68,9 +68,7 @@
             </p>
             <div class="hero-df-actions">
               <a href="#quickstart" class="btn btn-pear">Get started</a>
-              <a href="demo.html" class="btn btn-ghost">Watch demo</a>
-              <a href="https://ship.builders/showcase" class="btn btn-ghost" target="_blank" rel="noopener">Showcase #9</a>
-              <a href="https://github.com/arjunkshah/loopy" class="btn btn-text-link">GitHub</a>
+              <a href="https://github.com/arjunkshah/loopy" class="btn btn-ghost">GitHub</a>
             </div>
             <div class="pipeline-flow" aria-hidden="true">
               <span>Tavily</span><span class="arrow">→</span>
@@ -209,63 +207,19 @@
         </div>
       </section>
 
-      <section class="section wrap bs-section" id="buildership">
-        <p class="bs-eyebrow">BuilderShip · Official rubric</p>
-        <h2 class="section-title">Built to score on all five axes.</h2>
-        <p class="section-desc">Judges use the <a href="https://ship.builders" target="_blank" rel="noopener">public v1 rubric</a>: working demo, integration depth, usefulness, code quality, pitch. Composite = 40% AI + 40% sponsors + 20% investors.</p>
-        <div class="bs-rubric-grid">
-          <article class="bs-rubric-card">
-            <h3>Working demo · /10</h3>
-            <p><a href="demo.html">Full demo video</a> · <code>loopy serve</code> · <code>loopy run --demo</code> · live SSE mission control · Ship Receipt with deploy URL.</p>
-            <ul class="bs-metrics">
-              <li>Demo URL for showcase</li>
-              <li>63 automated tests</li>
-              <li>3-page Idea → Build → Shipped</li>
-            </ul>
-          </article>
-          <article class="bs-rubric-card">
-            <h3>Integration depth · /10</h3>
-            <p>Four Composio OAuth toolkits in onboarding. Tavily + Firecrawl research. Mem0 recall each turn. Token Factory for plan/route. SDK templates: Stripe, Qdrant, MotherDuck.</p>
-            <ul class="bs-metrics">
-              <li>Partner chips on every Ship Receipt</li>
-              <li>tokenfactory.nebius.com in code</li>
-              <li>Not a single API call — full loop</li>
-            </ul>
-          </article>
-          <article class="bs-rubric-card">
-            <h3>Usefulness · /10</h3>
-            <p>Replaces the six-tab indie dev workflow: research tabs, context paste, agent session, manual PR, Linear update, deploy. One button on your laptop.</p>
-            <ul class="bs-metrics">
-              <li>Agent-agnostic (Codex, Claude, Cursor)</li>
-              <li>Parallel agents + manual takeover</li>
-              <li>Concurrent project builds</li>
-            </ul>
-          </article>
-          <article class="bs-rubric-card bs-rubric-card-wide">
-            <h3>Code quality · /5 + Pitch · /5</h3>
-            <p>Pytest suite, CI, typed orchestrator, SQLite audit trail, git diff stream. <a href="https://github.com/arjunkshah/loopy/blob/main/docs/PITCH.md">90s pitch script</a> for boat day.</p>
-            <ul class="bs-metrics">
-              <li><a href="https://github.com/arjunkshah/loopy">github.com/arjunkshah/loopy</a></li>
-              <li><a href="https://tryloopy.vercel.app">tryloopy.vercel.app</a></li>
-              <li><a href="https://discord.gg/buildership" target="_blank" rel="noopener">#buildership</a></li>
-            </ul>
-          </article>
-        </div>
-        <div class="bs-partner-grid">
+      <section class="section wrap" id="integrations">
+        <h2 class="section-title">Integrations</h2>
+        <p class="section-desc" style="margin-top:12px;color:var(--text-secondary);max-width:640px">Research, memory, routing, and ops wired into one loop — not a single API call bolted on.</p>
+        <div class="bs-partner-grid" style="margin-top:32px">
           <div class="bs-partner"><strong>Tavily</strong><span>Research</span></div>
           <div class="bs-partner"><strong>Mem0</strong><span>Memory</span></div>
           <div class="bs-partner"><strong>Nebius</strong><span>Token Factory</span></div>
           <div class="bs-partner"><strong>Composio</strong><span>GitHub · Linear · Gmail</span></div>
           <div class="bs-partner"><strong>Firecrawl</strong><span>Deep scrape</span></div>
-          <div class="bs-partner"><strong>Stripe</strong><span>SDK template</span></div>
-          <div class="bs-partner"><strong>Qdrant</strong><span>SDK template</span></div>
-          <div class="bs-partner"><strong>MotherDuck</strong><span>SDK template</span></div>
-        </div>
-        <div class="bs-resources">
-          <a href="https://discord.gg/buildership" target="_blank" rel="noopener" class="bs-resource">Discord #buildership</a>
-          <a href="https://github.com/arjunkshah/loopy/blob/main/docs/HACKATHON.md" class="bs-resource">Demo script</a>
-          <a href="https://tokenfactory.nebius.com/" target="_blank" rel="noopener" class="bs-resource">Nebius Token Factory</a>
-          <a href="https://app.mem0.ai" target="_blank" rel="noopener" class="bs-resource">Mem0 keys</a>
+          <div class="bs-partner"><strong>SuperCompress</strong><span>Context trim</span></div>
+          <div class="bs-partner"><strong>Stripe</strong><span>Template</span></div>
+          <div class="bs-partner"><strong>Qdrant</strong><span>Template</span></div>
+          <div class="bs-partner"><strong>MotherDuck</strong><span>Template</span></div>
         </div>
       </section>
 
@@ -365,9 +319,7 @@ loopy doctor</pre>
               <p class="df-footer-heading">Links</p>
               <ul>
                 <li><a href="https://github.com/arjunkshah/loopy">GitHub</a></li>
-                <li><a href="https://github.com/arjunkshah/loopy/blob/main/docs/HACKATHON.md">Hackathon brief</a></li>
-                <li><a href="https://ship.builders/showcase" target="_blank" rel="noopener">BuilderShip showcase</a></li>
-                <li><a href="https://discord.gg/buildership" target="_blank" rel="noopener">Discord #buildership</a></li>
+                <li><a href="https://tryloopy.vercel.app">Website</a></li>
                 <li><a href="#quickstart">Quickstart</a></li>
                 <li><a href="https://github.com/arjunkshah/supercompress">SuperCompress</a></li>
               </ul>

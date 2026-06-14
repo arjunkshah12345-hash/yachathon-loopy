@@ -69,8 +69,7 @@
           <span>Token Factory</span><span class="arr">→</span><span>SuperCompress</span><span class="arr">→</span>
           <span>Agents</span><span class="arr">→</span><span>Composio</span><span class="arr">→</span><span>Deploy</span>
         </div>
-        <div class="lp-demo-presets">
-          <button type="button" id="demo-preset-btn" class="btn btn-ghost">BuilderShip demo idea</button>
+        <div class="lp-template-row">
           <label class="loop-compact-field" for="project-template">
             <span>SDK template</span>
             <select id="project-template" class="sf-select"><option value="greenfield">Greenfield</option></select>
@@ -78,7 +77,14 @@
         </div>
       <div class="lp-compose-card">
         <label class="sf-label" for="loop-prompt">What do you want to build?</label>
-        <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="Optional — leave blank and Loopy picks an idea from Tavily…"></textarea>
+        <textarea id="loop-prompt" class="sf-textarea" rows="4" placeholder="Optional — leave blank and pick an idea below…"></textarea>
+        <div id="suggest-panel" class="sf-suggest-panel">
+          <div class="sf-suggest-head">
+            <span>Ideas · Tavily + Nebius</span>
+            <button type="button" id="suggest-refresh" class="sf-text-btn">Refresh</button>
+          </div>
+          <div id="suggest-list" class="sf-suggest-list"></div>
+        </div>
         <div class="loop-compact-options" style="margin-top:16px">
           <label class="loop-compact-field" for="project-agent">
             <span>Primary agent</span>

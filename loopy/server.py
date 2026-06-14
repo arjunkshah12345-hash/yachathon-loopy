@@ -315,9 +315,7 @@ def api_suggest(body: SuggestRequest) -> Dict[str, Any]:
 
     secrets = load_secrets()
     settings = get_settings()
-    demo = settings.loopy_demo
-    if not demo and not secrets.tavily_api_key.strip():
-        raise HTTPException(400, "Tavily API key required for suggestions (or set LOOPY_DEMO=1)")
+    demo = settings.loopy_demo or not secrets.tavily_api_key.strip()
     ideas, bundle = suggest_products(
         secrets, body.seed, demo=demo, count=min(max(body.count, 1), 5)
     )

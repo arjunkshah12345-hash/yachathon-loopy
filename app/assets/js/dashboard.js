@@ -264,17 +264,49 @@ function copyShipReceipt() {
     "## Partner integrations",
     sponsors || "—",
     "",
-    "Demo: https://tryloopy.vercel.app/demo.html",
     "Repo: https://github.com/arjunkshah/loopy",
   ].join("\n");
   navigator.clipboard?.writeText(text).then(
-    () => showToast("Receipt copied — paste on showcase"),
+    () => showToast("Receipt copied"),
     () => showToast("Could not copy")
   );
 }
 
-const DEMO_PRESET_IDEA =
-  "SaaS that syncs Linear tickets to markdown docs — Stripe billing, Mem0 remembers user prefs, Qdrant for doc search";
+async function loadSuggestions(seed = "") {
+  const list = $("#suggest-list");
+  if (!list) return;
+  list.innerHTML = `<p class="sf-dim" style="font-size:13px;padding:8px">Finding ideas…</p>`;
+  try {
+    const data = await api("/suggest", {
+      method: "POST",
+      body: JSON.stringify({ seed: seed || $("#loop-prompt")?.value?.trim() || "", count: 3 }),
+    });
+    const items = data.suggestions || [];
+    if (!items.length) {
+      list.innerHTML = `<p class="sf-dim" style="font-size:13px;padding:8px">No suggestions — type a seed topic.</p>`;
+      return;
+    }
+    list.innerHTML = items
+      .map(
+        (s) => `<button type="button" class="sf-suggest-card" data-idea="${esc(s.idea || s.title)}">
+        <span class="sf-suggest-score-ring" style="--score:${Math.round((s.score || 0.5) * 100)}"><span>${Math.round((s.score || 0.5) * 100)}</span></span>
+        <div class="sf-suggest-title">${esc(s.title || "Idea")}</div>
+        <div class="sf-suggest-idea">${esc(s.idea || "")}</div>
+        ${s.pitch ? `<div class="sf-suggest-pitch">${esc(s.pitch)}</div>` : ""}
+      </button>`
+      )
+      .join("");
+    list.querySelectorAll(".sf-suggest-card[data-idea]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idea = btn.dataset.idea || "";
+        if ($("#loop-prompt")) $("#loop-prompt").value = idea;
+        showToast("Idea selected");
+      });
+    });
+  } catch (err) {
+    list.innerHTML = `<p class="sf-dim" style="font-size:13px;padding:8px">${esc(err?.message || "Could not load ideas")}</p>`;
+  }
+}
 
 async function loadTemplates() {
   try {
@@ -287,14 +319,6 @@ async function loadTemplates() {
       .join("");
     if (current) sel.value = current;
   } catch (_) {}
-}
-
-function applyDemoPreset() {
-  const prompt = $("#loop-prompt");
-  if (prompt) prompt.value = DEMO_PRESET_IDEA;
-  const tpl = $("#project-template");
-  if (tpl) tpl.value = "stripe-saas";
-  showToast("BuilderShip demo idea loaded");
 }
 
 function loopBtn() {
@@ -1199,7 +1223,14 @@ $$(".lp-nav-btn[data-page]").forEach((btn) => {
 });
 
 $("#loop-btn")?.addEventListener("click", startLoop);
-$("#demo-preset-btn")?.addEventListener("click", applyDemoPreset);
+$("#suggest-refresh")?.addEventListener("click", () => loadSuggestions());
+$("#loop-prompt")?.addEventListener(
+  "blur",
+  () => {
+    if (!$("#loop-prompt")?.value?.trim() && !$("#suggest-list")?.children?.length) loadSuggestions();
+  },
+  { passive: true }
+);
 $("#ship-copy-receipt")?.addEventListener("click", copyShipReceipt);
 $("#loop-folder-clear")?.addEventListener("click", () => {
   $("#loop-folder").value = "";
@@ -1217,6 +1248,7 @@ if (localStorage.getItem("loopy-onboarded") !== "1") {
     loadProjects();
     loadSecrets();
     loadTemplates();
+    loadSuggestions();
     startUsagePoll();
   });
 }

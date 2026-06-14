@@ -8,7 +8,7 @@
 
 Loopy is a local, open-source agentic builder that researches an idea, compresses context, routes coding-agent turns, runs QA, and ships through GitHub, Linear, Firecrawl, and Gmail.
 
-**Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Demo:** [tryloopy.vercel.app/demo.html](https://tryloopy.vercel.app/demo.html) · **Showcase:** [#9 on ship.builders](https://ship.builders/showcase) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+**Live site:** [tryloopy.vercel.app](https://tryloopy.vercel.app) · **Repo:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
 
 ## Quickstart
 
@@ -46,7 +46,7 @@ Auth Config IDs define how each toolkit authenticates. Connected accounts hold t
 | Build | Codex, Claude Code, OpenCode, or Cursor Agent |
 | QA | Tests + browser review |
 | Ship | GitHub + Linear + Gmail through Composio |
-| SDK templates | Stripe, Qdrant, MotherDuck (BuilderShip) |
+| Templates | Stripe, Qdrant, MotherDuck scaffolds |
 
 The build loop stops when Nebius marks the MVP complete, when Linear is complete with clean QA, or when clean QA is followed by repeated no-op routing. The configured turn budget remains an emergency ceiling.
 
@@ -66,7 +66,7 @@ loopy run --idea "Build a focused developer tool" --agent codex
 loopy run --demo
 ```
 
-The dashboard provides an optional prompt, local folder selection, project history, live agent output, test results, diffs, browser QA, Linear/GitHub links, and completion status.
+The dashboard provides autosuggested ideas, local folder selection, project history, live agent output, test results, diffs, browser QA, Linear/GitHub links, and completion status.
 
 ## Project layout
 
@@ -75,13 +75,7 @@ loopy/     Python package and orchestration
 app/       Local onboarding and dashboard
 web/       Marketing site deployed on Vercel
 tests/     Pytest suite
-docs/      Architecture, demo, and submission docs
 ```
-
-- [Demo walkthrough](docs/DEMO.md)
-- [Hackathon brief](docs/HACKATHON.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap](ROADMAP.md)
 
 ## Development
 
