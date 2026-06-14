@@ -465,8 +465,8 @@ function buildTimeline() {
     });
   ensureStep("brand", "Nebius", "Product name & repo slug", "setup");
   ensureStep("composio-setup", "Composio", "Linear · GitHub · kickoff email", "setup");
-  $("#loop-section").classList.add("hidden");
-  $("#setup-section").classList.remove("sf-setup-collapsed");
+  $("#loop-section")?.classList.add("hidden");
+  $("#setup-section")?.classList.remove("sf-setup-collapsed");
   setupCollapsed = false;
   updateTurnBadge(0);
 }
@@ -477,11 +477,12 @@ function updateTurnBadge(turn, maxTurns = currentMaxTurns) {
   const badge = $("#turn-badge");
   const loopLabel = $("#loop-turn-label");
   if (!turn) {
-    badge.classList.add("hidden");
-    badge.textContent = "";
+    badge?.classList.add("hidden");
+    if (badge) badge.textContent = "";
     if (loopLabel) loopLabel.textContent = "";
     return;
   }
+  if (!badge) return;
   badge.classList.remove("hidden");
   const cap = currentMaxTurns ? ` / ${currentMaxTurns}` : "";
   badge.textContent = `Turn ${turn}${cap}`;
@@ -491,11 +492,11 @@ function updateTurnBadge(turn, maxTurns = currentMaxTurns) {
 function collapseSetup() {
   if (setupCollapsed) return;
   setupCollapsed = true;
-  $("#setup-section").classList.add("sf-setup-collapsed");
+  $("#setup-section")?.classList.add("sf-setup-collapsed");
 }
 
 function revealLoop() {
-  $("#loop-section").classList.remove("hidden");
+  $("#loop-section")?.classList.remove("hidden");
 }
 
 function setStep(phaseId, status, detail) {
@@ -506,7 +507,7 @@ function setStep(phaseId, status, detail) {
 }
 
 function showMissionStrip(on = true) {
-  $("#mission-strip").classList.toggle("hidden", !on);
+  $("#mission-strip")?.classList.toggle("hidden", !on);
 }
 
 function setMissionChip(id, text, on = false) {
@@ -530,43 +531,51 @@ function resetTimeline() {
   setRunProgress(0);
   resetMissionStrip();
   $("#mission-panes")?.classList.add("hidden");
-  $("#nebius-panel").classList.add("hidden");
-  $("#playbook-panel").classList.add("hidden");
-  $("#play-by-play").innerHTML = "";
-  $("#tracking-panel").classList.add("hidden");
-  $("#link-linear").classList.add("hidden");
-  $("#link-github").classList.add("hidden");
-  $("#agent-log").textContent = "";
+  $("#nebius-panel")?.classList.add("hidden");
+  $("#playbook-panel")?.classList.add("hidden");
+  const playByPlay = $("#play-by-play");
+  if (playByPlay) playByPlay.innerHTML = "";
+  $("#tracking-panel")?.classList.add("hidden");
+  $("#link-linear")?.classList.add("hidden");
+  $("#link-github")?.classList.add("hidden");
+  const agentLog = $("#agent-log");
+  if (agentLog) agentLog.textContent = "";
   setAgentLive(false);
-  $("#follow-up-list").innerHTML = "";
-  $("#live-status").textContent = "Idle";
-  $("#live-status").classList.remove("running");
+  const followUp = $("#follow-up-list");
+  if (followUp) followUp.innerHTML = "";
+  const liveStatus = $("#live-status");
+  if (liveStatus) {
+    liveStatus.textContent = "Idle";
+    liveStatus.classList.remove("running");
+  }
 }
 
 function appendFollowUp(turn, prompt, kind) {
-  $("#nebius-panel").classList.remove("hidden");
+  $("#nebius-panel")?.classList.remove("hidden");
   const label = kind === "plan" ? "Initial plan" : `Follow-up turn ${turn}`;
-  $("#follow-up-list").insertAdjacentHTML(
+  $("#follow-up-list")?.insertAdjacentHTML(
     "beforeend",
     `<li><span class="turn-tag">${esc(label)}</span>${esc(prompt)}</li>`
   );
 }
 
 function setAgentLive(on) {
-  $("#agent-panel").classList.toggle("is-live", on);
-  $("#agent-live-dot").classList.toggle("hidden", !on);
+  $("#agent-panel")?.classList.toggle("is-live", on);
+  $("#agent-live-dot")?.classList.toggle("hidden", !on);
 }
 
 function showAgentPanel(message = "") {
   showMissionPanes();
-  if (message && !$("#agent-log").textContent.trim()) {
-    $("#agent-log").textContent = message + "\n";
+  const log = $("#agent-log");
+  if (message && log && !log.textContent.trim()) {
+    log.textContent = message + "\n";
   }
 }
 
 function appendAgentLine(line) {
   showAgentPanel();
   const pre = $("#agent-log");
+  if (!pre) return;
   pre.textContent += line + "\n";
   pre.scrollTop = pre.scrollHeight;
 }
@@ -598,14 +607,14 @@ function showMemory(mem) {
 }
 
 function appendPlay(entry) {
-  $("#playbook-panel").classList.remove("hidden");
+  $("#playbook-panel")?.classList.remove("hidden");
   const time = entry.ts ? new Date(entry.ts).toLocaleTimeString() : new Date().toLocaleTimeString();
   const kind = entry.kind || "info";
   const href = entry.linear_url || entry.url || "";
   const link = href
     ? `<a href="${esc(href)}" target="_blank" rel="noopener">${kind === "linear" ? "Open Linear →" : kind === "github" ? "Open GitHub →" : "Open →"}</a>`
     : "";
-  $("#play-by-play").insertAdjacentHTML(
+  $("#play-by-play")?.insertAdjacentHTML(
     "beforeend",
     `<li class="sf-play-item sf-play-${esc(kind)}">
       <span class="sf-play-time">${esc(time)}</span>
@@ -613,7 +622,7 @@ function appendPlay(entry) {
       ${link}
     </li>`
   );
-  $("#play-by-play").lastElementChild?.scrollIntoView({ block: "nearest" });
+  $("#play-by-play")?.lastElementChild?.scrollIntoView({ block: "nearest" });
   if (entry.linear_url || entry.github_url) {
     showTracking({
       linear_url: entry.linear_url,
@@ -625,15 +634,15 @@ function appendPlay(entry) {
 }
 
 function showTracking(data) {
-  $("#tracking-panel").classList.remove("hidden");
+  $("#tracking-panel")?.classList.remove("hidden");
   const lin = $("#link-linear");
   const gh = $("#link-github");
-  if (data.linear_url) {
+  if (lin && data.linear_url) {
     lin.href = data.linear_url;
     lin.classList.remove("hidden");
     lin.textContent = data.linear_project ? `Open Linear · ${data.linear_project} →` : "Open Linear project →";
   }
-  if (data.github_url) {
+  if (gh && data.github_url) {
     gh.href = data.github_url;
     gh.classList.remove("hidden");
     gh.textContent = "GitHub repo";
@@ -644,7 +653,10 @@ function showTracking(data) {
     dep.classList.remove("hidden");
     dep.textContent = "Live URL →";
   }
-  if (data.detail) $("#tracking-detail").textContent = data.detail;
+  if (data.detail) {
+    const detail = $("#tracking-detail");
+    if (detail) detail.textContent = data.detail;
+  }
 }
 
 function handleEvent(data) {
@@ -871,16 +883,21 @@ function applyRun(run) {
   }
   if (run.status === "running") {
     if (activeProjectId === run.project_id) {
-      showPage("mission");
       showManualPanel(true);
       if (run.manual_messages) loadManualMessages(run.manual_messages);
       setLiveStatus("Running…", true);
-      loopBtn().disabled = true;
-      loopBtn().classList.add("running");
+      const btn = loopBtn();
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add("running");
+      }
     }
   } else if (activeProjectId === run.project_id) {
-    loopBtn().disabled = false;
-    loopBtn().classList.remove("running");
+    const btn = loopBtn();
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove("running");
+    }
   }
 }
 
@@ -1053,47 +1070,76 @@ function newProject() {
   loadProjects();
 }
 
+function projectPageForRun(run, project) {
+  if (!run) return "compose";
+  if (run.status === "running") return "mission";
+  if (run.status === "completed" && run.result?.ship_receipt) return "ship";
+  if (run.status === "completed" || run.status === "error") return "mission";
+  if (project?.status === "built") return run.result?.ship_receipt ? "ship" : "mission";
+  if (project?.status === "researching" || project?.running_run_id) return "mission";
+  return "compose";
+}
+
 async function selectProject(id) {
+  if (activeProjectId && activeProjectId !== id) disconnectStream(activeProjectId);
   activeProjectId = id;
-  await loadProjects();
+
   const p = await api(`/projects/${id}`);
-  $("#loop-prompt").value = p.idea || "";
+  await loadProjects();
+
+  const prompt = $("#loop-prompt");
+  if (prompt) prompt.value = p.idea || "";
   setMaxTurnsUI(Boolean(p.max_turn_budget), p.max_turn_budget ?? "");
+
   resetTimeline();
+  showManualPanel(false);
 
   let page = "compose";
-  if (p.runs?.[0]) {
-    const run = p.runs[0];
+  let latestRun = null;
+
+  if (p.runs?.length) {
+    latestRun = p.runs[0];
     try {
-      const full = await api(`/runs/${run.id}`);
-      applyRun(full);
-      if (full.manual_messages) loadManualMessages(full.manual_messages);
-      if (full.status === "running") {
-        page = "mission";
-        connectStream(full.id, id);
-      } else if (full.status === "completed") {
-        if (full.result?.ship_receipt) {
-          renderShipReceipt(full.result.ship_receipt);
-          page = "ship";
-        } else {
-          page = "ship";
+      latestRun = await api(`/runs/${latestRun.id}`);
+    } catch (_) {}
+
+    applyRun(latestRun);
+    if (latestRun?.manual_messages?.length) loadManualMessages(latestRun.manual_messages);
+
+    page = projectPageForRun(latestRun, p);
+
+    if (page === "ship" && latestRun?.result?.ship_receipt) {
+      renderShipReceipt(latestRun.result.ship_receipt);
+    }
+
+    if (page === "mission") {
+      showMissionPanes();
+      revealLoop();
+      if (latestRun?.status === "running") {
+        connectStream(latestRun.id, id);
+        setLiveStatus("Running…", true);
+        showManualPanel(true);
+        const btn = loopBtn();
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add("running");
         }
       } else {
-        page = "compose";
-      }
-    } catch {
-      applyRun(run);
-      if (run.status === "running") {
-        page = "mission";
-        connectStream(run.id, id);
-      } else if (run.status === "completed" && run.result?.ship_receipt) {
-        renderShipReceipt(run.result.ship_receipt);
-        page = "ship";
+        setLiveStatus(latestRun?.status === "error" ? "Error" : "Complete", false);
+        const btn = loopBtn();
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove("running");
+        }
       }
     }
   } else {
-    loopBtn().disabled = false;
-    loopBtn().classList.remove("running");
+    setLiveStatus("Idle", false);
+    const btn = loopBtn();
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove("running");
+    }
   }
 
   showPage(page);
@@ -1104,14 +1150,16 @@ async function loadFiles(id) {
   try {
     const files = await api(`/projects/${id}/files`);
     const sec = $("#files-section");
+    if (!sec) return;
     if (files.length) {
       sec.classList.remove("hidden");
-      $("#file-list").innerHTML = files.map((f) => `<li>${esc(f)}</li>`).join("");
+      const list = $("#file-list");
+      if (list) list.innerHTML = files.map((f) => `<li>${esc(f)}</li>`).join("");
     } else {
       sec.classList.add("hidden");
     }
   } catch {
-    $("#files-section").classList.add("hidden");
+    $("#files-section")?.classList.add("hidden");
   }
 }
 
@@ -1182,8 +1230,10 @@ async function startLoop() {
   resetTimeline();
   setLiveStatus("Starting…", true);
   const btn = loopBtn();
-  btn.disabled = true;
-  btn.classList.add("running");
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add("running");
+  }
   try {
     const { run_id } = await api(`/projects/${pid}/run`, {
       method: "POST",
@@ -1196,8 +1246,10 @@ async function startLoop() {
     const msg = e?.message || "Failed to start";
     setLiveStatus(msg, false);
     appendPlay({ message: msg, kind: "error" });
-    btn.disabled = false;
-    btn.classList.remove("running");
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove("running");
+    }
   }
 }
 
