@@ -1,3 +1,5 @@
+import re
+
 from loopy.cli_progress import console_event_handler
 from rich.console import Console
 
@@ -10,6 +12,6 @@ def test_console_event_handler_renders_phase_and_turn(capsys):
     handle({"type": "phase", "tool": "Tavily", "detail": "Idea ready", "status": "done"})
     handle({"type": "turn_started", "turn": 1, "max_turns": 8})
 
-    out = capsys.readouterr().out
+    out = re.sub(r"\x1b\[[0-9;]*m", "", capsys.readouterr().out)
     assert "Tavily" in out
     assert "Turn 1/8" in out
