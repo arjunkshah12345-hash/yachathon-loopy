@@ -21,6 +21,7 @@ def build_ship_receipt(
     qa: Optional[Dict[str, Any]] = None,
     agents: Optional[list[str]] = None,
     sponsor_integrations: Optional[list[Dict[str, str]]] = None,
+    working_branch: Optional[str] = None,
 ) -> Dict[str, Any]:
     gmail = completion.get("final_gmail") or {}
     gmail_ok = bool(gmail.get("success") if isinstance(gmail, dict) else getattr(gmail, "success", False))
@@ -89,6 +90,7 @@ def build_ship_receipt(
         "turns": turns,
         "build_complete": build_complete,
         "github_url": tracking.get("github_url") or "",
+        "working_branch": working_branch or "",
         "pr_url": pr_url,
         "linear_url": tracking.get("linear_project_url") or "",
         "linear_project": tracking.get("linear_project_name") or "",

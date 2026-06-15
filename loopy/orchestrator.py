@@ -37,7 +37,12 @@ from loopy.nebius_client import (
 )
 from loopy.templates import apply_template
 from loopy.webhooks import fire_webhook
-from loopy.integrations.git_sync import workdir_diff
+from loopy.integrations.git_sync import (
+    ensure_working_branch,
+    has_commits,
+    is_git_repo,
+    workdir_diff,
+)
 from loopy.research.firecrawl import FirecrawlResearch
 from loopy.research.tavily import TavilyBundle, TavilyResearch
 from loopy.review.qa import QABundle, run_qa_suite
@@ -406,6 +411,19 @@ def run_factory(
             product_name=brand.product_name,
         )
 
+        # ── Auto-branch safety ──
+        # When pointed at an existing repo with commits, build on a dedicated
+        # `loopy/<slug>` branch so the user's current/main branch stays clean.
+        working_branch: Optional[str] = None
+        if secrets.auto_branch and is_git_repo(workdir) and has_commits(workdir):
+            branch_slug = brand.repo_slug or idea or project.name or "build"
+            working_branch = ensure_working_branch(
+                workdir, branch_slug, on_line=ctx.agent_line
+            )
+            if working_branch:
+                ctx.emit({"type": "working_branch", "branch": working_branch})
+                ctx.agent_line(f"🌿 Working on safety branch: {working_branch} (your base branch stays clean)")
+
         runner = CodingAgentRunner(agent_kind, secrets)  # type: ignore
         last_memory: Dict[str, Any] = {}
         agent_ok = True
@@ -767,6 +785,7 @@ def run_factory(
                 agents=agent_list,
                 demo=demo,
             ),
+            working_branch=working_branch,
         )
 
         run_ok = agent_ok and build_complete and deploy_ok
