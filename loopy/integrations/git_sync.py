@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -153,3 +154,68 @@ def create_pull_request(
         if line.startswith("http"):
             url = line.strip()
     return ok, url
+
+
+def is_git_repo(workdir: Path) -> bool:
+    """True if workdir is inside a git work tree."""
+    if not shutil.which("git"):
+        return False
+    return _run(["git", "rev-parse", "--is-inside-work-tree"], workdir)[0]
+
+
+def has_commits(workdir: Path) -> bool:
+    """True if the repo has at least one commit (HEAD resolves)."""
+    if not shutil.which("git"):
+        return False
+    return _run(["git", "rev-parse", "HEAD"], workdir)[0]
+
+
+def current_branch(workdir: Path) -> str:
+    """Current branch name, or empty string if unavailable."""
+    if not shutil.which("git"):
+        return ""
+    ok, out = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"], workdir)
+    return out.strip() if ok else ""
+
+
+def _sanitize_slug(slug: str) -> str:
+    """Reduce slug to [a-z0-9-]; spaces/underscores → '-', collapse repeats."""
+    s = (slug or "").lower()
+    s = re.sub(r"[\s_]+", "-", s)
+    s = re.sub(r"[^a-z0-9-]+", "", s)
+    s = re.sub(r"-+", "-", s).strip("-")
+    return s or "build"
+
+
+def ensure_working_branch(
+    workdir: Path, slug: str, on_line: Optional[LineCallback] = None
+) -> Optional[str]:
+    """Create/check out a dedicated `loopy/<slug>` branch on an existing repo.
+
+    Best-effort and safe: returns the branch name on success, or None if skipped
+    (git missing, not a repo, no commits) or on any failure. Never raises.
+    """
+    try:
+        if not shutil.which("git"):
+            return None
+        if not is_git_repo(workdir) or not has_commits(workdir):
+            return None
+
+        branch = f"loopy/{_sanitize_slug(slug)}"
+
+        cur = current_branch(workdir)
+        if cur.startswith("loopy/"):
+            return cur
+
+        # Branch already exists → check it out; otherwise create it.
+        exists = _run(
+            ["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], workdir
+        )[0]
+        if exists:
+            ok = _run(["git", "checkout", branch], workdir, on_line)[0]
+        else:
+            ok = _run(["git", "checkout", "-b", branch], workdir, on_line)[0]
+        return branch if ok else None
+    except Exception:
+        logger.exception("ensure_working_branch failed")
+        return None

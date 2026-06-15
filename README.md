@@ -155,6 +155,26 @@ Kick back. Loopy keeps looping until done or budget exhausted.
 
 ---
 
+## Auto-branch safety
+
+Point Loopy at one of **your existing repos** and it won't touch your `main`. Before
+the first build turn, Loopy detects an existing git repo with commits and checks out a
+dedicated working branch — `loopy/<slug>` (derived from the product/repo slug or idea) —
+so every commit lands on the safety branch and your current branch stays clean. Review
+the loop's work, then merge (or open a PR) on your terms.
+
+- **Best-effort and safe** — if git is missing, the path isn't a repo, or it has no
+  commits, Loopy skips the step silently and never crashes a run.
+- **Idempotent** — re-running on an existing `loopy/` branch keeps you there; an existing
+  branch is checked out rather than recreated.
+- **Opt-out** — set `auto_branch: false` in `~/.loopy/config.json` (or via the
+  `/api/secrets` endpoint) to build on whatever branch is currently checked out.
+
+The chosen branch is emitted on the live timeline (`working_branch` event) and included
+in the Ship Receipt.
+
+---
+
 ## Single source of truth
 
 Agents drift when context is scattered. Loopy keeps one durable thread:

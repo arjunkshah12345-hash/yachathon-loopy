@@ -65,6 +65,7 @@ class SecretsUpdate(BaseModel):
     anthropic_api_key: Optional[str] = None
     default_agent: Optional[str] = None
     memory_budget: Optional[float] = None
+    auto_branch: Optional[bool] = None
     linear_team_id: Optional[str] = None
     github_owner: Optional[str] = None
     github_repo: Optional[str] = None
@@ -224,6 +225,8 @@ def put_secrets(body: SecretsUpdate) -> Dict[str, str]:
         if k == "parallel_agents" and isinstance(v, str):
             v = v.lower() == "true"
         if k == "agent_failover_enabled" and isinstance(v, str):
+            v = v.lower() == "true"
+        if k == "auto_branch" and isinstance(v, str):
             v = v.lower() == "true"
         setattr(sec, k, v)
     save_secrets(sec)
