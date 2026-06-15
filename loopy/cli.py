@@ -84,11 +84,18 @@ def pitch(
 def run(
     idea: str = typer.Option("", help="Seed idea (Tavily refines if empty)"),
     agent: str = typer.Option("codex", help="Any registered coding agent (codex, claude, copilot, gemini, …)"),
+    workdir: str = typer.Option(
+        "",
+        "--workdir",
+        "-C",
+        help="Target directory — point Loopy at an existing repo to build in place (default: fresh managed dir)",
+    ),
     demo: bool = typer.Option(False, "--demo", help="Demo mode without live APIs"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Stream agent CLI output"),
 ) -> None:
-    """Run one full loop from CLI."""
+    """Run one full loop from CLI — optionally against an existing repo via --workdir."""
     import os
+    from pathlib import Path
 
     if demo:
         os.environ["LOOPY_DEMO"] = "1"
@@ -102,8 +109,17 @@ def run(
         if not state["ready"]:
             pending = [name.title() for name, item in state["connections"].items() if not item["connected"]]
             raise typer.BadParameter("Connect required Composio integrations first: " + ", ".join(pending))
-    p = create_project(name=idea[:80] or "CLI run", idea=idea, agent=agent)
+    wd = workdir.strip() or None
+    if wd and not idea.strip():
+        # When targeting an existing repo without an explicit idea, name the
+        # project after the directory so it reads clearly in history.
+        default_name = Path(wd).expanduser().name or "Existing repo"
+    else:
+        default_name = idea[:80] or "CLI run"
+    p = create_project(name=default_name, idea=idea, agent=agent, workdir=wd)
     run = create_run(p.id)
+    if wd:
+        console.print(f"[bold]Loopy run[/] [cyan]existing repo[/] {p.workdir}")
     console.print(f"[bold]Loopy run[/] project={p.id} run={run.id} agent={agent}")
     console.print("[dim]Running… setup + agent can take several minutes. Use --verbose for agent output.[/]")
     try:

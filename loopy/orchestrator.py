@@ -46,7 +46,7 @@ from loopy.ship_receipt import build_ship_receipt
 from loopy.sponsors import build_sponsor_integrations
 from loopy.store import Run, append_agent_log, get_project, update_project, update_run
 from loopy.validate import RunValidationError, validate_live_run
-from loopy.workdir import workdir_summary
+from loopy.workdir import has_existing_sources, workdir_summary
 
 logger = logging.getLogger(__name__)
 
@@ -110,11 +110,35 @@ def _brand_block(brand: ProductBrand) -> str:
 
 
 def _initial_agent_prompt(
-    idea: str, plan: str, compressed: str, tracking: TrackState, brand: ProductBrand
+    idea: str,
+    plan: str,
+    compressed: str,
+    tracking: TrackState,
+    brand: ProductBrand,
+    existing_repo: bool = False,
 ) -> str:
+    if existing_repo:
+        instructions = """## Instructions
+- You are working INSIDE AN EXISTING CODEBASE at the project root — this is not a greenfield build.
+- Read the current files and match the project's existing structure, stack, and conventions first.
+- Modify the codebase in place to deliver the task above. Do NOT scaffold a new project or overwrite unrelated files.
+- Add or extend tests and update the README where it makes sense.
+- Push all changed source code to GitHub — not just markdown.
+- Nebius routes later turns — research will not repeat unless explicitly refreshed.
+
+Make the change now."""
+    else:
+        instructions = """## Instructions
+- Scaffold MVP. Include README + tests.
+- Push all source code to GitHub — not just markdown.
+- Make the project deployable on Vercel production. Include the required Vercel entrypoint/config.
+- Nebius routes later turns — research will not repeat unless explicitly refreshed.
+
+Build now."""
+    heading = "task / change request" if existing_repo else "Product idea"
     return f"""# Loopy — build turn 1
 
-## Product idea
+## {heading}
 {idea}
 
 {_brand_block(brand)}
@@ -127,13 +151,7 @@ def _initial_agent_prompt(
 
 {_integration_block(tracking)}
 
-## Instructions
-- Scaffold MVP. Include README + tests.
-- Push all source code to GitHub — not just markdown.
-- Make the project deployable on Vercel production. Include the required Vercel entrypoint/config.
-- Nebius routes later turns — research will not repeat unless explicitly refreshed.
-
-Build now.
+{instructions}
 """
 
 
@@ -311,8 +329,13 @@ def run_factory(
 
     workdir = Path(project.workdir)
     workdir.mkdir(parents=True, exist_ok=True)
+    # Detect a pre-existing codebase before any scaffolding/artifacts are written
+    # so Loopy modifies it in place instead of treating it as a greenfield build.
+    existing_repo = has_existing_sources(workdir)
     template_id = getattr(project, "template_id", "greenfield") or "greenfield"
-    template_hint = apply_template(workdir, template_id, project.idea or seed)
+    template_hint = apply_template(
+        workdir, template_id, project.idea or seed, preserve_existing=existing_repo
+    )
     if template_hint:
         (workdir / "TEMPLATE.md").write_text(template_hint, encoding="utf-8")
     update_run(run.id, status="running", agent_log="")
@@ -325,8 +348,12 @@ def run_factory(
             "completion_mode": "linear",
             "orchestration": "smart_router",
             "max_turns": max_turns,
+            "workdir": str(workdir),
+            "existing_repo": existing_repo,
         }
     )
+    if existing_repo:
+        ctx.agent_line(f"📂 Targeting existing repo at {workdir} — working in place, no scaffold.")
 
     composio = ComposioOps(secrets, demo=demo or not secrets.composio_api_key.strip())
     mem0 = Mem0Bridge(secrets, demo=demo)
@@ -505,7 +532,9 @@ def run_factory(
                 )
 
                 prompt = (
-                    _initial_agent_prompt(idea, plan, compressed, tracker.state, brand)
+                    _initial_agent_prompt(
+                        idea, plan, compressed, tracker.state, brand, existing_repo=existing_repo
+                    )
                     if turn == 1
                     else _followup_agent_prompt(turn, next_follow_up, compressed, tracker.state, brand)
                 )

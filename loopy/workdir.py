@@ -7,6 +7,31 @@ from pathlib import Path
 SKIP = {".git", "__pycache__", ".venv", "node_modules", ".loopy"}
 TEXT_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".md", ".json", ".html", ".css", ".toml", ".yaml", ".yml", ".sh"}
 
+# Files Loopy writes into the workdir itself — ignored when deciding whether a
+# directory is a pre-existing repo (versus an empty workdir Loopy scaffolds).
+LOOPY_ARTIFACTS = {"RESEARCH.md", "BUILD_PLAN.md", "PRODUCT.md", "TEMPLATE.md"}
+
+
+def has_existing_sources(workdir: Path) -> bool:
+    """True when the workdir already holds project files (an existing repo).
+
+    Ignores VCS/tooling dirs (``SKIP``) and Loopy's own top-level artifacts so a
+    freshly created or Loopy-managed directory reads as empty, while a directory
+    pointed at a real codebase reads as existing. Returns on the first match so
+    it stays cheap even on large repos.
+    """
+    if not workdir.exists():
+        return False
+    for f in workdir.rglob("*"):
+        if not f.is_file():
+            continue
+        if any(part in SKIP for part in f.relative_to(workdir).parts):
+            continue
+        if f.parent == workdir and f.name in LOOPY_ARTIFACTS:
+            continue
+        return True
+    return False
+
 
 def workdir_summary(workdir: Path, max_files: int = 25) -> str:
     if not workdir.exists():

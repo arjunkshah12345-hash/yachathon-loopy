@@ -167,6 +167,7 @@
         choose.textContent = "Choose folder";
       }
     });
+    reset.addEventListener("click", () => { input.value = ""; });
   }
 
   if (runHeading && !document.querySelector("#turn-badge")) {
@@ -201,4 +202,5 @@
 
   document.querySelector("#secrets-form")?.addEventListener("submit", prepareConnectionsUI, true);
   prepareConnectionsUI();
+  prepareFolderPicker();
 })();
