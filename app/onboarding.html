@@ -122,13 +122,43 @@
     </section>
 
     <section class="ob-panel hidden" data-step="4">
+      <p class="ob-eyebrow">Memory stack</p>
+      <h1>Pick how Loopy remembers.</h1>
+      <p class="ob-lead">Persistent memory recalls context from past runs before SuperCompress trims each turn. Set it once here — it carries forward to every run. <code>Auto</code> is a safe default and this step is optional.</p>
+      <form id="ob-memory-form" class="ob-form">
+        <fieldset class="ob-fieldset">
+          <legend>Provider</legend>
+          <p id="ob-memory-detected" class="ob-fieldset-hint">Detecting your memory stack…</p>
+          <div class="ob-form-grid ob-form-grid-2">
+            <label class="ob-span-2"><span>Memory provider</span>
+              <select name="memory_provider" id="ob-memory-provider">
+                <option value="auto">Auto-detect (use my existing stack)</option>
+                <option value="mem0">Mem0</option>
+                <option value="supermemory">Supermemory</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label><span>Mem0 API key</span><input name="mem0_api_key" type="password" autocomplete="off" placeholder="m0-… · app.mem0.ai" /></label>
+            <label><span>Supermemory API key</span><input name="supermemory_api_key" type="password" autocomplete="off" placeholder="api.supermemory.ai" /></label>
+          </div>
+        </fieldset>
+        <p id="ob-memory-status" class="ob-status"></p>
+        <div class="ob-actions">
+          <button type="button" class="btn btn-ghost ob-back">Back</button>
+          <button type="button" class="btn btn-ghost ob-next" id="ob-memory-skip">Skip — use auto</button>
+          <button type="submit" class="btn btn-pear">Save memory choice</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="ob-panel hidden" data-step="5">
       <p class="ob-eyebrow">Ready</p>
       <h1>Let’s Build.</h1>
-      <p class="ob-lead">Your APIs, Mem0 memory, and all four Composio integrations are connected.</p>
+      <p class="ob-lead">Your APIs, memory stack, and all four Composio integrations are connected.</p>
       <a href="/dashboard" class="btn btn-pear ob-finish" id="ob-finish" onclick="localStorage.setItem('loopy-onboarded','1')">Open Loopy</a>
       <p class="ob-discord"><a href="https://discord.gg/buildership" target="_blank" rel="noopener">Join #buildership on Discord</a></p>
     </section>
   </main>
-  <script src="/assets/js/onboarding.js?v=6"></script>
+  <script src="/assets/js/onboarding.js?v=7"></script>
 </body>
 </html>

@@ -130,6 +130,7 @@ Already running a memory layer? Keep it. Loopy's persistent memory is **pluggabl
 }
 ```
 
+- **Offered at first-install onboarding** with live detection — the wizard probes your machine (`GET /api/memory/status`) and tells you which stacks it found, defaulting to `auto`.
 - **`auto`** (default) probes your machine and picks the first stack it finds (mem0 → supermemory), so existing users keep their own memory with zero config.
 - Pin a specific provider to override auto-detection; `off` disables persistent recall entirely.
 - The `MemoryBridge` interface is pluggable, so additional backends can be added without touching the orchestrator.
