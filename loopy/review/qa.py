@@ -247,8 +247,16 @@ def _playwright_review(
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 1280, "height": 800})
+            console_msgs: List[str] = []
+
+            def _on_console(msg):
+                if msg.type in ("error", "warning"):
+                    console_msgs.append(f"{msg.type}: {msg.text[:120]}")
+
+            page.on("console", _on_console)
             for url in urls:
                 try:
+                    console_msgs.clear()
                     resp = page.goto(url, wait_until="domcontentloaded", timeout=15000)
                     status = resp.status if resp else 0
                     title = page.title()
@@ -267,15 +275,8 @@ def _playwright_review(
                                 report.screenshots.append(str(shot))
                         else:
                             report.screenshots.append(str(shot))
-                    # basic console errors
-                    console_msgs: List[str] = []
-
-                    def _on_console(msg):
-                        if msg.type in ("error", "warning"):
-                            console_msgs.append(f"{msg.type}: {msg.text[:120]}")
-
-                    page.on("console", _on_console)
-                    page.reload(wait_until="networkidle", timeout=12000)
+                    # Streaming dashboards may never become network-idle.
+                    page.reload(wait_until="domcontentloaded", timeout=12000)
                     for msg in console_msgs[:5]:
                         report.findings.append(BrowserFinding(url, "warn", f"Console {msg}"))
                 except Exception as e:
