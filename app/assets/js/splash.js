@@ -12,7 +12,7 @@
       const response = await fetch("/api/composio/onboarding");
       if (!response.ok) return "/onboarding";
       const state = await response.json();
-      if (state.complete || state.configured) return "/dashboard";
+      if (state.complete) return "/dashboard";
     } catch (_) {
       /* fall through */
     }

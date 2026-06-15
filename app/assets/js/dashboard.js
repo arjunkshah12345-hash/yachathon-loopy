@@ -1347,10 +1347,7 @@ $("#manual-message-form")?.addEventListener("submit", sendManualMessage);
 
 function onboardingComplete(state) {
   if (!state) return false;
-  if (state.complete) return true;
-  if (state.configured) return true;
-  if (state.core && Object.values(state.core).every(Boolean)) return true;
-  return false;
+  return Boolean(state.complete);
 }
 
 function bootDashboard() {
