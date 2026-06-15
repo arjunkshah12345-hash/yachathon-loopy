@@ -1,68 +1,46 @@
-"""Mem0 persistent memory — pairs with SuperCompress for a two-layer stack.
+"""Mem0 backend — hosted semantic memory, pairs with SuperCompress.
 
-Mem0 stores and recalls semantic facts across runs (user, project, agent scope).
-SuperCompress then trims the merged context window before each agent turn.
+Mem0 stores and recalls semantic facts across runs (user, project, agent
+scope). SuperCompress then trims the merged context window before each turn.
 """
 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from loopy.config import UserSecrets
+from loopy.memory.base import (
+    AGENT_ID,
+    DEMO_MEMORIES,
+    MemoryBridge,
+    MemoryRecall,
+    extract_memory_text,
+)
 
 logger = logging.getLogger(__name__)
 
-AGENT_ID = "loopy-orchestrator"
-
-_DEMO_MEMORIES = [
-    "Prefer pytest for Python projects; run tests before shipping.",
-    "Push all source files each turn — not just markdown logs.",
-    "When tests fail, fix the named failure before adding features.",
-    "Small shippable increments map cleanly to Linear plan steps.",
-]
+# Back-compat alias — callers and tests import Mem0Recall from here.
+Mem0Recall = MemoryRecall
 
 
-@dataclass
-class Mem0Recall:
-    query: str
-    memories: List[str] = field(default_factory=list)
-    enabled: bool = False
-    demo: bool = False
-
-    @property
-    def count(self) -> int:
-        return len(self.memories)
-
-
-def _extract_memory_text(item: Any) -> str:
-    if isinstance(item, str):
-        return item.strip()
-    if isinstance(item, dict):
-        for key in ("memory", "text", "content", "data"):
-            val = item.get(key)
-            if isinstance(val, str) and val.strip():
-                return val.strip()
-    return ""
-
-
-class Mem0Bridge:
+class Mem0Bridge(MemoryBridge):
     """Hosted Mem0 client with demo fallback when no API key is configured."""
 
+    name = "mem0"
+
     def __init__(self, secrets: UserSecrets, *, demo: bool = False):
-        self.secrets = secrets
-        self.demo = demo or not secrets.mem0_api_key.strip()
+        super().__init__(secrets, demo=demo or not secrets.mem0_api_key.strip())
         self._client: Any = None
+
+    def available(self) -> bool:
+        return bool(self.secrets.mem0_api_key.strip())
 
     @property
     def enabled(self) -> bool:
         if not self.secrets.mem0_enabled:
             return False
-        return self.demo or bool(self.secrets.mem0_api_key.strip())
-
-    def _user_id(self) -> str:
-        return (self.secrets.composio_user_id or "loopy-user").strip()
+        return self.demo or self.available()
 
     def _client_or_none(self) -> Any:
         if self.demo or not self.secrets.mem0_api_key.strip():
@@ -82,23 +60,20 @@ class Mem0Bridge:
         return self._client
 
     def recall(
-        self,
-        query: str,
-        *,
-        project_id: str = "",
-        run_id: str = "",
-        limit: int = 8,
-    ) -> Mem0Recall:
+        self, query: str, *, project_id: str = "", run_id: str = "", limit: int = 8
+    ) -> MemoryRecall:
         if not self.enabled:
-            return Mem0Recall(query=query, enabled=False)
+            return MemoryRecall(query=query, enabled=False, provider=self.name)
 
         if self.demo:
-            hits = _DEMO_MEMORIES[: min(limit, len(_DEMO_MEMORIES))]
-            return Mem0Recall(query=query, memories=hits, enabled=True, demo=True)
+            hits = DEMO_MEMORIES[: min(limit, len(DEMO_MEMORIES))]
+            return MemoryRecall(
+                query=query, memories=hits, enabled=True, demo=True, provider=self.name
+            )
 
         client = self._client_or_none()
         if client is None:
-            return Mem0Recall(query=query, enabled=False)
+            return MemoryRecall(query=query, enabled=False, provider=self.name)
 
         filters: Dict[str, str] = {"user_id": self._user_id()}
         if project_id:
@@ -107,15 +82,17 @@ class Mem0Bridge:
             raw = client.search(query, filters=filters, top_k=limit)
         except Exception as exc:
             logger.warning("Mem0 search failed: %s", exc)
-            return Mem0Recall(query=query, enabled=True)
+            return MemoryRecall(query=query, enabled=True, provider=self.name)
 
         items = raw if isinstance(raw, list) else raw.get("results", []) if isinstance(raw, dict) else []
         memories: List[str] = []
         for item in items:
-            text = _extract_memory_text(item)
+            text = extract_memory_text(item)
             if text:
                 memories.append(text)
-        return Mem0Recall(query=query, memories=memories[:limit], enabled=True)
+        return MemoryRecall(
+            query=query, memories=memories[:limit], enabled=True, provider=self.name
+        )
 
     def store_messages(
         self,
@@ -149,63 +126,3 @@ class Mem0Bridge:
         except Exception as exc:
             logger.warning("Mem0 add failed: %s", exc)
             return False
-
-    def store_turn(
-        self,
-        *,
-        project_id: str,
-        run_id: str,
-        turn: int,
-        idea: str,
-        reason: str,
-        follow_up: str = "",
-        qa_summary: str = "",
-        agent_excerpt: str = "",
-    ) -> bool:
-        parts = [f"Turn {turn} on project {idea[:120]}:", f"Route: {reason[:300]}"]
-        if follow_up:
-            parts.append(f"Next task: {follow_up[:400]}")
-        if qa_summary:
-            parts.append(f"QA: {qa_summary[:400]}")
-        if agent_excerpt:
-            parts.append(f"Agent: {agent_excerpt[:500]}")
-        content = "\n".join(parts)
-        return self.store_messages(
-            [
-                {"role": "user", "content": f"What happened on turn {turn}?"},
-                {"role": "assistant", "content": content},
-            ],
-            project_id=project_id,
-            run_id=run_id,
-            metadata={"turn": turn, "kind": "turn_lesson"},
-        )
-
-    def store_setup(
-        self,
-        *,
-        project_id: str,
-        run_id: str,
-        idea: str,
-        plan: str,
-        product_name: str = "",
-    ) -> bool:
-        snippet = plan.strip()[:1200]
-        content = f"Project kickoff — {idea}\nProduct: {product_name or idea}\nPlan:\n{snippet}"
-        return self.store_messages(
-            [
-                {"role": "user", "content": f"Remember setup for {idea[:120]}"},
-                {"role": "assistant", "content": content},
-            ],
-            project_id=project_id,
-            run_id=run_id,
-            metadata={"kind": "setup"},
-        )
-
-    @staticmethod
-    def to_context_block(recall: Mem0Recall) -> str:
-        if not recall.memories:
-            return ""
-        lines = ["## Mem0 recall (persistent memory — before SuperCompress)"]
-        for mem in recall.memories:
-            lines.append(f"- {mem}")
-        return "\n".join(lines)

@@ -52,7 +52,7 @@ loopy doctor                                                        # verify key
  Idea ──► Tavily research ──► Firecrawl scrape
               │
               ▼
-         Mem0 recall + SuperCompress
+       Memory recall + SuperCompress
               │
               ▼
     Nebius plan · brand · route (reads Linear each turn)
@@ -80,12 +80,42 @@ Every partner is wired into the orchestrator — not a logo slide.
 |---------|----------------|
 | **Tavily** | Market research and ideation at kickoff |
 | **Firecrawl** | Deep spec extraction from competitor URLs (via Composio) |
-| **Mem0** | Persistent memory injected before every build turn |
+| **Memory stack** | Pluggable persistent memory — **Mem0** or **Supermemory** (auto-detected) |
 | **SuperCompress** | Learned KV eviction — shows token savings % in the dashboard |
 | **Nebius Token Factory** | Build plan, brand, and per-turn routing (Llama 3.3 70B) |
 | **Composio** | OAuth for GitHub, Linear, Gmail, and Firecrawl |
 | **43 coding CLIs** | Local terminal agents — auth stays on your machine |
 | **Stripe / Qdrant / MotherDuck** | Optional SDK scaffolds in the template layer |
+
+---
+
+## Choose your memory stack
+
+Already running a memory layer? Keep it. Loopy's persistent memory is **pluggable** — set it once at install and it carries forward to every run:
+
+| Provider | What it is | How Loopy detects it |
+|----------|------------|----------------------|
+| **mem0** | Hosted semantic memory | `mem0_api_key` set |
+| **supermemory** | Hosted memory API (`api.supermemory.ai`) | `supermemory_api_key` set |
+| **off** | No persistent memory (SuperCompress still runs) | — |
+
+```jsonc
+// ~/.loopy/config.json
+{
+  "memory_provider": "auto",        // auto | mem0 | supermemory | off
+  "mem0_api_key": "...",            // for mem0
+  "supermemory_api_key": "..."      // for supermemory
+}
+```
+
+- **`auto`** (default) probes your machine and picks the first stack it finds (mem0 → supermemory), so existing users keep their own memory with zero config.
+- Pin a specific provider to override auto-detection; `off` disables persistent recall entirely.
+- The `MemoryBridge` interface is pluggable, so additional backends can be added without touching the orchestrator.
+- Every backend **fails closed**: a memory outage never breaks a build turn.
+
+```bash
+loopy doctor   # shows your memory setting, the resolved provider, and which stacks are detected
+```
 
 ---
 
@@ -112,7 +142,7 @@ Agents drift when context is scattered. Loopy keeps one durable thread:
 | **Linear kanban** | Plan issues created at kickoff; board synced after every turn — Todo / In Progress / Done |
 | **Nebius routing** | Reads live Linear state + QA results + build plan to decide the next follow-up (or stop) |
 | **Workdir artifacts** | `RESEARCH.md`, `BUILD_PLAN.md`, `PRODUCT.md`, turn lessons — written to disk each phase |
-| **Mem0** | Recalls product decisions and prior turns before SuperCompress trims context |
+| **Memory stack** | Recalls product decisions and prior turns before SuperCompress trims context (mem0 / supermemory) |
 | **GitHub** | Source of truth for code — pushed or PR'd after every turn |
 
 Nebius never reruns full research unless explicitly refreshed. Each turn gets compressed context + fresh Linear snapshot — so the agent stays aligned with what actually shipped.

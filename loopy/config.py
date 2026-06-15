@@ -67,9 +67,26 @@ class UserSecrets(BaseModel):
         except ValueError:
             return "codex"
 
-    # Mem0 — persistent semantic memory (pairs with SuperCompress per turn)
+    # Persistent memory backend (pairs with SuperCompress per turn).
+    # Set once at install; carries forward to every run. "auto" probes for an
+    # already-installed stack so existing users keep their own memory.
+    memory_provider: Literal["auto", "mem0", "supermemory", "off"] = "auto"
+
+    # Mem0 — hosted semantic memory
     mem0_api_key: str = ""
     mem0_enabled: bool = True
+
+    # Supermemory — hosted memory API (api.supermemory.ai)
+    supermemory_api_key: str = ""
+
+    @field_validator("memory_provider", mode="before")
+    @classmethod
+    def _validate_memory_provider(cls, value: object) -> object:
+        allowed = {"auto", "mem0", "supermemory", "off"}
+        if isinstance(value, str):
+            v = value.strip().lower().replace("_", "-")
+            return v if v in allowed else "auto"
+        return "auto"
 
     # Loop tuning
     memory_budget: float = 0.35
