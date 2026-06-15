@@ -57,8 +57,10 @@ class SecretsUpdate(BaseModel):
     composio_firecrawl_user_id: Optional[str] = None
     tavily_api_key: Optional[str] = None
     nebius_api_key: Optional[str] = None
+    memory_provider: Optional[str] = None
     mem0_api_key: Optional[str] = None
     mem0_enabled: Optional[bool] = None
+    supermemory_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
     default_agent: Optional[str] = None
@@ -122,6 +124,12 @@ def _agent_ready(sec: UserSecrets) -> bool:
     return bool(info and info.get("available"))
 
 
+def _memory_status(sec: UserSecrets, *, demo: bool = False) -> Dict[str, Any]:
+    from loopy.memory import memory_status
+
+    return memory_status(sec, demo=demo)
+
+
 @app.on_event("startup")
 def startup() -> None:
     ensure_dirs()
@@ -177,6 +185,7 @@ def health() -> Dict[str, Any]:
             "tavily": bool(sec.tavily_api_key),
             "nebius": bool(sec.nebius_api_key),
             "mem0": bool(sec.mem0_enabled and (s.loopy_demo or sec.mem0_api_key)),
+            "memory": bool(_memory_status(sec, demo=s.loopy_demo)["enabled"]),
             "agent": _agent_ready(sec),
         },
         "keys_configured": {
@@ -188,7 +197,7 @@ def health() -> Dict[str, Any]:
             "mem0": bool(sec.mem0_api_key),
         },
         "memory_stack": {
-            "mem0": "persistent semantic recall across runs",
+            **_memory_status(sec, demo=s.loopy_demo),
             "supercompress": "in-turn token eviction before agent calls",
         },
     }

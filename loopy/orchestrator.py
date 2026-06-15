@@ -26,7 +26,7 @@ from loopy.manual_takeover import (
     steering_summary,
     to_context_block as manual_takeover_block,
 )
-from loopy.memory import Mem0Bridge, compress_with_memory_stack
+from loopy.memory import build_memory_bridge, compress_with_memory_stack, provider_label
 from loopy.nebius_client import (
     ProductBrand,
     TurnPlan,
@@ -356,7 +356,16 @@ def run_factory(
         ctx.agent_line(f"📂 Targeting existing repo at {workdir} — working in place, no scaffold.")
 
     composio = ComposioOps(secrets, demo=demo or not secrets.composio_api_key.strip())
-    mem0 = Mem0Bridge(secrets, demo=demo)
+    memory = build_memory_bridge(secrets, demo=demo)
+    mem_label = provider_label(memory.name)
+    ctx.emit(
+        {
+            "type": "memory",
+            "provider": memory.name,
+            "label": mem_label,
+            "enabled": memory.enabled,
+        }
+    )
 
     def _on_play(payload: Dict[str, Any]) -> None:
         ctx.emit({"type": "play_by_play", **payload})
@@ -425,7 +434,7 @@ def run_factory(
         )
         ctx.emit({"type": "setup_complete", "linear_url": tracker.state.linear_project_url})
         ctx.emit_tracking(tracker, "Setup complete — entering build loop")
-        mem0.store_setup(
+        memory.store_setup(
             project_id=project.id,
             run_id=run.id,
             idea=idea,
@@ -486,9 +495,9 @@ def run_factory(
             if turn == 1 or turn_plan.run_agent:
                 query = idea if turn == 1 else f"Turn {turn}: {next_follow_up}"
                 include_research = turn == 1
-                ctx.start_phase(f"mem0-{turn}", "Mem0", "Recalling persistent memory…", stage="loop")
-                mem0_recall = mem0.recall(query, project_id=project.id, run_id=run.id)
-                mem0_block = Mem0Bridge.to_context_block(mem0_recall)
+                ctx.start_phase(f"mem0-{turn}", mem_label, "Recalling persistent memory…", stage="loop")
+                mem0_recall = memory.recall(query, project_id=project.id, run_id=run.id)
+                mem0_block = memory.to_context_block(mem0_recall)
                 ctx.finish_phase(
                     f"mem0-{turn}",
                     f"{mem0_recall.count} memories" if mem0_recall.enabled else "off",
@@ -522,7 +531,8 @@ def run_factory(
                     "turn": turn,
                     "mem0_recalled": mem_stack.get("mem0_recalled", 0),
                     "mem0_enabled": mem_stack.get("mem0_enabled", False),
-                    "stack": "mem0+supercompress",
+                    "provider": memory.name,
+                    "stack": f"{memory.name}+supercompress",
                 }
                 ctx.finish_phase(
                     f"compress-{turn}",
@@ -717,7 +727,7 @@ def run_factory(
                 qa_summary=qa_note,
                 follow_up=pending_plan.follow_up,
             )
-            mem0.store_turn(
+            memory.store_turn(
                 project_id=project.id,
                 run_id=run.id,
                 turn=turn,

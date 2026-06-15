@@ -154,7 +154,6 @@ def doctor() -> None:
         ("Firecrawl Auth Config", bool(sec.composio_firecrawl_auth_config_id)),
         ("Tavily", bool(sec.tavily_api_key)),
         ("Nebius Token Factory", bool(sec.nebius_api_key)),
-        ("Mem0", bool(sec.mem0_api_key) or sec.mem0_enabled),
     ]:
         table.add_row(label, "✓" if ok else "—")
     if sec.composio_api_key and sec.composio_user_id:
@@ -169,6 +168,22 @@ def doctor() -> None:
             "✓ on PATH" if agent_info["available"] else "not found",
         )
     console.print(table)
+
+    from loopy.memory import memory_status, provider_label
+
+    mem = memory_status(sec)
+    memory_table = Table(title="Memory stack")
+    memory_table.add_column("Backend")
+    memory_table.add_column("Status")
+    memory_table.add_row("Setting", mem["setting"])
+    memory_table.add_row(
+        "Active", f"✓ {mem['label']}" if mem["enabled"] else f"{mem['label']} (inactive)"
+    )
+    for name, ok in mem["available"].items():
+        active = " · active" if (name == mem["resolved"] and mem["enabled"]) else ""
+        memory_table.add_row(provider_label(name), ("✓ detected" if ok else "—") + active)
+    console.print(memory_table)
+
     sponsor = Table(title="BuilderShip sponsors")
     sponsor.add_column("Partner")
     sponsor.add_column("Status")
