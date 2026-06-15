@@ -21,7 +21,6 @@ loopy/checkpoints/*
 !loopy/checkpoints/default.pt
 .vercel/
 .vercel
-vercel.json
 .env*.local
 video/node_modules/
 video/out/
