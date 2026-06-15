@@ -10,8 +10,6 @@ build/
 *.egg-info/
 .DS_Store
 **/.DS_Store
-docs/
-HACKATHON.md
 video/
 .idea/
 .vscode/

@@ -1,8 +1,14 @@
 # Loopy
 
-**A company of agents that ships while you sleep.**
+## TL;DR
 
-Loopy is a local agent loop that takes a product idea and runs it autonomously through research, memory, planning, coding, QA, and ops — on your machine, with your keys. Connect **43 coding-agent CLIs**, run **multiple projects in parallel**, steer mid-flight when you want to, and wake up to a **Ship Receipt** with GitHub, Linear, and Gmail proof.
+Loopy is a local agent company on your laptop. You give it a product idea — it researches the market, plans the build, writes code with your coding agent, runs tests, syncs GitHub and Linear, and emails you progress updates. It keeps looping until the product is done or you tell it to stop. Everything runs on your machine with your API keys; nothing is uploaded to a hosted sandbox.
+
+It plugs into **43 coding-agent CLIs** — Codex, Claude Code, Cursor, Copilot, Gemini, OpenClaw, Freebuff, and dozens more. Run **multiple projects in parallel**, split each turn across **two agents** (backend + frontend), or queue builds overnight. Default turn budget supports **up to ~9 hours** of unattended runtime.
+
+Loopy stays on track with a **single source of truth**: Linear kanban synced every turn, a durable build plan on disk, and Mem0 memory so long sessions don't drift. **Nebius** routes each turn from live tracker state — not vibes. You can **take over anytime** by queuing a steering message mid-run; Loopy injects it into the next agent turn. **Gmail** sends kickoff, per-turn progress, and completion emails so you don't have to watch the dashboard.
+
+Integrations are deep, not decorative: **Tavily** and **Firecrawl** for research, **Mem0** + **SuperCompress** for memory, **Nebius** for planning and routing, **Composio** for GitHub, Linear, Gmail, and Firecrawl ops. When it's done, you get a **Ship Receipt** — repo URL, Linear project, email proof, sponsor ledger — copy-paste ready.
 
 [![Website](https://img.shields.io/badge/website-loopy.yachts-e890b8)](https://loopy.yachts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
@@ -12,37 +18,6 @@ Loopy is a local agent loop that takes a product idea and runs it autonomously t
 [![Agents](https://img.shields.io/badge/coding%20CLIs-43-blueviolet.svg)](loopy/agents/registry.py)
 
 **Live site:** [loopy.yachts](https://loopy.yachts) · **Source:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
-
----
-
-## At a glance
-
-| | |
-|---|---|
-| **43 coding CLIs** | Codex, Claude Code, Cursor, Copilot, Gemini, OpenClaw, Freebuff, Kimi, and 35 more — `loopy doctor` shows what's on your PATH |
-| **Autonomous for hours** | Default **200-turn budget** — Nebius plans within it and routes to done; typical runs last **up to ~9 hours** unattended |
-| **Parallel agents** | Split each turn: one agent on backend/API, another on frontend/UI (configurable in settings) |
-| **Parallel projects** | Up to **10 concurrent builds** (default 3) — queue the rest overnight |
-| **Manual takeover** | Queue steering messages mid-run; injected into the next agent turn |
-| **Email updates** | Gmail kickoff, per-turn progress, and completion emails via Composio |
-| **Single source of truth** | Linear kanban + build plan + Mem0 memory — Nebius routes every turn from live tracker state, not guesswork |
-
-Everything runs locally. Secrets live in `~/.loopy/` — never uploaded.
-
----
-
-## Why Loopy
-
-Most agent tools stop at code generation. Loopy closes the gap between “it runs on my laptop” and “it shipped”:
-
-1. **Research** — Tavily ideation + Firecrawl deep scrape (one-time setup)
-2. **Remember** — Mem0 recalls durable decisions; SuperCompress trims context each turn
-3. **Plan & route** — Nebius sizes the build to your turn budget and picks the next step from Linear + QA
-4. **Build** — your local coding CLI (any of 43 registered agents)
-5. **Verify** — pytest + browser QA after each turn
-6. **Ship ops** — GitHub push, Linear kanban sync, Gmail summary — every turn
-
-The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing goes no-op. Turn budget is a safety ceiling, not the goal.
 
 ---
 
