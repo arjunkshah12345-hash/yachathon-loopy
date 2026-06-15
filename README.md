@@ -39,10 +39,32 @@ Open [http://127.0.0.1:8787](http://127.0.0.1:8787) → onboard → describe you
 
 ```bash
 loopy run --idea "CLI that syncs Linear to markdown" --agent codex   # headless + live progress
+loopy run --idea "Add OAuth login" --workdir ~/code/my-app           # build in place on an existing repo
 loopy run --verbose                                                 # stream agent output
 loopy run --demo                                                    # pipeline without live keys
 loopy doctor                                                        # verify keys, Composio, agents
 ```
+
+---
+
+## Run on an existing repo
+
+Loopy isn't greenfield-only — point it at **any directory** and it builds *in place* instead of scaffolding from scratch:
+
+```bash
+loopy run --workdir ~/code/my-app --idea "Add OAuth login and a settings page"
+loopy run -C .         --idea "Fix the failing auth tests"   # -C is shorthand for --workdir
+```
+
+In the **dashboard**, click **Choose folder** under the prompt and pick the repo (leave it on **Default** for a fresh build under `~/.loopy`).
+
+When the target directory already contains code, Loopy:
+
+- **Detects the existing codebase** and tells the agent to read it and modify in place — no new scaffold, no overwriting unrelated files.
+- **Skips template scaffolding** so your files are never clobbered (templates only seed empty workdirs).
+- **Never deletes your repo** — Loopy's project cleanup only removes folders it manages under `~/.loopy/projects`.
+
+Phrase the idea as a change request ("Add…", "Fix…", "Refactor…"). Commit or branch first so each turn's push/PR has a clean baseline.
 
 ---
 

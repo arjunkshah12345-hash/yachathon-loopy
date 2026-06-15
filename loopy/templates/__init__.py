@@ -64,12 +64,24 @@ def _write_vercel_python_entrypoint(workdir: Path, app_import: str) -> None:
     )
 
 
-def apply_template(workdir: Path, template_id: str, idea: str = "") -> str:
-    """Seed workdir files. Returns agent hint block."""
+def apply_template(
+    workdir: Path, template_id: str, idea: str = "", preserve_existing: bool = False
+) -> str:
+    """Seed workdir files. Returns agent hint block.
+
+    When ``preserve_existing`` is True (Loopy is pointed at a directory that
+    already contains a codebase), scaffolding templates are skipped entirely so
+    Loopy never overwrites the user's files — the agent works in place instead.
+    """
     workdir.mkdir(parents=True, exist_ok=True)
     tid = template_id if template_id in TEMPLATES else "greenfield"
     if tid == "greenfield":
         return "## Template\nGreenfield — scaffold full project structure."
+    if preserve_existing:
+        return (
+            f"## Template\nExisting codebase detected — Loopy did not scaffold the "
+            f"'{tid}' template. Work within the current project structure and conventions."
+        )
 
     if tid == "cli":
         (workdir / "pyproject.toml").write_text(

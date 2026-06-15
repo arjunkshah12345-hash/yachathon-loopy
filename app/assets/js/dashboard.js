@@ -1054,6 +1054,12 @@ async function selectProject(id) {
   const prompt = $("#loop-prompt");
   if (prompt) prompt.value = p.idea || "";
   setMaxTurnsUI(Boolean(p.max_turn_budget), p.max_turn_budget ?? "");
+  const folder = $("#loop-folder");
+  if (folder) {
+    // Show custom target dirs; hide Loopy-managed ones (~/.loopy/projects/...).
+    const managed = /[\\/]\.loopy[\\/]projects[\\/]/.test(p.workdir || "");
+    folder.value = p.workdir && !managed ? p.workdir : "";
+  }
 
   resetTimeline();
   showManualPanel(false);
@@ -1182,7 +1188,8 @@ async function startLoop() {
     const raw = $("#project-max-turns")?.value?.trim();
     max_turn_budget = raw ? parseInt(raw, 10) : defaultMaxTurns;
   }
-  const payload = { name, idea: prompt, agent, template_id, max_turn_budget };
+  const workdir = $("#loop-folder")?.value?.trim() || "";
+  const payload = { name, idea: prompt, agent, template_id, max_turn_budget, workdir };
 
   let pid = activeProjectId;
   const projects = await api("/projects");

@@ -57,6 +57,11 @@
       <h1 class="lp-idea-title">Start a loop</h1>
       <div class="lp-idea-box">
         <textarea id="loop-prompt" class="lp-idea-input" rows="5" placeholder="Optional — hit Send and Loopy will ideate from research"></textarea>
+        <div class="loop-folder-row">
+          <input type="text" id="loop-folder" class="sf-input" placeholder="Choose a project folder" />
+          <button type="button" id="loop-folder-clear" class="sf-text-btn">Default</button>
+        </div>
+        <p class="loop-folder-hint">Leave on Default for a fresh build under <code>~/.loopy</code>, or choose an existing repo to build in place.</p>
         <div class="lp-idea-bar">
           <label class="lp-toggle">
             <input type="checkbox" id="max-turns-toggle" />
