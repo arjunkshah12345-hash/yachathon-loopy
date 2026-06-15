@@ -203,6 +203,17 @@ def health() -> Dict[str, Any]:
     }
 
 
+@app.get("/api/memory/status")
+def api_memory_status() -> Dict[str, Any]:
+    """Live memory-stack detection for onboarding/settings (read-only).
+
+    Returns the global ``memory_provider`` setting, the resolved provider, and
+    which backends (mem0/supermemory) are detected on this machine.
+    """
+    s = get_settings()
+    return _memory_status(load_secrets(), demo=s.loopy_demo)
+
+
 @app.get("/api/secrets")
 def get_secrets_masked() -> Dict[str, Any]:
     sec = load_secrets()

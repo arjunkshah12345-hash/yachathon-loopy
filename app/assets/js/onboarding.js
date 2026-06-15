@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 let step = 0;
-const total = 5;
+const total = 6;
 const CORE_REQUIRED = ["tavily_api_key", "nebius_api_key", "composio_api_key", "composio_user_id"];
 const AUTH_FIELDS = {
   github: "composio_github_auth_config_id",
@@ -26,6 +26,7 @@ function showStep(n) {
     panel.classList.toggle("hidden", Number(panel.dataset.step) !== step);
   });
   renderSteps();
+  if (step === 4 && typeof refreshMemoryDetection === "function") refreshMemoryDetection();
 }
 
 async function api(path, opts = {}) {
@@ -158,6 +159,40 @@ async function connectToolkit(toolkit) {
   }
 }
 
+const MEMORY_LABELS = { mem0: "Mem0", supermemory: "Supermemory", off: "Off", auto: "Auto" };
+
+async function refreshMemoryDetection() {
+  const hint = $("#ob-memory-detected");
+  if (!hint) return;
+  try {
+    const status = await api("/memory/status");
+    const detected = Object.entries(status.available || {})
+      .filter(([, ok]) => ok)
+      .map(([name]) => MEMORY_LABELS[name] || name);
+    const resolved = MEMORY_LABELS[status.resolved] || status.resolved || "none";
+    if (detected.length) {
+      hint.textContent = `We found ${detected.join(", ")} on your machine — auto resolves to ${resolved}. Keep auto, or pin a provider below.`;
+    } else {
+      hint.textContent = `No existing memory stack detected — auto resolves to ${resolved}. Add a key below or keep auto.`;
+    }
+  } catch (_) {
+    hint.textContent = "Could not detect your memory stack — auto is a safe default.";
+  }
+}
+
+$("#ob-memory-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const status = $("#ob-memory-status");
+  try {
+    await api("/secrets", { method: "PUT", body: JSON.stringify(formBody(form)) });
+    status.textContent = "Memory choice saved";
+    showStep(step + 1);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+
 $$('.ob-next').forEach((button) => button.addEventListener("click", () => showStep(step + 1)));
 $$('.ob-back').forEach((button) => button.addEventListener("click", () => showStep(step - 1)));
 $$('[data-composio-connect]').forEach((button) => {
@@ -228,4 +263,4 @@ async function maybeSkipOnboarding() {
   }
 }
 
-Promise.all([loadAgents(), loadExisting()]).then(maybeSkipOnboarding);
+Promise.all([loadAgents(), loadExisting(), refreshMemoryDetection()]).then(maybeSkipOnboarding);
