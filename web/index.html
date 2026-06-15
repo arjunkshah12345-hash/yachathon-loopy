@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Loopy — A company of agents that ships while you sleep</title>
-  <meta name="description" content="Loopy is a local agent company: Nebius plans, Tavily researches, coding agents build in parallel, Composio ships ops — multiple projects, turn budgets, your machine." />
+  <meta name="description" content="Loopy connects 43 coding-agent CLIs, runs autonomously for hours, syncs Linear as source of truth, emails you each turn, and lets you take over mid-run — all local, on your keys." />
   <meta property="og:title" content="Loopy — A company of agents" />
   <meta property="og:description" content="Spin up a company of agents that builds products around the clock — locally, on your keys." />
   <meta property="og:type" content="website" />
@@ -13,7 +13,7 @@
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=7" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=8" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
@@ -63,7 +63,7 @@
           <div class="hero-copy">
             <h1 class="hero-title">A company of agents that ships while you sleep.</h1>
             <p class="hero-lead">
-              Loopy isn't one chatbot — it's an agent company on your laptop. Nebius plans and routes every turn. Tavily and Firecrawl research. Mem0 remembers. Coding agents build in parallel. Composio runs GitHub, Linear, and Gmail. Run multiple products at once.
+              Loopy connects <strong>43 coding-agent CLIs</strong>, runs <strong>autonomously for up to nine hours</strong>, and keeps a <strong>single source of truth</strong> in Linear so agents don't drift. Parallel agents, parallel projects, Gmail updates every turn, and manual takeover when you want to steer — all on your laptop.
             </p>
             <div class="hero-actions">
               <a href="#quickstart" class="btn-accent">Get started</a>
@@ -302,11 +302,11 @@
           <div class="bs-rubric reveal">
             <article class="bs-rubric-card">
               <h3>Speed of demo</h3>
-              <p>Type an idea, hit Send, and watch the full loop — research, build, QA, and Composio ops. The Ship Receipt proves every integration in one view.</p>
+              <p>Type an idea, hit Send, and watch the full loop — research, build, QA, and Composio ops. Gmail updates and Ship Receipt prove every integration.</p>
             </article>
             <article class="bs-rubric-card">
               <h3>Soundness</h3>
-              <p>83 pytest tests, CI on every push, real Composio OAuth, Nebius turn-budget routing, and SuperCompress so long loops don't blow context.</p>
+              <p>83 pytest tests, CI, Linear as source of truth, 43 coding CLIs, parallel agents, and up to nine hours of autonomous runtime.</p>
             </article>
             <article class="bs-rubric-card">
               <h3>Partner integration</h3>
@@ -455,6 +455,27 @@ loopy doctor</pre>
                 <svg class="faq-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <div class="faq-panel"><div class="faq-panel-inner"><p>Yes — <code>loopy run --demo</code> runs the full pipeline in demo mode with scaffold output.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Can I steer the agent mid-run?</span>
+                <svg class="faq-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><p>Yes — <strong>Manual takeover</strong> lets you queue steering messages during an active build. Loopy injects them into the next agent turn so you can redirect without babysitting every step.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Does Loopy email me progress?</span>
+                <svg class="faq-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><p>Connect Gmail via Composio and set your notify address. Loopy sends a kickoff email at start, a progress email after each turn, and a completion email when the build finishes.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>How long can it run unattended?</span>
+                <svg class="faq-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><p>Default turn budget is 200. Nebius plans within that from turn one — typical unattended runs last up to <strong>nine hours</strong>. Use the overnight queue and scheduler for portfolio builds.</p></div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-trigger" aria-expanded="false">

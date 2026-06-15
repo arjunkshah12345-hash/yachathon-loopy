@@ -1,16 +1,33 @@
 # Loopy
 
-**Kick back, relax, and watch Loopy do its thing.**
+**A company of agents that ships while you sleep.**
 
-Loopy is a local agent loop that takes a product idea and runs it through research, memory, planning, coding, QA, and Composio ops — entirely on your machine, with your keys. One dashboard. One Ship Receipt. Full proof of ship.
+Loopy is a local agent loop that takes a product idea and runs it autonomously through research, memory, planning, coding, QA, and ops — on your machine, with your keys. Connect **43 coding-agent CLIs**, run **multiple projects in parallel**, steer mid-flight when you want to, and wake up to a **Ship Receipt** with GitHub, Linear, and Gmail proof.
 
 [![Website](https://img.shields.io/badge/website-loopy.yachts-e890b8)](https://loopy.yachts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![CI](https://github.com/arjunkshah/loopy/actions/workflows/ci.yml/badge.svg)](https://github.com/arjunkshah/loopy/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-83%20passing-green.svg)](tests/)
+[![Agents](https://img.shields.io/badge/coding%20CLIs-43-blueviolet.svg)](loopy/agents/registry.py)
 
 **Live site:** [loopy.yachts](https://loopy.yachts) · **Source:** [github.com/arjunkshah/loopy](https://github.com/arjunkshah/loopy)
+
+---
+
+## At a glance
+
+| | |
+|---|---|
+| **43 coding CLIs** | Codex, Claude Code, Cursor, Copilot, Gemini, OpenClaw, Freebuff, Kimi, and 35 more — `loopy doctor` shows what's on your PATH |
+| **Autonomous for hours** | Default **200-turn budget** — Nebius plans within it and routes to done; typical runs last **up to ~9 hours** unattended |
+| **Parallel agents** | Split each turn: one agent on backend/API, another on frontend/UI (configurable in settings) |
+| **Parallel projects** | Up to **10 concurrent builds** (default 3) — queue the rest overnight |
+| **Manual takeover** | Queue steering messages mid-run; injected into the next agent turn |
+| **Email updates** | Gmail kickoff, per-turn progress, and completion emails via Composio |
+| **Single source of truth** | Linear kanban + build plan + Mem0 memory — Nebius routes every turn from live tracker state, not guesswork |
+
+Everything runs locally. Secrets live in `~/.loopy/` — never uploaded.
 
 ---
 
@@ -18,14 +35,14 @@ Loopy is a local agent loop that takes a product idea and runs it through resear
 
 Most agent tools stop at code generation. Loopy closes the gap between “it runs on my laptop” and “it shipped”:
 
-- **Researches** the idea (Tavily + Firecrawl)
-- **Remembers** context across turns (Mem0 + SuperCompress)
-- **Plans and routes** each turn (Nebius Token Factory)
-- **Builds** with your local coding agent (43 registered CLIs — Codex, Claude Code, Cursor, OpenClaw, …)
-- **Tests and reviews** (pytest + browser QA)
-- **Ships ops** (Linear, GitHub, Gmail via Composio)
+1. **Research** — Tavily ideation + Firecrawl deep scrape (one-time setup)
+2. **Remember** — Mem0 recalls durable decisions; SuperCompress trims context each turn
+3. **Plan & route** — Nebius sizes the build to your turn budget and picks the next step from Linear + QA
+4. **Build** — your local coding CLI (any of 43 registered agents)
+5. **Verify** — pytest + browser QA after each turn
+6. **Ship ops** — GitHub push, Linear kanban sync, Gmail summary — every turn
 
-Everything runs locally. Config lives in `~/.loopy/` — never uploaded.
+The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing goes no-op. Turn budget is a safety ceiling, not the goal.
 
 ---
 
@@ -45,9 +62,12 @@ git clone https://github.com/arjunkshah/loopy.git && cd loopy
 
 Open [http://127.0.0.1:8787](http://127.0.0.1:8787) → onboard → describe your idea → **Send**.
 
-Try without live keys: `loopy run --demo`
-
-Verify setup: `loopy doctor`
+```bash
+loopy run --idea "CLI that syncs Linear to markdown" --agent codex   # headless + live progress
+loopy run --verbose                                                 # stream agent output
+loopy run --demo                                                    # pipeline without live keys
+loopy doctor                                                        # verify keys, Composio, agents
+```
 
 ---
 
@@ -60,37 +80,123 @@ Verify setup: `loopy doctor`
          Mem0 recall + SuperCompress
               │
               ▼
-    Nebius plan · brand · route (per turn)
+    Nebius plan · brand · route (reads Linear each turn)
               │
               ▼
-   Local coding agent (OpenClaw / Codex / …)
+   Coding agent(s) — 43 CLIs, optional parallel split
               │
               ▼
       pytest QA · browser review
               │
               ▼
-  Composio: Linear · GitHub · Gmail · Firecrawl
+  Composio: Linear kanban · GitHub · Gmail · Firecrawl
               │
               ▼
          Ship Receipt + proof ledger
 ```
 
-The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing goes no-op. Turn budget is a safety ceiling, not the goal.
-
 ---
 
 ## Integrations
 
+Every partner is wired into the orchestrator — not a logo slide.
+
 | Partner | Role in Loopy |
 |---------|----------------|
-| **Tavily** | Market research and ideation |
-| **Firecrawl** | Deep spec extraction (via Composio) |
-| **Mem0** | Persistent memory injected each turn |
-| **SuperCompress** | Learned KV eviction — shows token savings % |
-| **Nebius Token Factory** | Plan, brand, route (Llama 3.3 70B) |
-| **Composio** | GitHub, Linear, Gmail, Firecrawl OAuth |
-| **OpenClaw** | Local runtime for full coding-agent turns |
-| **Stripe / Qdrant / MotherDuck** | Optional SDK scaffolds in template layer |
+| **Tavily** | Market research and ideation at kickoff |
+| **Firecrawl** | Deep spec extraction from competitor URLs (via Composio) |
+| **Mem0** | Persistent memory injected before every build turn |
+| **SuperCompress** | Learned KV eviction — shows token savings % in the dashboard |
+| **Nebius Token Factory** | Build plan, brand, and per-turn routing (Llama 3.3 70B) |
+| **Composio** | OAuth for GitHub, Linear, Gmail, and Firecrawl |
+| **43 coding CLIs** | Local terminal agents — auth stays on your machine |
+| **Stripe / Qdrant / MotherDuck** | Optional SDK scaffolds in the template layer |
+
+---
+
+## Run autonomously for hours
+
+Loopy is built for **unattended, overnight builds**:
+
+- **200-turn default budget** (configurable per project, max 200) — Nebius receives this from turn one and sizes the plan accordingly
+- **~9 hours typical** at average turn pace (research/setup once, then agent + QA + ops per turn)
+- **Overnight queue** — `loopy queue-add <project>` + `loopy queue-run` or `loopy schedule --enable`
+- **Concurrent portfolio** — run up to 10 projects at once; extras wait in queue
+- **Agent failover** — auto-switches coding CLIs when usage limits hit (Codex ↔ Claude ↔ …)
+
+Kick back. Loopy keeps looping until done or budget exhausted.
+
+---
+
+## Single source of truth
+
+Agents drift when context is scattered. Loopy keeps one durable thread:
+
+| Layer | What it tracks |
+|-------|----------------|
+| **Linear kanban** | Plan issues created at kickoff; board synced after every turn — Todo / In Progress / Done |
+| **Nebius routing** | Reads live Linear state + QA results + build plan to decide the next follow-up (or stop) |
+| **Workdir artifacts** | `RESEARCH.md`, `BUILD_PLAN.md`, `PRODUCT.md`, turn lessons — written to disk each phase |
+| **Mem0** | Recalls product decisions and prior turns before SuperCompress trims context |
+| **GitHub** | Source of truth for code — pushed or PR'd after every turn |
+
+Nebius never reruns full research unless explicitly refreshed. Each turn gets compressed context + fresh Linear snapshot — so the agent stays aligned with what actually shipped.
+
+---
+
+## Manual takeover
+
+You don't have to babysit — but you can steer anytime:
+
+1. Start a loop from the dashboard or CLI
+2. While the run is **active**, open **Manual takeover** in the live build view
+3. Queue a message (e.g. “Drop Stripe, focus on CLI only” or “Fix the auth bug first”)
+4. Loopy injects it into the **next agent turn** as highest-priority steering
+
+Messages are stored in the local SQLite ledger and appear in the SSE timeline. Take over when you care; let it run when you don't.
+
+---
+
+## Gmail updates
+
+Connect Gmail via Composio and set **Gmail notify to** in settings. Loopy emails you:
+
+| When | Subject pattern | Contents |
+|------|-----------------|----------|
+| **Kickoff** | `[Loopy] Started — {product}` | Idea, plan excerpt, Linear + GitHub links |
+| **Each turn** | `[Loopy] Turn N — {product}` | Agent summary, QA results, kanban snapshot, repo link |
+| **Completion** | `[Loopy] Complete — {product}` | Final status, Ship Receipt summary, links |
+
+Nebius drafts the email body — not a static template. Every message reflects what actually happened that turn.
+
+---
+
+## Parallel agents
+
+Need speed? Enable **Parallel agents** in settings:
+
+- **Primary agent** — backend, APIs, data layer, CLI, server tests
+- **Secondary agent** — frontend, UI, components, client code
+- Both run the same turn concurrently via thread pool; outputs merge into one result
+
+Pick any two registered CLIs (e.g. Codex + Claude). Loopy disables parallel mode automatically if the secondary agent hits usage limits.
+
+---
+
+## 43 coding-agent CLIs
+
+Loopy orchestrates terminal-native coding agents — not a hosted runtime. Bring whatever CLI you already use:
+
+**Popular:** `codex` · `claude` · `cursor` · `copilot` · `gemini` · `openclaw` · `opencode` · `kimi` · `freebuff` · `qwen`
+
+**Full registry (43):** `aider`, `amazon_q`, `amp`, `antigravity`, `backboard`, `claude`, `cline`, `codebuff`, `codex`, `command_code`, `continue`, `copilot`, `coro`, `crab`, `crush`, `cto`, `cursor`, `devon`, `droid`, `everycode`, `factory`, `forge`, `freebuff`, `gemini`, `goose`, `gptme`, `kilo`, `kimi`, `letta`, `logicoal`, `neovate`, `openclaw`, `opencode`, `openhands`, `openharness`, `pi`, `plandex`, `qwen`, `roo`, `swe_agent`, `trae`, `vibe`, `warp`
+
+```bash
+loopy doctor          # see which agents are on your PATH
+loopy run --agent claude --idea "…"
+```
+
+Agent auth (Codex, Claude Code, etc.) stays local — Loopy never stores those credentials.
 
 ---
 
@@ -98,12 +204,12 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 
 | Capability | Details |
 |------------|---------|
-| **Compose** | Describe your product; optional max-turn budget |
+| **Compose** | Describe your product; optional per-project turn budget |
 | **Live build** | SSE timeline, agent log, tests, diff, browser shots |
+| **Manual takeover** | Queue steering messages during an active run |
 | **Ship Receipt** | Copy-paste proof: GitHub, Linear, Gmail, sponsor ledger |
-| **Manual takeover** | Queue steering messages mid-run |
-| **Projects** | Sidebar history, concurrent builds, per-project turn limits |
-| **Settings** | Keys, agents, usage failover |
+| **Projects** | Sidebar history, concurrent builds, per-project limits |
+| **Settings** | Keys, agents, parallel mode, concurrent slots, Gmail notify |
 
 ---
 
@@ -115,12 +221,12 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 | `loopy run --idea "…" --agent codex` | Headless full loop with live phase output |
 | `loopy run --verbose` | Stream agent CLI lines during the build |
 | `loopy run --demo` | Full pipeline without live API keys |
-| `loopy doctor` | Verify keys, Composio connections, agents on PATH |
+| `loopy doctor` | Verify keys, Composio connections, 43 agents on PATH |
 | `loopy projects` | List local projects |
 | `loopy portfolio` | Portfolio health summary |
-| `loopy queue-add <id>` | Queue project for batch run |
+| `loopy queue-add <id>` | Queue project for batch / overnight run |
 | `loopy queue-run` | Run next queued project |
-| `loopy schedule --enable` | Enable periodic scheduler |
+| `loopy schedule --enable` | Enable periodic scheduler (default every 24h) |
 | `loopy pitch` | Advanced: Stripe SDK preset via CLI (12 turns) |
 
 ---
@@ -130,8 +236,9 @@ The loop stops when Nebius marks MVP complete, Linear shows clean QA, or routing
 1. Add **Tavily**, **Nebius**, and **Composio** API keys + a stable Composio user ID.
 2. In [Composio dashboard](https://dashboard.composio.dev), create Auth Configs for GitHub, Linear, Gmail, Firecrawl.
 3. Paste each `ac_…` ID into Loopy → **Connect** each toolkit.
-4. Pick your coding agent (Codex / Claude Code authenticate locally).
-5. Loop.
+4. Set **Gmail notify to** (your email) for kickoff / turn / completion messages.
+5. Pick your coding agent — authenticate locally (Codex, Claude Code, etc.).
+6. **Send**.
 
 Copy `.env.example` for reference — all secrets end up in `~/.loopy/config.json`.
 
@@ -141,25 +248,24 @@ Copy `.env.example` for reference — all secrets end up in `~/.loopy/config.jso
 
 ```text
 loopy/
-├── loopy/                  # Python package
-│   ├── orchestrator.py     # Main build loop
-│   ├── server.py           # FastAPI — dashboard, SSE, REST API
-│   ├── cli.py              # Typer CLI
-│   ├── cli_progress.py     # Live progress for headless runs
-│   ├── agents/             # Agent registry + execution
-│   ├── integrations/       # Composio, git, Linear
-│   ├── memory/             # Mem0 + SuperCompress bridge
-│   ├── research/           # Tavily + Firecrawl
-│   ├── review/             # pytest + Playwright QA
-│   ├── templates/          # Project scaffolds (greenfield default)
-│   └── ship_receipt.py     # Proof-of-ship payload
-├── app/                    # Local dashboard + onboarding UI
-├── web/                    # Marketing site (loopy.yachts)
-├── tests/                  # pytest suite (CI on every push)
-├── scripts/                # Utility scripts
-├── install.sh              # One-line installer
-├── bootstrap.sh            # Dev environment setup
-└── pyproject.toml          # Package metadata + dependencies
+├── loopy/
+│   ├── orchestrator.py       # Main build loop
+│   ├── server.py             # FastAPI — dashboard, SSE, REST API
+│   ├── cli.py                # Typer CLI
+│   ├── cli_progress.py       # Live progress for headless runs
+│   ├── manual_takeover.py    # Mid-run steering messages
+│   ├── agents/               # 43-agent registry + execution
+│   ├── integrations/         # Composio, Linear, GitHub, Gmail
+│   ├── memory/               # Mem0 + SuperCompress bridge
+│   ├── research/             # Tavily + Firecrawl
+│   ├── review/               # pytest + Playwright QA
+│   ├── templates/            # Project scaffolds
+│   └── ship_receipt.py       # Proof-of-ship payload
+├── app/                      # Local dashboard + onboarding UI
+├── web/                      # Marketing site (loopy.yachts)
+├── tests/                    # 83 pytest tests · CI on every push
+├── install.sh                # One-line installer
+└── bootstrap.sh              # Dev environment setup
 ```
 
 ---
@@ -170,33 +276,11 @@ loopy/
 git clone https://github.com/arjunkshah/loopy.git && cd loopy
 ./bootstrap.sh && source .venv/bin/activate
 python -m pytest tests/ -q          # 83 tests
-loopy serve --port 8787             # local dashboard
+loopy serve --port 8787
 loopy run --idea "…" --agent codex  # headless with live progress
 ```
 
 Requirements: Python 3.10+, a coding agent CLI on PATH for live builds. Playwright optional (HTTP fallback for browser QA).
-
----
-
-## BuilderShip
-
-Loopy targets the official **BuilderShip** rubric:
-
-| Axis | How Loopy delivers |
-|------|---------------------|
-| **Working demo** | Idea → live build → Ship Receipt with GitHub, Linear, Gmail |
-| **Integration depth** | Every sponsor wired into the orchestrator, not a logo slide |
-| **Usefulness** | Solo founder goes from idea to tracked MVP without babysitting turns |
-| **Code quality** | 83 pytest tests, CI on every push, bounded routing, explicit failure handling |
-| **Story** | Local-first agent company — one loop, one receipt, judge-verifiable proof |
-
-### What judges can verify
-
-1. **`loopy doctor`** — keys, Composio OAuth, 43 coding agents on PATH
-2. **Dashboard live run** — SSE timeline shows Tavily → Nebius → agent → QA → Composio
-3. **Ship Receipt** — copy-paste ledger: repo URL, Linear project, Gmail kickoff, sponsor integrations
-4. **`loopy run --demo`** — full setup pipeline without keys (agent step skipped by design)
-5. **GitHub / Linear tabs** — real repos and tickets created during the run, not mock data
 
 ---
 
