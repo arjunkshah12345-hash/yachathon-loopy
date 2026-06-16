@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import logging
 import hashlib
+import logging
 import os
 import re
 import shutil
@@ -36,14 +36,6 @@ class DeployResult:
         }
 
 
-def _extract_url(output: str) -> str:
-    matches = _URL_RE.findall(output or "")
-    for url in reversed(matches):
-        if "localhost" not in url and "127.0.0.1" not in url:
-            return url.rstrip(").,")
-    return ""
-
-
 def _run(cmd: list[str], workdir: Path, *, env: Optional[dict] = None, timeout: int = 300) -> tuple[int, str]:
     try:
         proc = subprocess.run(
@@ -71,7 +63,7 @@ def _extract_vercel_url(output: str) -> str:
     return urls[-1] if urls else ""
 
 
-def _is_vercel_ready(workdir: Path) -> bool:
+def is_vercel_ready(workdir: Path) -> bool:
     markers = (
         "package.json",
         "index.html",
@@ -124,13 +116,42 @@ def _vercel_command_prefix() -> list[str]:
     return []
 
 
-def _deploy_vercel(workdir: Path, *, token: str = "", demo: bool = False) -> DeployResult:
+def _vercel_env(*, token: str = "", org_id: str = "", project_id: str = "") -> dict[str, str]:
+    env: dict[str, str] = {}
+    if token:
+        env["VERCEL_TOKEN"] = token
+    if org_id:
+        env["VERCEL_ORG_ID"] = org_id
+    if project_id:
+        env["VERCEL_PROJECT_ID"] = project_id
+    return env
+
+
+def _token_args(token: str) -> list[str]:
+    return ["--token", token] if token else []
+
+
+def _deploy_vercel(
+    workdir: Path,
+    *,
+    token: str = "",
+    org_id: str = "",
+    project_id: str = "",
+    demo: bool = False,
+    existing_repo: bool = False,
+) -> DeployResult:
     if demo:
         slug = re.sub(r"[^a-z0-9-]", "-", workdir.name.lower())[:18] or "loopy-demo"
         url = f"https://{slug}.vercel.app"
         return DeployResult(True, url, "vercel", f"[demo] Live at {url}")
 
-    if not _is_vercel_ready(workdir):
+    if not is_vercel_ready(workdir):
+        if existing_repo:
+            return DeployResult(
+                True,
+                provider="vercel",
+                message="Skipped — existing repo has no web deploy markers (vercel.json, index.html, api/, etc.)",
+            )
         return DeployResult(
             False,
             provider="vercel",
@@ -140,30 +161,48 @@ def _deploy_vercel(workdir: Path, *, token: str = "", demo: bool = False) -> Dep
             ),
         )
 
-    env: dict[str, str] = {}
-    if token:
-        env["VERCEL_TOKEN"] = token
-
+    env = _vercel_env(token=token, org_id=org_id, project_id=project_id)
     prefix = _vercel_command_prefix()
     if not prefix:
         return DeployResult(False, message="Vercel CLI not found (install vercel or use npx)")
 
-    if not (workdir / ".vercel" / "project.json").exists():
-        link_cmd = [*prefix, "link", "--yes", "--project", _vercel_project_name(workdir)]
-        if token:
-            link_cmd.extend(["--token", token])
+    linked = (workdir / ".vercel" / "project.json").exists()
+    if not linked:
+        link_cmd = [*prefix, "link", "--yes", "--project", _vercel_project_name(workdir), *_token_args(token)]
         link_code, link_out = _run(link_cmd, workdir, env=env, timeout=120)
         if link_code != 0:
             return DeployResult(False, provider="vercel", message=link_out[-1200:] or "Vercel project link failed")
 
-    cmd = [*prefix, "deploy", "--prod", "--yes"]
-    if token:
-        cmd.extend(["--token", token])
-    code, out = _run(cmd, workdir, env=env, timeout=600)
+    # Prebuilt deploy (same path as GitHub Actions) — falls back to direct deploy.
+    pull_cmd = [*prefix, "pull", "--yes", "--environment=production", *_token_args(token)]
+    build_cmd = [*prefix, "build", "--prod", *_token_args(token)]
+    prebuilt_cmd = [*prefix, "deploy", "--prebuilt", "--prod", "--yes", *_token_args(token)]
+    direct_cmd = [*prefix, "deploy", "--prod", "--yes", *_token_args(token)]
 
+    pull_code, pull_out = _run(pull_cmd, workdir, env=env, timeout=120)
+    build_out = ""
+    if pull_code == 0:
+        build_code, build_out = _run(build_cmd, workdir, env=env, timeout=600)
+        if build_code == 0:
+            code, out = _run(prebuilt_cmd, workdir, env=env, timeout=600)
+            if code == 0:
+                url = _extract_vercel_url(out)
+                if url:
+                    reachable, verification = _verify_url(url)
+                    if reachable:
+                        return DeployResult(True, url, "vercel", f"Production deployment verified ({verification})")
+                    return DeployResult(
+                        False,
+                        url,
+                        "vercel",
+                        f"Deployment created but failed reachability verification: {verification}",
+                    )
+
+    code, out = _run(direct_cmd, workdir, env=env, timeout=600)
     url = _extract_vercel_url(out)
     if code != 0:
-        return DeployResult(False, url, "vercel", out[-1200:] or f"vercel exit {code}")
+        combined = "\n".join(filter(None, [pull_out[-400:], build_out[-400:], out[-800:]]))
+        return DeployResult(False, url, "vercel", combined[-1200:] or f"vercel exit {code}")
     if not url:
         return DeployResult(False, provider="vercel", message=out[-1200:] or "Vercel returned no deployment URL")
     reachable, verification = _verify_url(url)
@@ -183,6 +222,9 @@ def deploy_project(
     target: str = "vercel",
     demo: bool = False,
     vercel_token: str = "",
+    vercel_org_id: str = "",
+    vercel_project_id: str = "",
+    existing_repo: bool = False,
 ) -> DeployResult:
     """Deploy a completed project to Vercel production and verify its URL."""
     workdir = Path(workdir)
@@ -196,4 +238,10 @@ def deploy_project(
     if demo:
         return _deploy_vercel(workdir, demo=True)
 
-    return _deploy_vercel(workdir, token=vercel_token)
+    return _deploy_vercel(
+        workdir,
+        token=vercel_token,
+        org_id=vercel_org_id,
+        project_id=vercel_project_id,
+        existing_repo=existing_repo,
+    )

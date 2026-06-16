@@ -167,7 +167,20 @@
         choose.textContent = "Choose folder";
       }
     });
-    reset.addEventListener("click", () => { input.value = ""; });
+    reset.addEventListener("click", () => { input.value = ""; updateFolderHint(); });
+    input.addEventListener("change", updateFolderHint);
+    function updateFolderHint() {
+      const hint = document.querySelector("#loop-folder-hint");
+      if (!hint) return;
+      if (input.value.trim()) {
+        hint.innerHTML =
+          "Existing repo mode — Loopy will make <strong>scoped edits in place</strong> on a safe <code>loopy/&lt;slug&gt;</code> branch. Describe the exact change above.";
+      } else {
+        hint.innerHTML =
+          'Leave on Default for a fresh build under <code>~/.loopy</code>, or choose an existing repo to make scoped edits in place.';
+      }
+    }
+    updateFolderHint();
   }
 
   if (runHeading && !document.querySelector("#turn-badge")) {

@@ -209,6 +209,7 @@ function renderShipReceipt(r) {
     { icon: "⌥", label: "GitHub", value: r.github_url, link: r.github_url },
     { icon: "◫", label: "Linear", value: r.linear_project || "Project", link: r.linear_url },
     { icon: "✉", label: "Gmail", value: r.gmail_sent ? "Ship notification sent" : "Not sent" },
+    { icon: "📣", label: "Marketing", value: r.marketing_sent ? (r.marketing_message || "Launch campaign sent") : "" },
     { icon: "⌨", label: "Agents", value: (r.agents || []).join(" + ") || "—" },
     { icon: "🚀", label: "Deploy", value: r.deploy_provider ? `${r.deploy_provider}${r.deploy_url ? "" : " (no URL)"}` : "—" },
   ].filter((row) => row.value && row.value !== "—");

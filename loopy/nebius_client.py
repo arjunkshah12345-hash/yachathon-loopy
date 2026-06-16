@@ -21,6 +21,15 @@ Output a numbered build plan (5-8 steps) sized to the turn budget:
 Be specific. Branding/naming is handled separately — focus on engineering steps only."""
 
 
+EDIT_PLAN_SYSTEM = """You plan surgical edits to an EXISTING codebase — not a greenfield MVP.
+The user gave a specific change request. Output a numbered plan (3-6 steps) sized to the turn budget:
+- Understand affected files and conventions first (read before write)
+- Make the smallest change set that fully delivers the request
+- Extend or fix tests for touched areas only
+- Update README/docs only where the change affects usage
+Do NOT plan scaffolding, rebranding, or unrelated features. Be specific about files/areas to touch."""
+
+
 BRAND_SYSTEM = """You name and brand new software products for an autonomous factory.
 Output JSON only (no markdown fences) with exactly these keys:
 - product_name: short memorable product name (2-4 words, not a literal feature list)
@@ -348,6 +357,28 @@ def generate_plan(secrets: UserSecrets, idea: str, context_blocks: list[str], *,
             },
         ],
         max_tokens=900,
+    )
+    return (resp.choices[0].message.content or "").strip()
+
+
+def generate_edit_plan(
+    secrets: UserSecrets, task: str, context_blocks: list[str], *, max_turns: int = 50
+) -> str:
+    merged = "\n\n".join(context_blocks)[:14000]
+    client = _client(secrets)
+    resp = client.chat.completions.create(
+        model=secrets.nebius_model,
+        messages=[
+            {"role": "system", "content": EDIT_PLAN_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"Turn budget: {max_turns} loop turns total.\n"
+                    f"Change request: {task}\n\nRepo context:\n{merged}"
+                ),
+            },
+        ],
+        max_tokens=700,
     )
     return (resp.choices[0].message.content or "").strip()
 

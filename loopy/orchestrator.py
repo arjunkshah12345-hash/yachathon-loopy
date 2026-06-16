@@ -20,6 +20,12 @@ from loopy.config import UserSecrets, get_settings
 from loopy.events import publish
 from loopy.integrations.composio_ops import ComposioOps
 from loopy.integrations.deploy import DeployResult, deploy_project
+from loopy.integrations.marketing import (
+    MarketingResult,
+    build_launch_email_html,
+    build_launch_social_post,
+    launch_marketing,
+)
 from loopy.integrations.project_tracker import ProjectTracker, TrackState
 from loopy.manual_takeover import (
     drain_for_turn,
@@ -31,6 +37,7 @@ from loopy.nebius_client import (
     ProductBrand,
     TurnPlan,
     generate_brand,
+    generate_edit_plan,
     generate_plan,
     generate_product_md,
     generate_turn_plan,
@@ -41,6 +48,7 @@ from loopy.integrations.git_sync import (
     ensure_working_branch,
     has_commits,
     is_git_repo,
+    resolve_github_from_workdir,
     workdir_diff,
 )
 from loopy.research.firecrawl import FirecrawlResearch
@@ -161,8 +169,18 @@ Build now."""
 
 
 def _followup_agent_prompt(
-    turn: int, follow_up: str, compressed: str, tracking: TrackState, brand: ProductBrand
+    turn: int,
+    follow_up: str,
+    compressed: str,
+    tracking: TrackState,
+    brand: ProductBrand,
+    existing_repo: bool = False,
 ) -> str:
+    deploy_note = (
+        "Do not break existing conventions. Deploy only if the repo already supports it."
+        if existing_repo
+        else "Keep the project deployable on Vercel production."
+    )
     return f"""# Loopy — build turn {turn}
 
 ## Task
@@ -176,7 +194,7 @@ def _followup_agent_prompt(
 {_integration_block(tracking)}
 
 Commit and push all code files when done. Do not restart from scratch.
-Keep the project deployable on Vercel production.
+{deploy_note}
 """
 
 
@@ -390,10 +408,16 @@ def run_factory(
 
     try:
         # ── One-time setup (never repeated per turn) ──
+        user_task = (project.idea or seed or "").strip()
         ctx.start_phase("tavily", "Tavily", "Web research (one-time)…", stage="setup")
-        bundle = TavilyResearch(secrets, demo=demo).search_ideas(seed or project.idea)
-        idea = _pick_best_idea(bundle, seed or project.idea)
-        ctx.finish_phase("tavily", f"Idea: {idea[:120]}", sources=len(bundle.hits), stage="setup")
+        if existing_repo and user_task:
+            bundle = TavilyResearch(secrets, demo=demo).search_ideas(user_task)
+            idea = user_task
+            ctx.finish_phase("tavily", f"Scoped edit: {idea[:120]}", sources=len(bundle.hits), stage="setup")
+        else:
+            bundle = TavilyResearch(secrets, demo=demo).search_ideas(seed or project.idea)
+            idea = _pick_best_idea(bundle, seed or project.idea)
+            ctx.finish_phase("tavily", f"Idea: {idea[:120]}", sources=len(bundle.hits), stage="setup")
 
         ctx.start_phase("composio", "Composio", "Checking integrations…", stage="setup")
         app_blocks = composio.gather_context()
@@ -411,16 +435,33 @@ def run_factory(
         update_project(project.id, idea=idea, name=idea[:80] or project.name, status="researching")
 
         ctx.start_phase("plan", "Nebius", "Build plan…", stage="setup")
-        plan = (
-            f"1. Scaffold MVP for: {idea}\n2. README + tests\n3. Core feature\n4. Polish"
-            if demo
-            else generate_plan(secrets, idea, research_blocks, max_turns=max_turns)
-        )
+        if demo:
+            plan = (
+                f"1. Read existing codebase\n2. {idea}\n3. Add/adjust tests\n4. Verify"
+                if existing_repo
+                else f"1. Scaffold MVP for: {idea}\n2. README + tests\n3. Core feature\n4. Polish"
+            )
+        elif existing_repo:
+            plan = generate_edit_plan(secrets, idea, research_blocks, max_turns=max_turns)
+        else:
+            plan = generate_plan(secrets, idea, research_blocks, max_turns=max_turns)
         (workdir / "BUILD_PLAN.md").write_text(plan)
         ctx.finish_phase("plan", "Plan ready", stage="setup")
 
         ctx.start_phase("brand", "Nebius", "Naming & brand…", stage="setup")
-        brand = ProductBrand.from_idea(idea) if demo else generate_brand(secrets, idea, plan, research_blocks)
+        if existing_repo:
+            gh_owner, gh_repo, _ = resolve_github_from_workdir(workdir)
+            slug = gh_repo or workdir.name
+            brand = ProductBrand(
+                product_name=slug.replace("-", " ").title(),
+                repo_slug=slug[:18],
+                tagline=idea[:80],
+                linear_project_name=f"Edit: {slug}"[:48],
+            )
+        elif demo:
+            brand = ProductBrand.from_idea(idea)
+        else:
+            brand = generate_brand(secrets, idea, plan, research_blocks)
         ctx.finish_phase("brand", f"{brand.product_name} · {brand.repo_slug}", stage="setup")
         turn_blocks.append(brand.to_context_block())
         if not demo:
@@ -428,7 +469,15 @@ def run_factory(
             (workdir / "PRODUCT.md").write_text(product_md, encoding="utf-8")
 
         ctx.start_phase("composio-setup", "Composio", "Linear · GitHub · kickoff email…", stage="setup")
-        tracker.bootstrap(idea, plan, project.id, project.name or idea[:80], brand=brand)
+        tracker.bootstrap(
+            idea,
+            plan,
+            project.id,
+            project.name or idea[:80],
+            brand=brand,
+            workdir=workdir,
+            existing_repo=existing_repo,
+        )
         turn_blocks.append(tracker.state.to_context_block())
         ctx.finish_phase(
             "composio-setup",
@@ -564,7 +613,9 @@ def run_factory(
                         idea, plan, compressed, tracker.state, brand, existing_repo=existing_repo
                     )
                     if turn == 1
-                    else _followup_agent_prompt(turn, next_follow_up, compressed, tracker.state, brand)
+                    else _followup_agent_prompt(
+                        turn, next_follow_up, compressed, tracker.state, brand, existing_repo=existing_repo
+                    )
                 )
 
                 agent_label = agent_kind
@@ -765,6 +816,7 @@ def run_factory(
 
         completion: Dict[str, Any] = {}
         deploy_info: Dict[str, Any] = {}
+        marketing_info: Dict[str, Any] = {}
         deploy_ok = secrets.deploy_target == "none"
         if build_complete:
             ctx.emit({"type": "play_by_play", "message": "Sending completion email…", "kind": "composio"})
@@ -778,6 +830,9 @@ def run_factory(
                     target=secrets.deploy_target,
                     demo=demo,
                     vercel_token=secrets.vercel_token,
+                    vercel_org_id=secrets.vercel_org_id,
+                    vercel_project_id=secrets.vercel_project_id,
+                    existing_repo=existing_repo,
                 )
                 deploy_info = deploy_result.to_dict()
                 deploy_ok = deploy_result.success
@@ -788,6 +843,48 @@ def run_factory(
                     stage="loop",
                 )
                 ctx.emit({"type": "deploy", **deploy_info})
+
+            if secrets.marketing_enabled and (
+                secrets.resend_api_key or secrets.ayrshare_api_key or demo
+            ):
+                ctx.start_phase("marketing", "Launch", "Email + social posts…", stage="loop")
+                live_url = deploy_info.get("url") or completion.get("pr_url") or tracker.state.github_url
+                html_body = build_launch_email_html(
+                    product_name=brand.product_name,
+                    tagline=brand.tagline,
+                    idea=idea,
+                    deploy_url=live_url or "",
+                    github_url=tracker.state.github_url or "",
+                    pr_url=completion.get("pr_url") or "",
+                )
+                social_post = build_launch_social_post(
+                    product_name=brand.product_name,
+                    tagline=brand.tagline,
+                    idea=idea,
+                    deploy_url=live_url or "",
+                    github_url=tracker.state.github_url or "",
+                    pr_url=completion.get("pr_url") or "",
+                )
+                marketing_result = launch_marketing(
+                    resend_api_key=secrets.resend_api_key,
+                    resend_from=secrets.resend_from,
+                    marketing_to=secrets.marketing_to,
+                    resend_segment_id=secrets.resend_segment_id,
+                    ayrshare_api_key=secrets.ayrshare_api_key,
+                    marketing_platforms=secrets.marketing_platforms,
+                    marketing_media_url=secrets.marketing_media_url,
+                    subject=f"{brand.product_name or 'Your build'} is live",
+                    html_body=html_body,
+                    social_post=social_post,
+                    demo=demo,
+                )
+                marketing_info = marketing_result.to_dict()
+                ctx.finish_phase(
+                    "marketing",
+                    marketing_result.message[:80],
+                    stage="loop",
+                )
+                ctx.emit({"type": "marketing", **marketing_info})
         else:
             completion = {"tracking": tracker.state.to_dict(), "stopped_reason": "incomplete"}
 
@@ -798,6 +895,7 @@ def run_factory(
                 agent_list.append(sec)
 
         deploy_obj = DeployResult(**deploy_info) if deploy_info else None
+        marketing_obj = MarketingResult(**marketing_info) if marketing_info else None
         ship_receipt = build_ship_receipt(
             idea=idea,
             product_name=brand.product_name,
@@ -807,6 +905,7 @@ def run_factory(
             tracking=tracker.state.to_dict(),
             completion=completion,
             deploy=deploy_obj,
+            marketing=marketing_obj,
             memory=last_memory,
             qa={
                 "tests_ran": last_qa.tests.ran,
@@ -845,6 +944,7 @@ def run_factory(
             "tracking": tracker.state.to_dict(),
             "completion": completion,
             "deploy": deploy_info,
+            "marketing": marketing_info,
             "ship_receipt": ship_receipt,
             "workdir": str(workdir),
         }

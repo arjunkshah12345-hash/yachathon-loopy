@@ -154,6 +154,9 @@ def doctor() -> None:
         ("Firecrawl Auth Config", bool(sec.composio_firecrawl_auth_config_id)),
         ("Tavily", bool(sec.tavily_api_key)),
         ("Nebius Token Factory", bool(sec.nebius_api_key)),
+        ("Vercel token", bool(sec.vercel_token)),
+        ("Resend marketing", bool(sec.resend_api_key and sec.resend_from)),
+        ("Ayrshare social", bool(sec.ayrshare_api_key)),
     ]:
         table.add_row(label, "✓" if ok else "—")
     if sec.composio_api_key and sec.composio_user_id:

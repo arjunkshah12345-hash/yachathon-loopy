@@ -64,7 +64,27 @@ When the target directory already contains code, Loopy:
 - **Skips template scaffolding** so your files are never clobbered (templates only seed empty workdirs).
 - **Never deletes your repo** — Loopy's project cleanup only removes folders it manages under `~/.loopy/projects`.
 
-Phrase the idea as a change request ("Add…", "Fix…", "Refactor…"). Commit or branch first so each turn's push/PR has a clean baseline.
+Phrase the idea as a change request ("Add…", "Fix…", "Refactor…"). Loopy creates a safe `loopy/<slug>` branch, reuses your GitHub remote, and plans **surgical edits** instead of a greenfield MVP. Commit or branch first so each turn's push/PR has a clean baseline.
+
+---
+
+## Launch marketing (Resend + Ayrshare)
+
+When a build completes, Loopy can auto-run a **launch campaign**:
+
+| Channel | Provider | What it does |
+|---------|----------|--------------|
+| **Email** | [Resend](https://resend.com) | Launch email to your list or segment |
+| **Social + video** | [Ayrshare](https://ayrshare.com) | One API call → X, LinkedIn, Instagram, TikTok, YouTube, Threads, Reddit, … |
+
+In **Settings → Launch marketing**:
+
+1. Enable **Marketing on ship**
+2. **Resend** — API key + From address + recipients (or segment ID)
+3. **Ayrshare** — API key + platforms (`twitter,linkedin,instagram` or `all`)
+4. Optional **Media URL** — HTTPS video/image for Reels/TikTok/YouTube posts
+
+Connect your social accounts once in the [Ayrshare dashboard](https://app.ayrshare.com). Gmail (Composio) still handles *your* build notifications; this handles *audience* launch.
 
 ---
 

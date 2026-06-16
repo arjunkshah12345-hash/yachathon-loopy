@@ -80,6 +80,16 @@ class SecretsUpdate(BaseModel):
     secondary_agent: Optional[str] = None
     deploy_target: Optional[str] = None
     vercel_token: Optional[str] = None
+    vercel_org_id: Optional[str] = None
+    vercel_project_id: Optional[str] = None
+    marketing_enabled: Optional[bool] = None
+    resend_api_key: Optional[str] = None
+    resend_from: Optional[str] = None
+    marketing_to: Optional[str] = None
+    resend_segment_id: Optional[str] = None
+    ayrshare_api_key: Optional[str] = None
+    marketing_platforms: Optional[str] = None
+    marketing_media_url: Optional[str] = None
     max_concurrent_runs: Optional[int] = None
     agent_usage_warn_pct: Optional[float] = None
     agent_usage_critical_pct: Optional[float] = None
@@ -168,6 +178,8 @@ def health() -> Dict[str, Any]:
             "supercompress",
             "ship_receipt",
             "one_click_deploy",
+            "launch_marketing",
+            "existing_repo_edits",
             "parallel_agents",
             "manual_takeover",
             "concurrent_runs",
@@ -238,6 +250,8 @@ def put_secrets(body: SecretsUpdate) -> Dict[str, str]:
         if k == "agent_failover_enabled" and isinstance(v, str):
             v = v.lower() == "true"
         if k == "auto_branch" and isinstance(v, str):
+            v = v.lower() == "true"
+        if k == "marketing_enabled" and isinstance(v, str):
             v = v.lower() == "true"
         setattr(sec, k, v)
     save_secrets(sec)

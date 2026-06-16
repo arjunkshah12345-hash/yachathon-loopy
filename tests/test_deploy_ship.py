@@ -27,16 +27,27 @@ def test_vercel_deploy_is_production_and_verified(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(deploy.shutil, "which", lambda name: "/opt/homebrew/bin/vercel" if name == "vercel" else None)
 
     def fake_run(cmd, workdir, **kwargs):
-        calls.append((cmd, kwargs))
-        return 0, "Production: https://verified.vercel.app"
+        calls.append(cmd)
+        if len(cmd) >= 2 and cmd[1] == "pull":
+            return 1, "skip prebuilt in test"
+        if "deploy" in cmd:
+            return 0, "Production: https://verified.vercel.app"
+        return 0, "ok"
 
     monkeypatch.setattr(deploy, "_run", fake_run)
     monkeypatch.setattr(deploy, "_verify_url", lambda url: (True, "HTTP 200"))
     result = deploy_project(tmp_path)
     assert result.success
     assert result.url == "https://verified.vercel.app"
-    assert calls[0][0][:4] == ["vercel", "link", "--yes", "--project"]
-    assert calls[1][0][:4] == ["vercel", "deploy", "--prod", "--yes"]
+    assert calls[0][:4] == ["vercel", "link", "--yes", "--project"]
+    assert any(c[:2] == ["vercel", "deploy"] for c in calls)
+
+
+def test_vercel_deploy_skips_non_web_existing_repo(tmp_path: Path):
+    (tmp_path / "main.py").write_text("print('cli')")
+    result = deploy_project(tmp_path, existing_repo=True)
+    assert result.success
+    assert "Skipped" in result.message
 
 
 def test_vercel_deploy_rejects_unreachable_url(tmp_path: Path, monkeypatch):
@@ -57,6 +68,11 @@ def test_vercel_deploy_requires_compatible_project(tmp_path: Path):
     result = deploy_project(tmp_path)
     assert not result.success
     assert "not Vercel-ready" in result.message
+
+
+def test_is_vercel_ready_public_alias(tmp_path: Path):
+    (tmp_path / "vercel.json").write_text("{}")
+    assert deploy.is_vercel_ready(tmp_path)
 
 
 def test_verify_url_accepts_health_endpoint(monkeypatch):

@@ -56,12 +56,12 @@
     <section class="lp-idea">
       <h1 class="lp-idea-title">Start a loop</h1>
       <div class="lp-idea-box">
-        <textarea id="loop-prompt" class="lp-idea-input" rows="5" placeholder="Optional — hit Send and Loopy will ideate from research"></textarea>
+        <textarea id="loop-prompt" class="lp-idea-input" rows="5" placeholder="Describe what to build — or the specific edit you want in an existing repo"></textarea>
         <div class="loop-folder-row">
           <input type="text" id="loop-folder" class="sf-input" placeholder="Choose a project folder" />
           <button type="button" id="loop-folder-clear" class="sf-text-btn">Default</button>
         </div>
-        <p class="loop-folder-hint">Leave on Default for a fresh build under <code>~/.loopy</code>, or choose an existing repo to build in place.</p>
+        <p class="loop-folder-hint" id="loop-folder-hint">Leave on Default for a fresh build under <code>~/.loopy</code>, or choose an existing repo to make scoped edits in place.</p>
         <div class="lp-idea-bar">
           <label class="lp-toggle">
             <input type="checkbox" id="max-turns-toggle" />
@@ -221,9 +221,25 @@
               </select>
             </label>
             <label class="sf-key-field"><span>Vercel token</span><input name="vercel_token" type="password" autocomplete="off" placeholder="optional" /></label>
+            <label class="sf-key-field"><span>Vercel org ID</span><input name="vercel_org_id" type="text" placeholder="team_… (optional)" /></label>
+            <label class="sf-key-field"><span>Vercel project ID</span><input name="vercel_project_id" type="text" placeholder="prj_… (optional)" /></label>
             <label class="sf-key-field sf-key-field-check"><span>Agent failover</span><input name="agent_failover_enabled" type="checkbox" checked /></label>
             <label class="sf-key-field"><span>Failover at % usage</span><input name="agent_usage_failover_pct" type="number" min="50" max="100" step="1" value="90" /></label>
             <label class="sf-key-field"><span>Fallback agent</span><input name="agent_fallback" type="text" placeholder="codex" /></label>
+          </div>
+        </section>
+        <section class="sf-keys-card">
+          <h2>Launch marketing</h2>
+          <p class="sf-keys-desc">Auto-market on ship: <a href="https://resend.com" target="_blank" rel="noopener">Resend</a> for email + <a href="https://ayrshare.com" target="_blank" rel="noopener">Ayrshare</a> for social posts &amp; video (X, LinkedIn, Instagram, TikTok, YouTube, …).</p>
+          <div class="sf-keys-grid">
+            <label class="sf-key-field sf-key-field-check"><span>Marketing on ship</span><input name="marketing_enabled" type="checkbox" /></label>
+            <label class="sf-key-field"><span>Resend API key</span><input name="resend_api_key" type="password" autocomplete="off" placeholder="re_… (email)" /></label>
+            <label class="sf-key-field"><span>From address</span><input name="resend_from" type="text" placeholder="Product &lt;hello@yourdomain.com&gt;" /></label>
+            <label class="sf-key-field sf-key-field-wide"><span>Marketing to (email)</span><input name="marketing_to" type="text" placeholder="you@example.com" /></label>
+            <label class="sf-key-field"><span>Resend segment ID</span><input name="resend_segment_id" type="text" placeholder="optional broadcast segment" /></label>
+            <label class="sf-key-field sf-key-field-wide"><span>Ayrshare API key</span><input name="ayrshare_api_key" type="password" autocomplete="off" placeholder="social + video posts" /></label>
+            <label class="sf-key-field sf-key-field-wide"><span>Social platforms</span><input name="marketing_platforms" type="text" placeholder="twitter,linkedin,instagram or all" value="twitter,linkedin" /></label>
+            <label class="sf-key-field sf-key-field-wide"><span>Media URL (video/image)</span><input name="marketing_media_url" type="url" placeholder="https://…mp4 (optional, for TikTok/Reels)" /></label>
           </div>
         </section>
         <section class="sf-keys-card">

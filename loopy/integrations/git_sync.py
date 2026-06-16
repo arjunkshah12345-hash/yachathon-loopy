@@ -178,6 +178,27 @@ def current_branch(workdir: Path) -> str:
     return out.strip() if ok else ""
 
 
+_GH_REMOTE_RE = re.compile(
+    r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/.\s]+)",
+    re.IGNORECASE,
+)
+
+
+def resolve_github_from_workdir(workdir: Path) -> tuple[str, str, str]:
+    """Return (owner, repo, html_url) from git origin, or empty strings."""
+    if not shutil.which("git") or not is_git_repo(workdir):
+        return "", "", ""
+    ok, out = _run(["git", "remote", "get-url", "origin"], workdir)
+    if not ok or not out.strip():
+        return "", "", ""
+    match = _GH_REMOTE_RE.search(out.strip())
+    if not match:
+        return "", "", ""
+    owner = match.group("owner")
+    repo = match.group("repo").removesuffix(".git")
+    return owner, repo, f"https://github.com/{owner}/{repo}"
+
+
 def _sanitize_slug(slug: str) -> str:
     """Reduce slug to [a-z0-9-]; spaces/underscores → '-', collapse repeats."""
     s = (slug or "").lower()

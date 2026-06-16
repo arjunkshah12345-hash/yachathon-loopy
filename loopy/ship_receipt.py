@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from loopy.integrations.deploy import DeployResult
+from loopy.integrations.marketing import MarketingResult
 
 
 def build_ship_receipt(
@@ -17,6 +18,7 @@ def build_ship_receipt(
     tracking: Dict[str, Any],
     completion: Dict[str, Any],
     deploy: Optional[DeployResult] = None,
+    marketing: Optional[MarketingResult] = None,
     memory: Optional[Dict[str, Any]] = None,
     qa: Optional[Dict[str, Any]] = None,
     agents: Optional[list[str]] = None,
@@ -28,6 +30,8 @@ def build_ship_receipt(
     pr_url = completion.get("pr_url") or ""
     deploy_url = deploy.url if deploy and deploy.success else ""
     deploy_provider = deploy.provider if deploy else ""
+    marketing_sent = bool(marketing and marketing.success)
+    marketing_message = marketing.message[:200] if marketing else ""
     qa_data = qa or {}
     sponsors = sponsor_integrations or []
     live_integrations = [row["sponsor"] for row in sponsors if row.get("status") == "live"]
@@ -99,6 +103,8 @@ def build_ship_receipt(
         "deploy_url": deploy_url,
         "deploy_provider": deploy_provider,
         "deploy_message": deploy.message[:200] if deploy else "",
+        "marketing_sent": marketing_sent,
+        "marketing_message": marketing_message,
         "agents": agents or [],
         "qa": qa_data,
         "memory_savings_pct": (memory or {}).get("kv_savings_pct"),

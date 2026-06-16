@@ -214,6 +214,9 @@ class ProjectTracker:
         project_id: str,
         project_name: str,
         brand: Optional[ProductBrand] = None,
+        *,
+        workdir: Optional[Path] = None,
+        existing_repo: bool = False,
     ) -> TrackState:
         team_id = self.ops.resolve_linear_team_id()
         if not team_id and not self.ops.demo:
@@ -224,15 +227,33 @@ class ProjectTracker:
         pname = self.brand.linear_project_name or project_name[:48] or idea[:48] or "Loopy build"
         self.state.linear_project_name = pname
 
-        # GitHub repo first — agents can push via git/gh to this remote
-        self._ensure_github_repo(idea, project_id, repo_slug=self.brand.repo_slug)
-        if self.state.github_url:
+        # GitHub repo first — reuse existing remote when editing in place
+        used_existing_remote = False
+        if existing_repo and workdir:
+            from loopy.integrations.git_sync import resolve_github_from_workdir
+
+            owner, repo, url = resolve_github_from_workdir(workdir)
+            if url:
+                self.state.github_owner = owner
+                self.state.github_repo = repo
+                self.state.github_url = url
+                used_existing_remote = True
+                self._play(
+                    f"Using existing repo · {owner}/{repo}",
+                    kind="github",
+                    url=url,
+                )
+            else:
+                self._ensure_github_repo(idea, project_id, repo_slug=self.brand.repo_slug)
+        else:
+            self._ensure_github_repo(idea, project_id, repo_slug=self.brand.repo_slug)
+        if self.state.github_url and not used_existing_remote:
             self._play(
                 f"GitHub repo created · {self.state.github_owner}/{self.state.github_repo}",
                 kind="github",
                 url=self.state.github_url,
             )
-        else:
+        elif not self.state.github_url:
             self._play(
                 "GitHub via Composio not connected — agent can use gh repo create locally",
                 kind="github",

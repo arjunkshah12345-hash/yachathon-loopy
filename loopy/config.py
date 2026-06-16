@@ -101,6 +101,18 @@ class UserSecrets(BaseModel):
     secondary_agent: str = "claude"
     deploy_target: Literal["vercel", "none"] = "vercel"
     vercel_token: str = ""
+    vercel_org_id: str = ""
+    vercel_project_id: str = ""
+
+    # Launch marketing — Resend (email) + Ayrshare (social posts & video)
+    marketing_enabled: bool = False
+    resend_api_key: str = ""
+    resend_from: str = ""
+    marketing_to: str = ""
+    resend_segment_id: str = ""
+    ayrshare_api_key: str = ""
+    marketing_platforms: str = "twitter,linkedin"
+    marketing_media_url: str = ""
 
     @field_validator("deploy_target", mode="before")
     @classmethod
