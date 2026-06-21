@@ -10,6 +10,7 @@ from dataclasses import asdict
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from loopy.config import load_secrets
@@ -115,6 +116,22 @@ def work_status() -> Dict[str, Any]:
         "agents": len(wstore.list_agents()),
         "by_status": by_status,
     }
+
+
+@router.get("/stream")
+async def api_stream() -> StreamingResponse:
+    """Live SSE feed of every work-graph mutation, for the board."""
+    from loopy.work.events import subscribe
+
+    async def gen():
+        async for msg in subscribe():
+            yield f"data: {msg}\n\n"
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/enable")

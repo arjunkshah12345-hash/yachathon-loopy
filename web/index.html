@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loopy — A company of agents that ships while you sleep</title>
-  <meta name="description" content="Loopy connects 43 coding-agent CLIs, runs autonomously for hours, syncs Linear as source of truth, emails you each turn, and lets you take over mid-run — all local, on your keys." />
-  <meta property="og:title" content="Loopy — A company of agents" />
-  <meta property="og:description" content="Spin up a company of agents that builds products around the clock — locally, on your keys." />
+  <title>Loopy — The agent OS: a board your agents never stop working</title>
+  <meta name="description" content="Loopy is a local-first agent operating system: a ticket board where work is assigned to humans or a governed fleet of agents that watch the board, do the work under policy, produce reviewable evidence, and learn every run. Personal bench and company-wide missions — all on your machine." />
+  <meta property="og:title" content="Loopy — The agent OS" />
+  <meta property="og:description" content="A ticket board where agents never stop working — assign work, get reviewable evidence, ship under policy. Local-first, on your keys." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://loopy.yachts/" />
   <link rel="canonical" href="https://loopy.yachts/" />
   <meta property="og:video" content="https://loopy.yachts/assets/video/loopy-demo-web.mp4" />
   <meta property="og:video:type" content="video/mp4" />
   <meta name="theme-color" content="rgb(251,251,248)" />
-  <link rel="stylesheet" href="assets/css/datafruit.css?v=8" />
+  <link rel="stylesheet" href="assets/css/datafruit.css?v=9" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%23e890b8' stroke-width='2' stroke-linecap='round'/></svg>" />
 </head>
 <body>
@@ -31,8 +31,8 @@
       </a>
       <div class="header-end">
         <nav class="nav-pill" aria-label="Main">
+          <a href="#board">Board</a>
           <a href="#features">Features</a>
-          <a href="#buildership">BuilderShip</a>
           <a href="#local">Local</a>
           <a href="#quickstart">Quickstart</a>
           <a href="#faq">FAQ</a>
@@ -46,8 +46,8 @@
       </button>
     </div>
     <nav class="mobile-nav hidden" id="mobile-nav" aria-label="Mobile">
+      <a href="#board">Board</a>
       <a href="#features">Features</a>
-      <a href="#buildership">BuilderShip</a>
       <a href="#local">Local</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#faq">FAQ</a>
@@ -61,13 +61,13 @@
       <section class="hero">
         <div class="container">
           <div class="hero-copy">
-            <h1 class="hero-title">A company of agents that ships while you sleep.</h1>
+            <h1 class="hero-title">A board your agents never stop working.</h1>
             <p class="hero-lead">
-              Loopy connects <strong>43 coding-agent CLIs</strong>, runs <strong>autonomously for up to nine hours</strong>, and keeps a <strong>single source of truth</strong> in Linear so agents don't drift. Parallel agents, parallel projects, Gmail updates every turn, and manual takeover when you want to steer — all on your laptop.
+              Loopy is a <strong>local-first agent operating system</strong>. Put work on a board; a governed fleet of agents <strong>watches it, does the work, and produces reviewable evidence</strong> — then learns from every run. Personal bench or company-wide missions, <strong>43 coding CLIs</strong>, policy and approval gates, all on your machine.
             </p>
             <div class="hero-actions">
-              <a href="#quickstart" class="btn-accent">Get started</a>
-              <a href="https://github.com/arjunkshah/loopy" class="btn-link">GitHub</a>
+              <a href="#board" class="btn-accent">See the board</a>
+              <a href="#quickstart" class="btn-link">Quickstart</a>
             </div>
           </div>
           <div class="hero-visual">
@@ -102,6 +102,70 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="board-show" id="board">
+        <div class="container">
+          <span class="section-eyebrow reveal">The agent OS</span>
+          <h2 class="features-head reveal">Work goes on a board. Agents take it from there.</h2>
+          <p class="section-lead features-lead reveal">Tickets are first-class. Assign one to a human or an agent on your bench — the agent claims it, works it, and moves it across the board with an evidence pack you can review and approve.</p>
+          <div class="lpb-board reveal" aria-label="Loopy agent board preview">
+            <div class="lpb-col">
+              <div class="lpb-col-head"><span>Backlog</span><span class="lpb-count">3</span></div>
+              <article class="lpb-card">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--med">medium</span><span class="lpb-id">LPY-114</span></div>
+                <p class="lpb-title">Repair flaky checkout tests</p>
+                <div class="lpb-meta"><span class="lpb-dot lpb-dot--test"></span>Flaky-Test Killer</div>
+              </article>
+              <article class="lpb-card">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--low">low</span><span class="lpb-id">LPY-118</span></div>
+                <p class="lpb-title">Bump deps + changelog</p>
+                <div class="lpb-meta"><span class="lpb-dot lpb-dot--dep"></span>Dependency Bot</div>
+              </article>
+            </div>
+            <div class="lpb-col">
+              <div class="lpb-col-head"><span>In progress</span><span class="lpb-count">2</span></div>
+              <article class="lpb-card lpb-card--active">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--high">high</span><span class="lpb-id">LPY-111</span></div>
+                <p class="lpb-title">Add Stripe webhook retries</p>
+                <div class="lpb-meta"><span class="lpb-dot lpb-dot--code"></span>Codex · working<span class="lpb-spin"></span></div>
+              </article>
+              <article class="lpb-card">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--med">medium</span><span class="lpb-id">LPY-109</span></div>
+                <p class="lpb-title">Migrate auth to sessions</p>
+                <div class="lpb-meta"><span class="lpb-dot lpb-dot--code"></span>Claude Code</div>
+              </article>
+            </div>
+            <div class="lpb-col">
+              <div class="lpb-col-head"><span>In review</span><span class="lpb-count">1</span></div>
+              <article class="lpb-card lpb-card--review">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--high">high</span><span class="lpb-id">LPY-106</span></div>
+                <p class="lpb-title">Fix N+1 in dashboard query</p>
+                <div class="lpb-meta"><span class="lpb-dot lpb-dot--code"></span>3 files · +84 −19</div>
+                <div class="lpb-review"><button type="button">Approve</button><button type="button" class="lpb-ghost">Reject</button></div>
+              </article>
+            </div>
+            <div class="lpb-col">
+              <div class="lpb-col-head"><span>Done</span><span class="lpb-count">7</span></div>
+              <article class="lpb-card lpb-card--done">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--low">low</span><span class="lpb-id">LPY-103</span></div>
+                <p class="lpb-title">Ship release notes v0.4</p>
+                <div class="lpb-meta"><span class="lpb-check">✓</span>PR merged</div>
+              </article>
+              <article class="lpb-card lpb-card--done">
+                <div class="lpb-card-top"><span class="lpb-pill lpb-pill--med">medium</span><span class="lpb-id">LPY-101</span></div>
+                <p class="lpb-title">Document onboarding flow</p>
+                <div class="lpb-meta"><span class="lpb-check">✓</span>PR merged</div>
+              </article>
+            </div>
+          </div>
+          <div class="lpb-features">
+            <div class="lpb-feat reveal"><strong>Always-on triggers</strong><span>Cron, webhooks, and status changes open tickets so agents work without you asking.</span></div>
+            <div class="lpb-feat reveal"><strong>Evidence + approval</strong><span>Every run ships a diff, tests, and a summary. High-risk work waits for your approve / reject.</span></div>
+            <div class="lpb-feat reveal"><strong>Policy &amp; governance</strong><span>Risk tiers, allowed repos, budgets, and an append-only audit log on every action.</span></div>
+            <div class="lpb-feat reveal"><strong>Learns every run</strong><span>A playbook distills lessons from past runs and injects them into the next agent's prompt.</span></div>
           </div>
         </div>
       </section>
@@ -490,8 +554,8 @@ loopy doctor</pre>
 
       <section class="cta">
         <div class="cta-box reveal">
-          <h2>Spin up your agent company.</h2>
-          <p>Multiple projects. Parallel agents. Turn budgets Nebius respects from turn one — all local, all yours.</p>
+          <h2>Put your backlog on autopilot.</h2>
+          <p>A board your agents never stop working — governed, reviewable, and learning every run. All local, all yours.</p>
           <a href="https://github.com/arjunkshah/loopy" class="btn-accent">Clone on GitHub</a>
         </div>
       </section>

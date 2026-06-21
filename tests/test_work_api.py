@@ -89,6 +89,30 @@ def test_assign_unknown_agent_404(client):
     assert r.status_code == 404
 
 
+# ── Live SSE event bus ─────────────────────────────────────────────────
+
+
+def test_stream_endpoint_exists(client):
+    from loopy.work.api import router
+
+    paths = {getattr(r, "path", None) for r in router.routes}
+    assert "/api/work/stream" in paths
+
+
+def test_store_mutation_publishes_event(client, monkeypatch):
+    from loopy.work import events
+
+    captured = []
+    monkeypatch.setattr(events, "publish", lambda e: captured.append(e))
+
+    client.post("/api/work/bench/seed")
+    client.post("/api/work/tickets", json={"title": "stream me"})
+
+    kinds = [e.get("type") for e in captured]
+    assert "work.update" in kinds
+    assert any(e.get("entity") == "tickets" and e.get("op") == "insert" for e in captured)
+
+
 # ── CLI gating ─────────────────────────────────────────────────────────
 
 

@@ -143,6 +143,19 @@ def _decode(cls: Type[T], row: sqlite3.Row) -> T:
     return cls(**d)  # type: ignore[arg-type]
 
 
+def _broadcast(table: str, obj: Any, op: str) -> None:
+    """Stream a mutation to connected boards (best-effort, never raises)."""
+    try:
+        from loopy.work import events
+
+        fields = {"entity": table, "id": getattr(obj, "id", ""), "op": op}
+        if hasattr(obj, "status"):
+            fields["status"] = obj.status
+        events.emit("work.update", **fields)
+    except Exception:
+        pass
+
+
 def _insert(obj: Any) -> Any:
     init_work_db()
     table = _TABLE[type(obj)]
@@ -151,6 +164,7 @@ def _insert(obj: Any) -> Any:
     placeholders = ", ".join("?" for _ in data)
     with _conn() as c:
         c.execute(f"INSERT INTO {table} ({cols}) VALUES ({placeholders})", tuple(data.values()))
+    _broadcast(table, obj, "insert")
     return obj
 
 
@@ -164,6 +178,7 @@ def _update(obj: Any) -> Any:
     sets = ", ".join(f"{k}=?" for k in data)
     with _conn() as c:
         c.execute(f"UPDATE {table} SET {sets} WHERE id=?", (*data.values(), oid))
+    _broadcast(table, obj, "update")
     return obj
 
 

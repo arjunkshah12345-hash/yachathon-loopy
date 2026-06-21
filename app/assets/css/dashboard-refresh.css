@@ -624,3 +624,20 @@
   .sf-turn-badge,
   .sf-send-btn.running svg { animation: none !important; }
 }
+
+/* Board link in the dashboard header */
+.sf-board-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--text, #0a0a0a);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong, rgba(0,0,0,.15));
+  border-radius: 999px;
+  transition: background .15s ease, transform .12s ease;
+}
+.sf-board-link:hover { background: var(--bg-muted, #efefea); transform: translateY(-1px); }
+.sf-board-link svg { opacity: .8; }

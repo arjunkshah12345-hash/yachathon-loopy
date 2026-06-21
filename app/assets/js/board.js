@@ -11,7 +11,8 @@
   ];
   const KINDS = ["code", "migration", "test", "review", "debug", "docs", "security", "performance"];
 
-  const state = { view: "board", tickets: [], agents: [], enabled: true, drawerId: null };
+  const state = { view: "board", tickets: [], agents: [], enabled: true, drawerId: null, sse: false };
+  let refreshTimer = null;
 
   // ── helpers ────────────────────────────────────────────
   const $ = (s) => document.querySelector(s);
@@ -41,8 +42,35 @@
 
   function setLive(ok) {
     $("#live-dot").classList.toggle("stale", !ok);
-    $("#live-label").textContent = ok ? "live" : "offline";
+    $("#live-label").textContent = ok ? (state.sse ? "live" : "polling") : "offline";
   }
+
+  // ── SSE live stream (with debounced refresh) ───────────
+  let debounceTimer = null;
+  function scheduleRefresh(delay) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(refresh, delay || 200);
+  }
+
+  function connectStream() {
+    let es;
+    try { es = new EventSource(API + "/stream"); } catch (_) { return startPolling(800); }
+    es.onopen = () => { state.sse = true; setLive(true); stopPolling(); };
+    es.onmessage = (e) => {
+      let data = {};
+      try { data = JSON.parse(e.data); } catch (_) {}
+      if (data.type === "ping" || data.type === "hello") { setLive(true); return; }
+      if (data.type === "work.update") scheduleRefresh(150);
+    };
+    es.onerror = () => {
+      state.sse = false; setLive(false);
+      // EventSource auto-reconnects; meanwhile poll faster so the board stays fresh.
+      stopPolling(); startPolling(3000);
+    };
+  }
+
+  function startPolling(ms) { if (!refreshTimer) refreshTimer = setInterval(refresh, ms || 3000); }
+  function stopPolling() { if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; } }
 
   // ── board render ───────────────────────────────────────
   function renderStats(status) {
@@ -390,7 +418,8 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
 
     refresh();
-    setInterval(refresh, 2500);
+    connectStream();        // live updates via SSE
+    startPolling(8000);     // safety-net poll; paused while SSE is healthy
   }
 
   document.addEventListener("DOMContentLoaded", init);
