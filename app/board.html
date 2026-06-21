@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Loopy — Board</title>
+  <meta name="theme-color" content="rgb(251,251,248)" />
+  <link rel="stylesheet" href="/assets/css/style.css?v=3" />
+  <link rel="stylesheet" href="/assets/css/loopy.css?v=1" />
+  <link rel="stylesheet" href="/assets/css/board.css?v=1" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12a6 6 0 0 1 12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/><path d='M18 12a6 6 0 0 1-12 0' fill='none' stroke='%234a90a4' stroke-width='2' stroke-linecap='round'/></svg>" />
+</head>
+<body class="bd-body">
+  <div id="toast-root" class="bd-toast-root" aria-live="polite"></div>
+
+  <header class="bd-header">
+    <a href="/board" class="bd-logo">
+      <svg class="bd-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 12a6 6 0 0 1 12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
+        <path d="M18 12a6 6 0 0 1-12 0" fill="none" stroke="#4a90a4" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="bd-logo-word">loopy</span>
+      <span class="bd-logo-tag">board</span>
+    </a>
+    <nav class="bd-tabs" id="tabs">
+      <button class="bd-tab active" data-view="board">Board</button>
+      <button class="bd-tab" data-view="agents">Bench</button>
+      <button class="bd-tab" data-view="missions">Missions</button>
+      <button class="bd-tab" data-view="playbook">Playbook</button>
+      <button class="bd-tab" data-view="audit">Audit</button>
+      <button class="bd-tab" data-view="metrics">Metrics</button>
+    </nav>
+    <div class="bd-header-end">
+      <span id="live-dot" class="bd-live-dot" title="Live"></span>
+      <span id="live-label" class="bd-live-label">live</span>
+      <button id="btn-tick" class="bd-btn bd-btn-ghost" title="Fire due triggers now">Tick</button>
+      <button id="btn-dispatch" class="bd-btn bd-btn-ghost" title="Run a dispatch pass">Dispatch</button>
+      <button id="btn-new" class="bd-btn bd-btn-primary">+ Ticket</button>
+    </div>
+  </header>
+
+  <!-- disabled banner -->
+  <div id="disabled-banner" class="bd-banner hidden">
+    <span>The work graph is off. Turn it on to start using the board.</span>
+    <button id="btn-enable" class="bd-btn bd-btn-primary">Enable work graph</button>
+  </div>
+
+  <main class="bd-main">
+    <!-- BOARD -->
+    <section id="view-board" class="bd-view active">
+      <div class="bd-stats" id="stats"></div>
+      <div class="bd-board" id="board"></div>
+    </section>
+
+    <!-- BENCH -->
+    <section id="view-agents" class="bd-view">
+      <div class="bd-view-head">
+        <h2>Agent bench</h2>
+        <div class="bd-view-actions">
+          <button id="btn-seed" class="bd-btn bd-btn-ghost">Seed default bench</button>
+          <select id="loop-template" class="bd-select">
+            <option value="">+ Loop template…</option>
+            <option value="flaky-test-killer">Flaky-Test Killer</option>
+            <option value="dependency-upgrade">Dependency Upgrade</option>
+            <option value="docs-drift">Docs Drift</option>
+            <option value="bug-backlog">Small-Bug Backlog</option>
+          </select>
+        </div>
+      </div>
+      <div class="bd-cards" id="agents"></div>
+    </section>
+
+    <!-- MISSIONS -->
+    <section id="view-missions" class="bd-view">
+      <div class="bd-view-head">
+        <h2>Missions</h2>
+        <button id="btn-new-mission" class="bd-btn bd-btn-ghost">+ Mission</button>
+      </div>
+      <div class="bd-cards" id="missions"></div>
+    </section>
+
+    <!-- PLAYBOOK -->
+    <section id="view-playbook" class="bd-view">
+      <div class="bd-view-head"><h2>Playbook — lessons learned</h2></div>
+      <ul class="bd-list" id="playbook"></ul>
+    </section>
+
+    <!-- AUDIT -->
+    <section id="view-audit" class="bd-view">
+      <div class="bd-view-head"><h2>Audit log</h2></div>
+      <ul class="bd-list" id="audit"></ul>
+    </section>
+
+    <!-- METRICS -->
+    <section id="view-metrics" class="bd-view">
+      <div class="bd-view-head"><h2>Agent SLOs</h2></div>
+      <div class="bd-metrics" id="metrics"></div>
+    </section>
+  </main>
+
+  <!-- Ticket detail drawer -->
+  <div id="drawer-overlay" class="bd-drawer-overlay hidden"></div>
+  <aside id="drawer" class="bd-drawer hidden" aria-hidden="true">
+    <div class="bd-drawer-head">
+      <span id="drawer-id" class="bd-mono"></span>
+      <button id="drawer-close" class="bd-icon-btn" aria-label="Close">×</button>
+    </div>
+    <div id="drawer-body" class="bd-drawer-body"></div>
+  </aside>
+
+  <!-- New ticket modal -->
+  <div id="modal-overlay" class="bd-modal-overlay hidden">
+    <div class="bd-modal" role="dialog" aria-modal="true">
+      <div class="bd-modal-head"><h3 id="modal-title">New ticket</h3><button id="modal-close" class="bd-icon-btn">×</button></div>
+      <div id="modal-body" class="bd-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/assets/js/board.js?v=1"></script>
+</body>
+</html>

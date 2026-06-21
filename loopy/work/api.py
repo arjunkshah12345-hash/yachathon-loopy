@@ -97,6 +97,10 @@ class RejectBody(BaseModel):
     block: bool = False
 
 
+class EnableBody(BaseModel):
+    enabled: bool = True
+
+
 @router.get("/status")
 def work_status() -> Dict[str, Any]:
     enabled = load_secrets().work_graph_enabled
@@ -111,6 +115,18 @@ def work_status() -> Dict[str, Any]:
         "agents": len(wstore.list_agents()),
         "by_status": by_status,
     }
+
+
+@router.post("/enable")
+def api_enable(body: EnableBody) -> Dict[str, Any]:
+    """Flip the work-graph feature flag from the UI."""
+    from loopy.config import save_secrets
+
+    sec = load_secrets()
+    sec.work_graph_enabled = body.enabled
+    save_secrets(sec)
+    wstore.init_work_db()
+    return {"enabled": sec.work_graph_enabled}
 
 
 @router.post("/bench/seed")
@@ -138,6 +154,27 @@ def api_create_agent(body: AgentCreate) -> Dict[str, Any]:
         skills=body.skills,
     )
     return asdict(wstore.create_agent(agent))
+
+
+class LoopAgentCreate(BaseModel):
+    template: str
+    repo: str = ""
+    coding_agent: str = "codex"
+    with_cron: bool = True
+
+
+@router.post("/agents/loop")
+def api_create_loop_agent(body: LoopAgentCreate) -> Dict[str, Any]:
+    """Instantiate a maintenance-loop agent (+ its cron trigger) from a template."""
+    _require_enabled()
+    from loopy.work.bench import LOOP_TEMPLATES, create_loop_agent
+
+    if body.template not in LOOP_TEMPLATES:
+        raise HTTPException(400, f"unknown template; options: {', '.join(LOOP_TEMPLATES)}")
+    agent, trigger = create_loop_agent(
+        body.template, repo=body.repo, coding_agent=body.coding_agent, with_cron=body.with_cron
+    )
+    return {"agent": asdict(agent), "trigger": asdict(trigger) if trigger else None}
 
 
 @router.get("/tickets")

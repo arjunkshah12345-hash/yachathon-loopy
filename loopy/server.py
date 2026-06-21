@@ -597,6 +597,11 @@ def dashboard() -> FileResponse:
     return FileResponse(APP_DIR / "dashboard.html", headers=_NO_CACHE)
 
 
+@app.get("/board")
+def board() -> FileResponse:
+    return FileResponse(APP_DIR / "board.html", headers=_NO_CACHE)
+
+
 @app.get("/onboarding")
 def onboarding() -> FileResponse:
     return FileResponse(APP_DIR / "onboarding.html", headers=_NO_CACHE)
