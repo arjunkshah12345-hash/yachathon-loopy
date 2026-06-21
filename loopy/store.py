@@ -17,9 +17,22 @@ DB_PATH = CONFIG_DIR / "loopy.db"
 
 
 def _conn() -> sqlite3.Connection:
+    """Local-first SQLite connection.
+
+    Loopy runs entirely on the user's device — one file at ``~/.loopy/loopy.db``,
+    no server, no cloud. WAL mode + a busy timeout let the always-on dispatcher loop
+    and the local web server read/write concurrently without "database is locked".
+    """
     ensure_dirs()
-    conn = sqlite3.connect(DB_PATH)
+    # timeout: wait up to 30s for a competing writer instead of erroring immediately.
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")  # concurrent readers + one writer
+        conn.execute("PRAGMA synchronous=NORMAL")  # durable enough locally, much faster
+        conn.execute("PRAGMA busy_timeout=30000")
+    except sqlite3.OperationalError:
+        pass  # e.g. read-only FS / unusual mounts — fall back to defaults
     return conn
 
 
