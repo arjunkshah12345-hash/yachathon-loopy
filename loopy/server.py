@@ -46,6 +46,10 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Loopy", version="0.4.0")
 app.include_router(composio_router)
 
+from loopy.work.api import router as work_router  # noqa: E402
+
+app.include_router(work_router)
+
 
 class SecretsUpdate(BaseModel):
     composio_api_key: Optional[str] = None
@@ -145,6 +149,13 @@ def _memory_status(sec: UserSecrets, *, demo: bool = False) -> Dict[str, Any]:
 def startup() -> None:
     ensure_dirs()
     init_db()
+    from loopy.work import store as _wstore
+    from loopy.work import audit as _audit
+    from loopy.work import playbook as _playbook
+
+    _wstore.init_work_db()
+    _audit.init_audit_db()
+    _playbook.init_playbook_db()
     from loopy.schedule import start_scheduler
 
     start_scheduler()

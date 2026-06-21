@@ -4,6 +4,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-test/
 venv/
 dist/
 build/
@@ -25,3 +26,7 @@ loopy/checkpoints/*
 video/node_modules/
 video/out/
 Meet Loopy*.mp4
+
+# Local keynote — do not track or push
+dual-tech-summit-keynote/
+dualtechsummit/

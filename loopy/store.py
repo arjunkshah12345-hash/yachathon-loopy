@@ -52,7 +52,16 @@ def init_db() -> None:
             );
             """
         )
-        for col, typ in [("current_phase", "TEXT DEFAULT ''"), ("agent_log", "TEXT DEFAULT ''")]:
+        for col, typ in [
+            ("current_phase", "TEXT DEFAULT ''"),
+            ("agent_log", "TEXT DEFAULT ''"),
+            # Work-graph linkage (non-breaking; null for legacy build runs).
+            ("ticket_id", "TEXT"),
+            ("agent_def_id", "TEXT"),
+            ("org_id", "TEXT DEFAULT 'local'"),
+            ("team_id", "TEXT"),
+            ("user_id", "TEXT DEFAULT 'me'"),
+        ]:
             try:
                 c.execute(f"ALTER TABLE runs ADD COLUMN {col} {typ}")
             except sqlite3.OperationalError:
@@ -102,6 +111,11 @@ class Run:
     agent_log: str = ""
     created_at: str = ""
     finished_at: str = ""
+    ticket_id: Optional[str] = None
+    agent_def_id: Optional[str] = None
+    org_id: str = "local"
+    team_id: Optional[str] = None
+    user_id: str = "me"
 
 
 def _now() -> str:

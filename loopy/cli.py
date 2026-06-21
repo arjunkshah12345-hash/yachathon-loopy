@@ -18,6 +18,10 @@ from loopy.validate import RunValidationError
 app = typer.Typer(name="loopy", help="Loopy — full loop from idea to shipped code")
 console = Console()
 
+from loopy.work.cli import app as work_app  # noqa: E402
+
+app.add_typer(work_app, name="work")
+
 
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8787) -> None:

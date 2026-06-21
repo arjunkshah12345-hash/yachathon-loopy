@@ -92,6 +92,10 @@ class UserSecrets(BaseModel):
     memory_budget: float = 0.35
     max_turn_budget: int = 200
 
+    # Work graph (the pivot) — tickets + agent bench + triggers. Off by default so
+    # the legacy build factory is untouched until a user opts in.
+    work_graph_enabled: bool = False
+
     # Auto-branch safety — on an existing repo with commits, build on a
     # dedicated `loopy/<slug>` branch so the user's main branch stays clean.
     auto_branch: bool = True
