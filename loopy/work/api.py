@@ -36,6 +36,7 @@ class TicketCreate(BaseModel):
     assign_agent_id: str = ""
     assign_kind: str = ""
     ready: bool = False
+    auto_route: bool = False  # let Loopy pick a loop to append to, or spawn an agent
 
 
 class AgentCreate(BaseModel):
@@ -103,10 +104,10 @@ class EnableBody(BaseModel):
 
 
 @router.get("/status")
-def work_status() -> Dict[str, Any]:
+def work_status(repo: Optional[str] = None) -> Dict[str, Any]:
     enabled = load_secrets().work_graph_enabled
     wstore.init_work_db()
-    tickets = wstore.list_tickets()
+    tickets = wstore.list_tickets(repo=repo)
     by_status: Dict[str, int] = {}
     for t in tickets:
         by_status[t.status] = by_status.get(t.status, 0) + 1
@@ -115,6 +116,8 @@ def work_status() -> Dict[str, Any]:
         "tickets": len(tickets),
         "agents": len(wstore.list_agents()),
         "by_status": by_status,
+        "repos": wstore.list_repos(),
+        "repo": repo or "",
     }
 
 
@@ -195,8 +198,8 @@ def api_create_loop_agent(body: LoopAgentCreate) -> Dict[str, Any]:
 
 
 @router.get("/tickets")
-def api_list_tickets(status: Optional[str] = None) -> List[Dict[str, Any]]:
-    return [asdict(t) for t in wstore.list_tickets(status=status)]
+def api_list_tickets(status: Optional[str] = None, repo: Optional[str] = None) -> List[Dict[str, Any]]:
+    return [asdict(t) for t in wstore.list_tickets(status=status, repo=repo)]
 
 
 @router.post("/tickets")
@@ -212,6 +215,7 @@ def api_create_ticket(body: TicketCreate) -> Dict[str, Any]:
         status="todo" if (assigned or body.ready) else "backlog",
     )
     wstore.create_ticket(t)
+    routing: Optional[Dict[str, Any]] = None
     if assigned:
         agent = (
             wstore.get_agent(body.assign_agent_id)
@@ -221,7 +225,41 @@ def api_create_ticket(body: TicketCreate) -> Dict[str, Any]:
         if not agent:
             raise HTTPException(404, "assignee agent not found")
         wstore.assign_ticket(t.id, assignee_type="agent", assignee_id=agent.id)
-    return asdict(wstore.get_ticket(t.id))
+    elif body.auto_route:
+        from loopy.work.routing import auto_route
+
+        # Only force a kind when the caller set a non-default one; otherwise infer it.
+        forced = body.kind if body.kind and body.kind != "code" else None
+        routing = auto_route(t, kind=forced).to_dict()
+    out = asdict(wstore.get_ticket(t.id))
+    if routing is not None:
+        out["routing"] = routing
+    return out
+
+
+@router.delete("/tickets/{tid}")
+def api_delete_ticket(tid: str) -> Dict[str, Any]:
+    _require_enabled()
+    if not wstore.delete_ticket(tid):
+        raise HTTPException(404, "ticket not found")
+    return {"deleted": tid}
+
+
+class RouteBody(BaseModel):
+    kind: str = ""
+
+
+@router.post("/tickets/{tid}/route")
+def api_route_ticket(tid: str, body: RouteBody) -> Dict[str, Any]:
+    """Decide + apply: append this ticket to a running loop, or trigger a new agent."""
+    _require_enabled()
+    t = wstore.get_ticket(tid)
+    if not t:
+        raise HTTPException(404, "ticket not found")
+    from loopy.work.routing import auto_route
+
+    decision = auto_route(t, kind=body.kind or None)
+    return {"ticket": asdict(wstore.get_ticket(tid)), "routing": decision.to_dict()}
 
 
 @router.get("/tickets/{tid}")

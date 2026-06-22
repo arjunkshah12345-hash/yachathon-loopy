@@ -211,6 +211,7 @@ def list_tickets(
     mission_id: Optional[str] = None,
     user_id: Optional[str] = None,
     team_id: Optional[str] = None,
+    repo: Optional[str] = None,
 ) -> List[Ticket]:
     init_work_db()
     clauses, args = [], []
@@ -221,6 +222,7 @@ def list_tickets(
         ("mission_id", mission_id),
         ("user_id", user_id),
         ("team_id", team_id),
+        ("repo", repo),
     ]:
         if val is not None:
             clauses.append(f"{col}=?")
@@ -229,6 +231,33 @@ def list_tickets(
     with _conn() as c:
         rows = c.execute(f"SELECT * FROM tickets {where} ORDER BY created_at DESC", tuple(args)).fetchall()
     return [_decode(Ticket, r) for r in rows]
+
+
+def list_repos(*, user_id: Optional[str] = None, team_id: Optional[str] = None) -> List[str]:
+    """Distinct non-empty project repos across tickets — drives the board's project filter."""
+    init_work_db()
+    clauses, args = ["repo IS NOT NULL", "repo != ''"], []
+    for col, val in [("user_id", user_id), ("team_id", team_id)]:
+        if val is not None:
+            clauses.append(f"{col}=?")
+            args.append(val)
+    where = f"WHERE {' AND '.join(clauses)}"
+    with _conn() as c:
+        rows = c.execute(f"SELECT DISTINCT repo FROM tickets {where} ORDER BY repo ASC", tuple(args)).fetchall()
+    return [r["repo"] for r in rows]
+
+
+def delete_ticket(tid: str) -> bool:
+    """Remove a ticket and its evidence. Returns True if a ticket was deleted."""
+    init_work_db()
+    existing = get_ticket(tid)
+    with _conn() as c:
+        c.execute("DELETE FROM evidence_packs WHERE ticket_id=?", (tid,))
+        cur = c.execute("DELETE FROM tickets WHERE id=?", (tid,))
+        deleted = cur.rowcount > 0
+    if deleted and existing is not None:
+        _broadcast("tickets", existing, "delete")
+    return deleted
 
 
 def assign_ticket(tid: str, *, assignee_type: str, assignee_id: str) -> Optional[Ticket]:

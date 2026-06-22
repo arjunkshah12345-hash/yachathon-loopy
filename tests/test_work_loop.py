@@ -168,6 +168,21 @@ def test_dispatch_blocks_when_repo_not_allowed(isolated_store, tmp_path):
     assert wstore.get_ticket(t.id).status == "blocked"
 
 
+def test_dispatch_appends_second_ticket_to_running_loop(isolated_store, tmp_path):
+    """One task per agent per pass — extra work is appended (left todo), not run twice."""
+    agent = wstore.create_agent(AgentDef(name="Code", kind="code", require_approval=False))
+    repo = tmp_path / "repo"
+    first = wstore.create_ticket(Ticket(title="first", repo=str(repo), status="todo"))
+    second = wstore.create_ticket(Ticket(title="second", repo=str(repo), status="todo"))
+    for t in (first, second):
+        wstore.assign_ticket(t.id, assignee_type="agent", assignee_id=agent.id)
+
+    results = dispatch_once(secrets=UserSecrets(), runner_factory=lambda a: FakeRunner())
+    assert len(results) == 1  # only one ran this pass
+    statuses = {wstore.get_ticket(first.id).status, wstore.get_ticket(second.id).status}
+    assert "todo" in statuses  # the other stayed queued for the loop's next pass
+
+
 def test_dispatch_skips_paused_agent(isolated_store):
     agent = wstore.create_agent(AgentDef(name="Paused", kind="code", status="paused"))
     t = wstore.create_ticket(Ticket(title="x", status="todo"))

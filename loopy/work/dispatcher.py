@@ -99,6 +99,15 @@ def dispatch_once(
     if limit is not None:
         tickets = tickets[:limit]
 
+    # An agent runs one task per pass: anything it's already mid-run on, or a second
+    # ticket for the same agent this pass, is appended to that loop (left ``todo``)
+    # rather than spawning a parallel run. This is the "add to the current loop" path.
+    busy_agents = {
+        t.assignee_id
+        for t in wstore.list_tickets(status="in_progress", assignee_type="agent")
+        if t.assignee_id
+    }
+
     results: List[TicketRunResult] = []
     for ticket in tickets:
         agent = wstore.get_agent(ticket.assignee_id or "")
@@ -109,6 +118,10 @@ def dispatch_once(
         if agent.status != "active":
             if on_line:
                 on_line(f"[{ticket.id}] skipped — agent {agent.name} is paused")
+            continue
+        if agent.id in busy_agents:
+            if on_line:
+                on_line(f"[{ticket.id}] queued — appended to {agent.name}'s running loop")
             continue
         if ticket.repo and not agent.can_touch_repo(ticket.repo):
             wstore.set_ticket_status(ticket.id, "blocked")
@@ -127,4 +140,5 @@ def dispatch_once(
                 runner=runner,
             )
         )
+        busy_agents.add(agent.id)  # further tickets this pass append to this loop
     return results

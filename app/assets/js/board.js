@@ -11,7 +11,16 @@
   ];
   const KINDS = ["code", "migration", "test", "review", "debug", "docs", "security", "performance"];
 
-  const state = { view: "board", tickets: [], agents: [], enabled: true, drawerId: null, sse: false };
+  const state = {
+    view: "board",
+    tickets: [],
+    agents: [],
+    repos: [],
+    project: localStorage.getItem("loopy.board.project") || "",
+    enabled: true,
+    drawerId: null,
+    sse: false,
+  };
   let refreshTimer = null;
 
   // ── helpers ────────────────────────────────────────────
@@ -73,16 +82,23 @@
   function stopPolling() { if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; } }
 
   // ── board render ───────────────────────────────────────
-  function renderStats(status) {
-    const by = status.by_status || {};
+  function renderStats() {
+    const tickets = visibleTickets();
+    const by = {};
+    tickets.forEach((t) => (by[t.status] = (by[t.status] || 0) + 1));
     const cells = [
-      ["Tickets", status.tickets || 0],
-      ["Agents", status.agents || 0],
+      ["Tickets", tickets.length],
+      ["Agents", state.agents.length],
       ...COLUMNS.map(([k, label]) => [label, by[k] || 0]),
     ];
     $("#stats").innerHTML = cells
       .map(([l, n]) => `<div class="bd-stat"><div class="bd-stat-n">${n}</div><div class="bd-stat-l">${esc(l)}</div></div>`)
       .join("");
+    const summary = $("#board-summary");
+    if (summary) {
+      const scope = state.project ? `${esc(state.project)}` : `${state.repos.length} project${state.repos.length === 1 ? "" : "s"}`;
+      summary.textContent = `${tickets.length} ticket${tickets.length === 1 ? "" : "s"} · ${scope}`;
+    }
   }
 
   function agentName(id) {
@@ -94,22 +110,44 @@
     const cls = ["bd-card", `prio-${t.priority}`, `risk-${t.risk_tier}`].join(" ");
     const assignee =
       t.assignee_type === "agent" && t.assignee_id
-        ? `<span class="bd-chip bd-chip-agent">${esc(agentName(t.assignee_id))}</span>`
+        ? `<span class="bd-chip bd-chip-agent">⤳ ${esc(agentName(t.assignee_id))}</span>`
         : t.assignee_type === "user"
         ? `<span class="bd-chip">@${esc(t.assignee_id || "user")}</span>`
-        : "";
+        : `<span class="bd-chip bd-chip-idle">unassigned</span>`;
     const repo = t.repo ? `<span class="bd-chip bd-chip-repo">${esc(t.repo)}</span>` : "";
-    const risk = t.risk_tier === "high" ? `<span class="bd-chip" style="color:#d6485f">high risk</span>` : "";
+    const risk = t.risk_tier === "high" ? `<span class="bd-chip bd-chip-risk">high risk</span>` : "";
+    const runs = (t.run_ids || []).length
+      ? `<span class="bd-chip bd-chip-runs" title="agent runs on this ticket">↻ ${t.run_ids.length}</span>`
+      : "";
+    const prio =
+      t.priority === "urgent" || t.priority === "high"
+        ? `<span class="bd-chip bd-chip-prio bd-prio-${t.priority}">${esc(t.priority)}</span>`
+        : "";
     return `<div class="${cls}" data-id="${t.id}">
       <div class="bd-card-title">${esc(t.title)}</div>
-      <div class="bd-card-meta">${assignee}${repo}${risk}</div>
+      <div class="bd-card-meta">${assignee}${prio}${repo}${risk}${runs}</div>
     </div>`;
+  }
+
+  function visibleTickets() {
+    return state.project ? state.tickets.filter((t) => t.repo === state.project) : state.tickets;
+  }
+
+  function renderProjectFilter() {
+    const sel = $("#project-filter");
+    if (!sel) return;
+    const current = state.project;
+    const opts = ['<option value="">All projects</option>'].concat(
+      state.repos.map((r) => `<option value="${esc(r)}" ${r === current ? "selected" : ""}>${esc(r)}</option>`)
+    );
+    sel.innerHTML = opts.join("");
+    if (current && !state.repos.includes(current)) sel.value = "";
   }
 
   function renderBoard() {
     const grouped = {};
     COLUMNS.forEach(([k]) => (grouped[k] = []));
-    state.tickets.forEach((t) => (grouped[t.status] = grouped[t.status] || []).push(t));
+    visibleTickets().forEach((t) => (grouped[t.status] = grouped[t.status] || []).push(t));
     $("#board").innerHTML = COLUMNS.map(([k, label, color]) => {
       const items = grouped[k] || [];
       const body = items.length
@@ -159,6 +197,11 @@
            <button class="bd-btn bd-btn-ok bd-btn-sm" id="d-approve-ship">Approve &amp; ship PR</button>
            <button class="bd-btn bd-btn-danger bd-btn-sm" id="d-reject">Reject</button>`
         : "";
+    const routeAction =
+      t.assignee_type !== "agent"
+        ? `<button class="bd-btn bd-btn-sm" id="d-route" title="Append to a running loop, or trigger a new agent">⤳ Auto-route</button>`
+        : "";
+    const topActions = `${reviewActions}${routeAction}<button class="bd-btn bd-btn-danger bd-btn-sm" id="d-delete">Delete</button>`;
 
     const evidence = (t.evidence || []).length
       ? t.evidence
@@ -185,7 +228,7 @@
         ${t.repo ? `<span class="bd-chip bd-chip-repo">${esc(t.repo)}</span>` : ""}
         <span class="bd-chip">${esc(t.source)}</span>
       </div>
-      ${reviewActions ? `<div class="bd-d-actions">${reviewActions}</div>` : ""}
+      <div class="bd-d-actions">${topActions}</div>
       <div class="bd-d-section">
         <h4>Assignee</h4>
         <select class="bd-select" id="d-assign" style="width:100%">${agentOpts}</select>
@@ -216,6 +259,18 @@
     };
     $("#d-approve") && $("#d-approve").addEventListener("click", () => approve(false));
     $("#d-approve-ship") && $("#d-approve-ship").addEventListener("click", () => approve(true));
+    $("#d-route") && $("#d-route").addEventListener("click", async () => {
+      try {
+        const r = await api(`/tickets/${t.id}/route`, { method: "POST", body: JSON.stringify({}) });
+        toast(r.routing ? r.routing.reason : "Routed");
+        await refresh(); await renderDrawer();
+      } catch (e) { toast(e.message, true); }
+    });
+    $("#d-delete") && $("#d-delete").addEventListener("click", async () => {
+      if (!confirm("Delete this ticket? This cannot be undone.")) return;
+      try { await api(`/tickets/${t.id}`, { method: "DELETE" }); toast("Ticket deleted"); closeDrawer(); await refresh(); }
+      catch (e) { toast(e.message, true); }
+    });
     $("#d-reject") && $("#d-reject").addEventListener("click", async () => {
       const fb = prompt("What needs to change?");
       if (fb === null) return;
@@ -236,33 +291,46 @@
     const agentOpts = ['<option value="">Unassigned</option>']
       .concat(state.agents.map((a) => `<option value="${a.id}">${esc(a.name)} (${a.kind})</option>`))
       .join("");
+    const repoList = state.repos.map((r) => `<option value="${esc(r)}"></option>`).join("");
     openModal("New ticket", `
       <div class="bd-field"><span>Title</span><input class="bd-input" id="f-title" placeholder="e.g. Upgrade to React 19" /></div>
       <div class="bd-field"><span>Description</span><textarea class="bd-textarea" id="f-desc" placeholder="The change request…"></textarea></div>
       <div class="bd-field-row">
-        <div class="bd-field"><span>Repo / local path</span><input class="bd-input" id="f-repo" placeholder="acme/api or ~/code/api" /></div>
-        <div class="bd-field"><span>Assignee</span><select class="bd-select" id="f-agent">${agentOpts}</select></div>
-      </div>
-      <div class="bd-field-row">
+        <div class="bd-field"><span>Project / repo</span><input class="bd-input" id="f-repo" list="f-repo-list" placeholder="acme/api or ~/code/api" value="${esc(state.project)}" /><datalist id="f-repo-list">${repoList}</datalist></div>
         <div class="bd-field"><span>Priority</span><select class="bd-select" id="f-prio"><option>low</option><option selected>medium</option><option>high</option><option>urgent</option></select></div>
+      </div>
+      <label class="bd-check"><input type="checkbox" id="f-auto" checked /><span><b>Auto-route</b> — append to a running loop on this project, or trigger a fresh agent</span></label>
+      <div class="bd-field-row" id="f-manual" hidden>
+        <div class="bd-field"><span>Assignee</span><select class="bd-select" id="f-agent">${agentOpts}</select></div>
         <div class="bd-field"><span>Risk</span><select class="bd-select" id="f-risk"><option selected>low</option><option>medium</option><option>high</option></select></div>
       </div>
       <button class="bd-btn bd-btn-primary" id="f-submit">Create ticket</button>
     `);
+    const auto = $("#f-auto");
+    const manual = $("#f-manual");
+    const syncMode = () => (manual.hidden = auto.checked);
+    auto.addEventListener("change", syncMode);
+    syncMode();
     $("#f-submit").addEventListener("click", async () => {
       const title = $("#f-title").value.trim();
       if (!title) { toast("Title required", true); return; }
+      const autoRoute = auto.checked;
       const body = {
         title,
         description: $("#f-desc").value,
         repo: $("#f-repo").value.trim(),
         priority: $("#f-prio").value,
-        risk_tier: $("#f-risk").value,
-        assign_agent_id: $("#f-agent").value,
-        ready: !!$("#f-agent").value,
+        risk_tier: autoRoute ? "low" : $("#f-risk").value,
+        assign_agent_id: autoRoute ? "" : $("#f-agent").value,
+        auto_route: autoRoute,
+        ready: !autoRoute && !!$("#f-agent").value,
       };
-      try { await api("/tickets", { method: "POST", body: JSON.stringify(body) }); closeModal(); toast("Ticket created"); await refresh(); }
-      catch (e) { toast(e.message, true); }
+      try {
+        const res = await api("/tickets", { method: "POST", body: JSON.stringify(body) });
+        closeModal();
+        toast(res.routing ? res.routing.reason : "Ticket created");
+        await refresh();
+      } catch (e) { toast(e.message, true); }
     });
   }
 
@@ -368,9 +436,11 @@
       state.enabled = status.enabled;
       state.tickets = tickets;
       state.agents = agents;
+      state.repos = status.repos || [];
       setLive(true);
       $("#disabled-banner").classList.toggle("hidden", status.enabled);
-      renderStats(status);
+      renderProjectFilter();
+      renderStats();
       if (state.view === "board") renderBoard();
       else if (["agents", "missions", "playbook", "audit", "metrics"].includes(state.view)) renderView(state.view);
     } catch (e) {
@@ -414,6 +484,16 @@
         await refresh(); renderView("agents");
       } catch (err) { toast(err.message, true); }
     });
+
+    const projectFilter = $("#project-filter");
+    if (projectFilter) {
+      projectFilter.addEventListener("change", (e) => {
+        state.project = e.target.value;
+        localStorage.setItem("loopy.board.project", state.project);
+        renderStats();
+        renderBoard();
+      });
+    }
 
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
 
