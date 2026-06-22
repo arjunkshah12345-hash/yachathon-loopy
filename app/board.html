@@ -4,6 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <script>
+    // Loopy registers no service worker. Any SW on this localhost origin is
+    // leftover from another local app and can throw "Failed to execute 'put'
+    // on 'Cache': Request scheme 'chrome-extension' is unsupported". Purge it.
+    (function () {
+      try {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations()
+            .then(function (rs) { rs.forEach(function (r) { r.unregister(); }); })
+            .catch(function () {});
+        }
+        if (window.caches && caches.keys) {
+          caches.keys()
+            .then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); })
+            .catch(function () {});
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>Loopy — Board</title>
   <meta name="theme-color" content="rgb(251,251,248)" />
   <link rel="stylesheet" href="/assets/css/style.css?v=3" />

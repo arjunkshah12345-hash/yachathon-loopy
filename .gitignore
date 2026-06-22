@@ -30,3 +30,8 @@ Meet Loopy*.mp4
 # Local keynote — do not track or push
 dual-tech-summit-keynote/
 dualtechsummit/
+
+# Locally-installed agent skill toolchains (not product code)
+.agents/
+agent/
+skills-lock.json
