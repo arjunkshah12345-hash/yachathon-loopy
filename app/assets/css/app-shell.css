@@ -266,6 +266,11 @@
   font-weight: 500;
 }
 
+.lp-settings-context .lp-ctx-save strong {
+  color: #2a8a52;
+  font-weight: 600;
+}
+
 /* legacy compose (unused) */
 /* ── Page 2: Mission ── */
 .lp-mission-wrap {

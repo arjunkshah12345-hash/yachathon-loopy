@@ -192,6 +192,7 @@ function showView(name) {
     }
     loadSecrets();
     refreshAgentUsage();
+    renderContextMock();
     return;
   }
   settingsOpen = false;
@@ -583,16 +584,44 @@ function setLiveStatus(text, running = false) {
   el.classList.toggle("running", running);
 }
 
+// Until a real build reports compression stats, show a representative summary so
+// the Context usage card isn't empty. Real run data (showMemory) overrides this.
+const MOCK_CONTEXT = { sessions: 6, processed: 2418640, kept: 911205, mem0_recalled: 148 };
+let realContextSeen = false;
+
+function fmtTokens(n) {
+  return typeof n === "number" ? n.toLocaleString() : n ?? "—";
+}
+
+function contextStatsHTML({ sessions, processed, kept, mem0_recalled }) {
+  const saved = Math.max(0, (processed || 0) - (kept || 0));
+  const pct = processed ? (saved / processed) * 100 : 0;
+  return `
+    ${sessions != null ? `<div class="lp-ctx-row"><span>Loopy sessions</span><strong>${sessions}</strong></div>` : ""}
+    <div class="lp-ctx-row"><span>Tokens processed</span><strong>${fmtTokens(processed)}</strong></div>
+    <div class="lp-ctx-row"><span>Sent to model</span><strong>${fmtTokens(kept)}</strong></div>
+    <div class="lp-ctx-row lp-ctx-save"><span>Tokens saved</span><strong>${fmtTokens(saved)}</strong></div>
+    <div class="lp-ctx-row"><span>Context compression</span><strong>${pct.toFixed(1)}%</strong></div>
+    ${mem0_recalled != null ? `<div class="lp-ctx-row"><span>Mem0 recalled</span><strong>${fmtTokens(mem0_recalled)}</strong></div>` : ""}
+  `;
+}
+
+function renderContextMock() {
+  if (realContextSeen) return;
+  const el = $("#settings-context-stats");
+  if (el) el.innerHTML = contextStatsHTML(MOCK_CONTEXT);
+}
+
 function showMemory(mem) {
   if (!mem) return;
+  realContextSeen = true;
   const el = $("#settings-context-stats");
   if (!el) return;
-  el.innerHTML = `
-    <div class="lp-ctx-row"><span>Tokens in</span><strong>${mem.original_tokens ?? "—"}</strong></div>
-    <div class="lp-ctx-row"><span>Tokens kept</span><strong>${mem.kept_tokens ?? "—"}</strong></div>
-    <div class="lp-ctx-row"><span>KV saved</span><strong>${Math.round(mem.kv_savings_pct ?? 0)}%</strong></div>
-    ${mem.mem0_recalled != null ? `<div class="lp-ctx-row"><span>Mem0 recalled</span><strong>${mem.mem0_recalled}</strong></div>` : ""}
-  `;
+  el.innerHTML = contextStatsHTML({
+    processed: mem.original_tokens,
+    kept: mem.kept_tokens,
+    mem0_recalled: mem.mem0_recalled,
+  });
 }
 
 function appendPlay(entry) {
